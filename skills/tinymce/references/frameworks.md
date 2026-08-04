@@ -50,25 +50,67 @@ Supplying neither produces an editor that loads from the cloud with no key and
 shows the API-key warning. Supplying both is contradictory. Look up the exact
 prop names per wrapper — they differ.
 
-## SSR and client-only rendering (the cross-cutting gotcha)
+### Credentials go in props, NOT in `init`
 
-Initialising the editor touches `window` and `document` immediately. Under any
-server-rendering arrangement it therefore has to be created **in the browser
-only**; otherwise expect `window is not defined` or a hydration mismatch:
+**This is the highest-risk mistake in any wrapper integration.** The wrappers
+build the editor's config themselves and **overwrite `license_key`** with their
+own prop. A `license_key` placed inside `init` is discarded:
 
-- **Next.js App Router** — `dynamic(..., { ssr: false })` **cannot be called from
-  a Server Component.** Two files are required; see below.
-- **Next.js Pages Router** — `dynamic(() => import('…'), { ssr: false })` works
-  directly in the page.
+| Wrapper | Correct | Wrong |
+|---|---|---|
+| React | `licenseKey="gpl"` prop | `init={{ license_key: 'gpl' }}` |
+| Vue | `license-key` / `licenseKey` prop | inside `:init` |
+| Angular | `[licenseKey]="'gpl'"` input | inside `[init]` |
+| Svelte | `licenseKey` prop | inside `conf` |
+
+The same applies to the API key — use the wrapper's `apiKey` prop.
+
+**TypeScript users get caught; JavaScript users do not.** The React wrapper types
+`license_key` in `init` as a `DoNotUse` marker, so `tsc` errors. In a plain
+JavaScript project the key is **silently dropped**, and a self-hosted v8 editor
+renders read-only with no build error. If an editor will not accept typing in a
+wrapper integration, check this before anything else.
+
+Angular is worth knowing separately: its `licenseKey` input **defaults to
+`'gpl'`**, so an Angular app is licensed for open source use without setting
+anything. Set it explicitly for a commercial key.
+
+## SSR and client-only rendering
+
+**Start here: the official wrappers are safe to server-render.** They render a
+placeholder element on the server and start the editor from a browser lifecycle
+hook (`componentDidMount`, `onMount`, and equivalents) that never runs during
+SSR. **Do not reach for a client-only escape hatch by reflex.**
+
+Verified: `@tinymce/tinymce-react` in a Next.js 16 App Router project, imported
+directly by a Server Component with **no `dynamic()` and no `ssr: false`** —
+builds, prerenders as static, and the editor initialises in the browser
+(`mode.get() === 'design'`, licence applied). The other wrappers follow the same
+lifecycle pattern, though only React has been confirmed end to end.
+
+Client-only rendering is genuinely required when **you** call `tinymce.init()`
+yourself — in vanilla JavaScript or a framework with no wrapper. Do that from a
+browser-only lifecycle:
+
 - **Nuxt** — wrap in `<ClientOnly>`.
-- **Angular SSR** — guard creation so it runs only in the browser
-  (for example `isPlatformBrowser`).
+- **Angular SSR** — guard creation with `isPlatformBrowser`.
 - **SvelteKit** — create in `onMount`, or gate on `browser`.
+- **Next.js** — see the App Router note below.
 
-For any other SSR framework, apply the same principle: defer editor creation to a
-browser-only lifecycle.
+Symptoms that indicate you actually need this: `window is not defined`, or a
+hydration mismatch.
 
-### Next.js App Router: the two-file pattern
+### Next.js App Router: only if you use `dynamic()`
+
+`dynamic(..., { ssr: false })` is **not needed for `@tinymce/tinymce-react`** —
+importing the `'use client'` editor component straight from the page works. If
+you have a separate reason to defer loading, note that Next.js rejects
+`ssr: false` in a Server Component:
+
+```text
+`ssr: false` is not allowed with `next/dynamic` in Server Components.
+Please move it into a Client Component.
+```
 
 Everything in `app/` is a Server Component unless it declares `'use client'`, and
 Next.js **rejects `ssr: false` in a Server Component**:

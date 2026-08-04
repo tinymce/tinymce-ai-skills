@@ -21,6 +21,12 @@ The editor treats the presence of an API key as "online" and routes licensing
 through the cloud. Self-hosted builds have no such fallback and must set
 `license_key` explicitly.
 
+> **Using a framework wrapper? The credential goes in a prop, not in `init`.**
+> React, Vue, Angular, and Svelte all expose a `licenseKey` (and `apiKey`) prop
+> and **overwrite** whatever `license_key` is in the init config. Putting it in
+> `init` fails silently in JavaScript projects — the editor renders read-only
+> with no error. See `frameworks.md`.
+
 ## Open source (GPL)
 
 - Set `license_key: 'gpl'` to accept the open source licence terms.

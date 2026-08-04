@@ -1,6 +1,6 @@
 {
   "name": "@tinymce/skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Official Agent Skills for working with TinyMCE.",
   "private": true,
   "type": "module",

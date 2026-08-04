@@ -80,6 +80,7 @@ while reproducing.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| Editor renders, cannot type, **wrapper integration** | `license_key` placed in `init`; the wrapper overwrote it | Move it to the wrapper's `licenseKey` prop — see `frameworks.md`. Silent in JavaScript projects. |
 | Editor renders, cannot type (self-hosted) | Missing / invalid / v7-format `license_key` | Set a v8 key or `license_key: 'gpl'`; add `licensekeymanager` for commercial self-hosted. |
 | In-editor API key warning / "invalid API key" | Cloud build with a missing, wrong, or domain-restricted key | Check the key and its approved domains in the Tiny Account. |
 | `window is not defined` / hydration error | Editor created during SSR | Load client-side only (Next `dynamic(ssr:false)`, Nuxt `<ClientOnly>`, Angular SSR guard, Svelte `onMount`). |

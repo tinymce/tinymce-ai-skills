@@ -19,7 +19,7 @@ allowed-tools:
   - Grep
 metadata:
   author: Tiny Technologies
-  version: 0.2.0
+  version: 0.3.0
 ---
 
 # TinyMCE — install & configure
@@ -189,16 +189,21 @@ A live, rendering, typeable editor with a clean console = success.
   plugins directory.
 - **Do not mix an API key and a self-hosted `license_key`** in the same config —
   pick the channel.
+- **In a framework wrapper, the credential is a prop, not an `init` entry.**
+  React, Vue, Angular, and Svelte expose `licenseKey` / `apiKey` props and
+  overwrite `license_key` in the config. Placing it in `init` is silently
+  dropped in JavaScript projects and yields a read-only editor.
 - **The wrapper is not the editor.** Every framework wrapper must be told where
   to load TinyMCE from: cloud (API key) or a locally served build. Supplying
   neither silently loads an unkeyed cloud build.
 - **Anywhere the app server-renders, create the editor in the browser only**
   (Next `dynamic(ssr:false)`, Nuxt `<ClientOnly>`, an Angular SSR guard, Svelte
   `onMount`). The editor reaches for browser APIs the moment it initialises.
-- **In the Next.js App Router, the `dynamic(..., { ssr: false })` call must live
-  in its own `'use client'` component**, which the server page then renders.
-  Calling it directly from `page.tsx` is rejected by Next.js. See the two-file
-  pattern in `references/frameworks.md`.
+- **Do not add `dynamic(..., { ssr: false })` by reflex.** The official wrappers
+  server-render safely; `@tinymce/tinymce-react` is confirmed working imported
+  directly by a Next.js App Router Server Component. If you do use `dynamic()`,
+  the call must sit in its own `'use client'` component — Next.js rejects
+  `ssr: false` in a Server Component. See `references/frameworks.md`.
 - **Plugins and toolbar are two steps.** Loading a plugin enables the feature;
   the toolbar entry only makes it visible.
 - **Content CSS does not cross the iframe.** Use `content_css` / `content_style`,
