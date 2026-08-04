@@ -56,8 +56,10 @@ Initialising the editor touches `window` and `document` immediately. Under any
 server-rendering arrangement it therefore has to be created **in the browser
 only**; otherwise expect `window is not defined` or a hydration mismatch:
 
-- **Next.js** — `dynamic(() => import('…'), { ssr: false })`; App Router
-  components need `'use client'`.
+- **Next.js App Router** — `dynamic(..., { ssr: false })` **cannot be called from
+  a Server Component.** Two files are required; see below.
+- **Next.js Pages Router** — `dynamic(() => import('…'), { ssr: false })` works
+  directly in the page.
 - **Nuxt** — wrap in `<ClientOnly>`.
 - **Angular SSR** — guard creation so it runs only in the browser
   (for example `isPlatformBrowser`).
@@ -65,6 +67,57 @@ only**; otherwise expect `window is not defined` or a hydration mismatch:
 
 For any other SSR framework, apply the same principle: defer editor creation to a
 browser-only lifecycle.
+
+### Next.js App Router: the two-file pattern
+
+Everything in `app/` is a Server Component unless it declares `'use client'`, and
+Next.js **rejects `ssr: false` in a Server Component**:
+
+```text
+`ssr: false` is not allowed with `next/dynamic` in Server Components.
+Please move it into a Client Component.
+```
+
+Adding `'use client'` to the page removes the error but converts the whole page —
+and its subtree — into a Client Component, which is usually not what the app
+wants. The correct shape is a **dedicated client boundary that owns the dynamic
+import**, rendered from the server page:
+
+```tsx
+// app/components/RichTextEditorClient.tsx
+'use client';
+
+import dynamic from 'next/dynamic';
+
+const Editor = dynamic(
+  () => import('@tinymce/tinymce-react').then((mod) => mod.Editor),
+  { ssr: false }
+);
+
+export default function RichTextEditorClient() {
+  return (
+    <Editor
+      apiKey="YOUR_API_KEY"       // or point tinymceScriptSrc at a self-hosted build
+      init={{
+        plugins: 'lists link image table code',
+        toolbar: 'undo redo | bold italic | bullist numlist | link image code'
+      }}
+    />
+  );
+}
+```
+
+```tsx
+// app/page.tsx — stays a Server Component, no 'use client'
+import RichTextEditorClient from './components/RichTextEditorClient';
+
+export default function Page() {
+  return <RichTextEditorClient />;
+}
+```
+
+**Do not put the `dynamic(...)` call in `page.tsx`.** The client boundary has to
+exist first; the server page then renders it.
 
 ## Shadow DOM and micro-frontends
 

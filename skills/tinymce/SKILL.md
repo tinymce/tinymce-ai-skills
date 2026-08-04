@@ -19,7 +19,7 @@ allowed-tools:
   - Grep
 metadata:
   author: Tiny Technologies
-  version: 0.1.0
+  version: 0.2.0
 ---
 
 # TinyMCE — install & configure
@@ -195,6 +195,10 @@ A live, rendering, typeable editor with a clean console = success.
 - **Anywhere the app server-renders, create the editor in the browser only**
   (Next `dynamic(ssr:false)`, Nuxt `<ClientOnly>`, an Angular SSR guard, Svelte
   `onMount`). The editor reaches for browser APIs the moment it initialises.
+- **In the Next.js App Router, the `dynamic(..., { ssr: false })` call must live
+  in its own `'use client'` component**, which the server page then renders.
+  Calling it directly from `page.tsx` is rejected by Next.js. See the two-file
+  pattern in `references/frameworks.md`.
 - **Plugins and toolbar are two steps.** Loading a plugin enables the feature;
   the toolbar entry only makes it visible.
 - **Content CSS does not cross the iframe.** Use `content_css` / `content_style`,

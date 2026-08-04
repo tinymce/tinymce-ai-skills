@@ -83,6 +83,7 @@ while reproducing.
 | Editor renders, cannot type (self-hosted) | Missing / invalid / v7-format `license_key` | Set a v8 key or `license_key: 'gpl'`; add `licensekeymanager` for commercial self-hosted. |
 | In-editor API key warning / "invalid API key" | Cloud build with a missing, wrong, or domain-restricted key | Check the key and its approved domains in the Tiny Account. |
 | `window is not defined` / hydration error | Editor created during SSR | Load client-side only (Next `dynamic(ssr:false)`, Nuxt `<ClientOnly>`, Angular SSR guard, Svelte `onMount`). |
+| `ssr: false is not allowed with next/dynamic in Server Components` | The `dynamic()` call sits in a Next.js App Router **Server Component** | Move the dynamic import into its own `'use client'` component and render that from the page — two-file pattern in `frameworks.md`. |
 | Toolbar button missing | Plugin not named in `plugins`, or wrong button identifier | Add the plugin; check the available-toolbar-buttons list for the exact id. |
 | Plugin has no visible effect | Plugin loaded but no toolbar/menu entry added | Add its button to `toolbar` or its item to a menu. |
 | Premium plugin does nothing | Self-hosted build without the premium bundle, or no commercial key | Use a cloud build with an API key, or install the premium bundle plus key. |

@@ -12,6 +12,21 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## 0.2.0
+
+### Fixes
+
+* Corrected the Next.js SSR guidance. `dynamic(..., { ssr: false })` cannot be
+  called from an App Router Server Component; the previous wording was too
+  compressed and led to the call being placed in `page.tsx`. The skill now
+  documents the two-file pattern — a dedicated `'use client'` component owning
+  the dynamic import, rendered from the server page — and distinguishes App
+  Router from Pages Router.
+* Added the `ssr: false is not allowed with next/dynamic in Server Components`
+  error to the diagnostic table.
+
+Reported from a React and Next.js integration test.
+
 ## 0.1.0
 
 Initial release.
