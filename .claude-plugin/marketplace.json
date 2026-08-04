@@ -1,0 +1,46 @@
+{
+  "name": "tinymce",
+  "owner": {
+    "name": "Tiny Technologies",
+    "url": "https://github.com/tinymce"
+  },
+  "metadata": {
+    "description": "Official TinyMCE skills for AI coding agents.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "tinymce",
+      "source": "./",
+      "description": "Install, configure, and integrate TinyMCE (open source and premium) in any JavaScript project.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Tiny Technologies",
+        "url": "https://www.tiny.cloud"
+      },
+      "homepage": "https://github.com/tinymce/skills",
+      "license": "MIT",
+      "keywords": [
+        "tinymce",
+        "tiny",
+        "editor",
+        "wysiwyg",
+        "wysiwyg-editor",
+        "rich-text-editor",
+        "rich-text",
+        "html-editor",
+        "text-editor",
+        "content-editor",
+        "document-editor",
+        "contenteditable",
+        "react-editor",
+        "vue-editor",
+        "angular-editor",
+        "svelte-editor",
+        "blazor-editor",
+        "spell-checker",
+        "ai-writing-assistant"
+      ]
+    }
+  ]
+}

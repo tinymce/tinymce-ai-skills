@@ -1,0 +1,88 @@
+# TinyMCE skills
+
+Official [Agent Skills](https://agentskills.io/home) for working with
+[TinyMCE](https://www.tiny.cloud/) — teaching AI coding agents how to install,
+configure, and troubleshoot the editor in any JavaScript project.
+
+## Install
+
+> **Private beta.** This repository is not yet public — the commands below work
+> only for users with access to it. They will work for everyone once the repo is
+> published.
+
+```bash
+npx skills add tinymce/skills
+```
+
+This installs into every supported agent detected in the project. The skills use
+the open Agent Skills format, so they work in Claude Code, Cursor, Codex,
+OpenCode, GitHub Copilot, Windsurf, Gemini, Cline, AMP, Zed, and others.
+
+### Claude Code plugin marketplace
+
+```text
+/plugin marketplace add tinymce/skills
+/plugin install tinymce@tinymce
+```
+
+### Manual installation
+
+Copy the `skills/tinymce/` directory into the agent's skills directory, for
+example `.claude/skills/tinymce/`.
+
+## What the skill does
+
+The skill loads automatically when the agent is asked to install, set up,
+configure, or troubleshoot TinyMCE. It will:
+
+* Choose an install method — Tiny Cloud CDN, npm, or ZIP.
+* Wire up the editor in vanilla JavaScript or an official React, Vue, Angular,
+  Svelte, jQuery, web component, or Blazor wrapper.
+* Configure plugins, the toolbar, the menu bar, and content styles.
+* Set the API key or license key correctly for the chosen distribution channel.
+* Send version-specific questions to the live documentation instead of guessing.
+
+It deliberately does **not** cover authoring custom plugins, upgrading between
+major versions, or TinyMCE 4.
+
+## Connect the documentation MCP server
+
+The skill works on its own, but is more effective when the agent can search the
+live documentation:
+
+```bash
+claude mcp add --transport http --scope project tinymce-docs https://tinymcedocs.mcp.kapa.ai
+```
+
+See the
+[AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/)
+for setup in other agents.
+
+## Contents
+
+```
+skills/tinymce/
+├── SKILL.md                          the entry point: routing, workflow, rules
+└── references/
+    ├── installation.md               cloud / npm / ZIP
+    ├── frameworks.md                 wrappers, SSR, shadow DOM
+    ├── configuration.md              modes, plugins, toolbar, content CSS
+    ├── licensing.md                  API keys, license keys, premium
+    ├── gotchas.md                    stale patterns, troubleshooting table
+    ├── documentation-access.md       doc sources and version routing
+    └── skill-feedback.md             how to report problems
+```
+
+## Feedback
+
+Found wrong, stale, or missing guidance?
+[Open an issue](https://github.com/tinymce/skills/issues/new?template=skill-feedback.yml)
+using the skill feedback template. Agents are encouraged to file these when
+reality contradicts the skill.
+
+For bugs in TinyMCE itself use [`tinymce/tinymce`](https://github.com/tinymce/tinymce);
+for documentation errors use [`tinymce/tinymce-docs`](https://github.com/tinymce/tinymce-docs).
+
+## License
+
+MIT — see [LICENSE.md](LICENSE.md).
