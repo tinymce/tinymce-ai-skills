@@ -19,7 +19,7 @@ allowed-tools:
   - Grep
 metadata:
   author: Tiny Technologies
-  version: 0.3.0
+  version: 0.3.1
 ---
 
 # TinyMCE — install & configure

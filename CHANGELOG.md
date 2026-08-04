@@ -12,6 +12,17 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## 0.3.1
+
+### Fixes
+
+* Added Cursor and VS Code configuration blocks for the documentation MCP server,
+  so the skill no longer depends on following an outbound link mid-task.
+* Documented that agent MCP configuration files are not interchangeable, with a
+  file-and-key table. `claude mcp add` writes `.mcp.json` and configures Claude
+  Code only; VS Code reads `.vscode/mcp.json` with a `servers` key. Crossing them
+  yields valid JSON, no error, and no tools.
+
 ## 0.3.0
 
 ### Fixes

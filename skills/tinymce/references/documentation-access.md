@@ -94,6 +94,31 @@ Or manually in `.mcp.json`:
 }
 ```
 
+**Turn it on — Cursor** (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "tinymce-docs": {
+      "url": "https://tinymcedocs.mcp.kapa.ai"
+    }
+  }
+}
+```
+
+**Turn it on — VS Code** (`.vscode/mcp.json` — note the `servers` key):
+
+```json
+{
+  "servers": {
+    "tinymce-docs": {
+      "type": "http",
+      "url": "https://tinymcedocs.mcp.kapa.ai"
+    }
+  }
+}
+```
+
 **Turn it on — Codex** (`~/.codex/config.toml`):
 
 ```toml
@@ -105,7 +130,21 @@ tool_timeout_sec = 60
 enabled = true
 ```
 
-Setup for other agents (Cursor, VS Code, OpenCode, …): see the
+**These files are not interchangeable, and mixing them fails silently.** Each
+agent reads only its own path and its own top-level key:
+
+| Agent | File | Key |
+|---|---|---|
+| Claude Code | `.mcp.json` | `mcpServers` |
+| Cursor | `.cursor/mcp.json` | `mcpServers` |
+| VS Code | `.vscode/mcp.json` | **`servers`** |
+| Codex | `~/.codex/config.toml` | `[mcp_servers.*]` |
+
+`claude mcp add` writes `.mcp.json` and **only** configures Claude Code. Running
+it and then expecting the server in VS Code produces valid JSON, the correct URL,
+no error, and no tools. Write the file the target agent actually reads.
+
+Setup for other agents (OpenCode, …): see the
 [AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/).
 
 **Pitfall — prefer a sub-agent.** Kapa can return large doc extracts that flood
