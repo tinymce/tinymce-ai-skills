@@ -7,16 +7,32 @@
 
 ## The distribution model
 
-TinyMCE ships as a **single npm package, `tinymce`**, containing the editor core
-and all open source plugins. Premium plugins are **not** on public npm — they are
-delivered through Tiny Cloud (loaded from the CDN by API key) or, for self-hosted
-customers, as a downloadable bundle from the Tiny Account.
+TinyMCE ships as **two npm packages**:
+
+| Package | Contains | Needs |
+|---|---|---|
+| `tinymce` | editor core + all 29 open source plugins | nothing, or `license_key: 'gpl'` |
+| `tinymce-premium` | all premium plugins, premium skins, icon packs, premium language packs, and `licensekeymanager` | a commercial or trial licence key |
+
+`tinymce-premium` is **published publicly on npm** and has been since TinyMCE
+8.3.0. It is the **recommended** way to obtain premium plugins for a self-hosted
+build — the addon ZIPs from the Tiny Account remain available as the alternative.
+
+```bash
+npm install tinymce@^8 tinymce-premium@^8
+```
+
+The gate on `tinymce-premium` is the **licence key**, not registry access:
+anyone can install it, but the plugins only operate under a valid commercial or
+trial key. Do not tell a user the package does not exist or is unavailable to
+them.
 
 Rules that do not change between versions:
 
-- **One editor build, not per-feature packages.** There is no `tinymce-premium`
-  npm package to install alongside — premium plugins arrive with the cloud bundle
-  or the customer download.
+- **Package versions must match.** Keep `tinymce` and `tinymce-premium` on the
+  same version — mismatched pairs are unsupported.
+- **Dictionaries are not in the package.** Spell Checker Pro dictionaries remain a
+  separate download.
 - **Framework wrappers do not contain the editor.** `@tinymce/tinymce-react` and
   friends are thin components; they still load `tinymce` itself from either the
   cloud or a local copy. See `frameworks.md`.
@@ -44,9 +60,8 @@ tinymce.init({
 });
 ```
 
-- This is the **only** path that loads premium plugins without a self-hosted
-  premium bundle — listing a premium plugin in `plugins` is enough, the cloud
-  serves it.
+- **The shortest path to premium.** Listing a premium plugin in `plugins` is
+  enough — the cloud serves it, authenticated by the API key. Nothing to install.
 - The API key also satisfies licensing; do **not** additionally set
   `license_key: 'gpl'` on a cloud build.
 - An invalid or missing key produces a visible in-editor warning, not a silent
@@ -71,12 +86,41 @@ two shapes the docs treat separately:
 Pick by whether the project already copies static vendor assets. Look up the
 current per-bundler guidance rather than improvising a webpack config.
 
+**Premium plugins on the npm path** (TinyMCE 8.3+):
+
+```bash
+npm install tinymce-premium@^8
+```
+
+Then either bundle them:
+
+```js
+import 'tinymce-premium/plugins/licensekeymanager';   // required for commercial keys
+import 'tinymce-premium/plugins/advcode';
+import 'tinymce-premium/plugins/tinycomments';
+```
+
+…or serve them alongside the core plugins and load them with `external_plugins`.
+Both are fully supported. Premium skins live in `tinymce-premium/skins/` and
+premium language packs in `tinymce-premium/langs/` — when hosting from
+`node_modules`, these need copying into the matching `tinymce/` directories, or
+`skin_url` pointed at them.
+
+`licensekeymanager` is **not optional** for commercial self-hosted builds. See
+`licensing.md`.
+
 ### ZIP / self-hosted (locked-down, offline, or air-gapped)
 
 Download the versioned ZIP, serve the extracted files, and load
 `tinymce.min.js` with a `<script>` tag. Self-hosted **commercial** deployments
 additionally need the `licensekeymanager` addon present in the plugins directory —
 see `licensing.md`.
+
+Premium plugins are **not** in the core ZIP. Commercial customers on this path can
+still install the `tinymce-premium` npm package and point `external_plugins` at
+the files, or take the individual addon ZIPs from the Tiny Account. TinyMCE AI is
+addon-only — it is in `tinymce-premium` and as a standalone ZIP, and is not
+bundled into any core ZIP.
 
 ## Fork ②: framework
 

@@ -11,10 +11,14 @@ Everything is configured through a single call:
 ```js
 tinymce.init({
   selector: 'textarea',  // change this value according to your HTML
-  plugins: 'lists link image table code',
-  toolbar: 'undo redo | bold italic | bullist numlist | link image'
+  plugins: [ /* ... */ ],
+  toolbar: '...'
 });
 ```
+
+**For the plugin and toolbar contents, start from `starter-configs.md`** — it has
+full open source and premium configurations to adapt. A handful of plugins in a
+row is a smoke test, not a configuration.
 
 `selector` uses CSS selector syntax and is **required**. `tinymce.init()` returns
 a promise resolving to the created editors; `tinymce.remove()` tears them down.

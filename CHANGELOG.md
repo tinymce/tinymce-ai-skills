@@ -12,6 +12,58 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## 0.4.0
+
+### Fixes
+
+* **Corrected the premium distribution model.** The skill stated that premium
+  plugins are not on public npm and that no `tinymce-premium` package exists.
+  Both are wrong: `tinymce-premium` has been published publicly since TinyMCE
+  8.3.0 and is the **recommended** way to obtain premium plugins for a
+  self-hosted build. The gate is the licence key, not registry access. An agent
+  following the old text would talk a paying customer out of the correct install
+  path. Corrected in `installation.md`, `licensing.md`, and `SKILL.md`.
+* Removed the claim that cloud is the only way to get premium plugins without a
+  downloaded bundle.
+* Replaced the five-plugin quick-reference config, which was being copied into
+  projects as a finished setup and undersold even the open source build.
+
+### New guidance
+
+* **`references/premium-plugins.md`** — the premium capability catalogue: plugin
+  identifiers, toolbar ids, **required config per plugin**, known conflicts, and
+  starting points by what the user is building. Identifiers and required options
+  verified against `tinymce-premium@8.8.2`.
+* **`references/starter-configs.md`** — full, adaptable configurations for open
+  source (27 of the 29 free plugins, grouped toolbar), cloud premium, and
+  self-hosted premium. Replaces the barebones snippet.
+* **`references/migration.md`** — switching from CKEditor, Quill, Tiptap, Froala,
+  Lexical and others: detection patterns, feature mapping, and an
+  add-alongside-by-default rule that never deletes the incumbent editor.
+* **Step 0 — discovery.** The skill now establishes what the user is building
+  before choosing an install method, and Fork ① is capability rather than
+  installation. Recommending open source to avoid a conversation about keys is
+  called out as a worse recommendation, not a neutral one.
+* **The self-hosted trial**, including `online_license_services_opt_in`, the
+  secure-context requirement for trial keys, and which premium features are
+  service-backed. Previously the skill implied a trial meant cloud.
+* **Verification now checks that every configured plugin actually loaded**
+  (`Object.keys(tinymce.activeEditor.plugins)`), which is the only way to catch a
+  premium plugin that silently failed on a missing required option.
+
+### Notes
+
+* Scope widened to include switching from another editor. Upgrading between
+  TinyMCE major versions remains out of scope.
+* Plan-to-plugin tier tables are deliberately **not** included — that mapping is
+  not in the documentation and varies by contract. `premium-plugins.md` documents
+  how to handle an unknown plan without stalling the setup or silently
+  downgrading the user.
+* Premium capability guidance in this release draws on the `tinymce-setup` skill
+  in [`tinymce/tinymce-ai-skills`](https://github.com/tinymce/tinymce-ai-skills),
+  whose plugin identifiers, required-callback table, and competitor feature
+  mapping were independently verified and are largely reproduced here.
+
 ## 0.3.1
 
 ### Fixes

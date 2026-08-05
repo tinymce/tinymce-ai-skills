@@ -71,6 +71,13 @@ them confidently — **actively steer away.**
 - **Don't assume the wrapper bundles the editor.** It does not; see
   `frameworks.md`.
 - **Don't mix an API key and a self-hosted `license_key`** in the same init.
+- **Don't claim premium plugins are unavailable from npm.** `tinymce-premium` has
+  been published publicly since TinyMCE 8.3.0 and is the recommended self-hosted
+  path. The gate is the licence key, not the registry.
+- **Don't use the `ai` plugin or `ai_request`** — that is the deprecated AI
+  Assistant. TinyMCE AI is `tinymceai` with `tinymceai_token_provider`.
+- **Don't ship a five-plugin config as a finished setup.** See
+  `starter-configs.md`.
 
 ## Diagnostic table
 
@@ -87,7 +94,12 @@ while reproducing.
 | `ssr: false is not allowed with next/dynamic in Server Components` | The `dynamic()` call sits in a Next.js App Router **Server Component** | Move the dynamic import into its own `'use client'` component and render that from the page — two-file pattern in `frameworks.md`. |
 | Toolbar button missing | Plugin not named in `plugins`, or wrong button identifier | Add the plugin; check the available-toolbar-buttons list for the exact id. |
 | Plugin has no visible effect | Plugin loaded but no toolbar/menu entry added | Add its button to `toolbar` or its item to a menu. |
-| Premium plugin does nothing | Self-hosted build without the premium bundle, or no commercial key | Use a cloud build with an API key, or install the premium bundle plus key. |
+| Premium plugin loads but does nothing | **Missing required option** — the most common premium failure, and silent | Check the required-config column in `premium-plugins.md`: `tinycomments_mode`, `revisionhistory_fetch`, `mergetags_list`, `advtemplate_list`, `tinymceai_token_provider`, `uploadcare_public_key`. |
+| Premium plugin absent from `tinymce.activeEditor.plugins` | Self-hosted build without `tinymce-premium`, no commercial key, or not covered by the plan | `npm install tinymce-premium@^8` at a matching version plus a valid key, or use a cloud build. Check the plan if only some premium plugins are missing. |
+| AI buttons nowhere to be seen, plugin loaded | A custom `toolbar` string was set — AI buttons are automatic **only** when `toolbar` is omitted | Add `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` to the toolbar string. |
+| Self-hosted premium reports "service URL is not set" | Service-backed plugin without `online_license_services_opt_in` (trial) or a self-hosted service | Set `online_license_services_opt_in: true`, or configure the self-hosted service. See `licensing.md`. |
+| Trial licence key rejected on a LAN address | Trial keys need a **secure context** | Serve over HTTPS or from `localhost`. |
+| Duplicate image buttons / conflicting upload handlers | `uploadcare` included alongside `image` / `editimage` | Remove `image` and `editimage` when Media Optimizer is in use. |
 | CSS ignored inside the editor | Classic mode iframe isolation | Use `content_css` / `content_style`, not page CSS. |
 | Saved content looks wrong on the site | Editor content CSS not applied to the rendering page | Apply the same stylesheet where output is displayed. |
 | Markup stripped on load or paste | Schema filtering; stricter v8 sanitisation | Load the relevant plugin; widen with `extended_valid_elements`; check the v7→v8 guide. |

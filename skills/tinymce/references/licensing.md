@@ -70,37 +70,73 @@ check the licence before anything else.
 Premium plugins need a commercial or trial licence. To obtain one:
 
 1. Start a trial or subscribe via <https://www.tiny.cloud/>.
-2. Retrieve the **API key** (cloud) or **licence key** (self-hosted) from the
-   Tiny Account.
-3. For self-hosted premium, also download the premium plugin bundle and, for
-   commercial keys, include the `licensekeymanager` addon.
+2. Retrieve the **API key** (Cloud tab) or **licence key** (Self-hosted tab) from
+   the Tiny Account. These are **two different keys** and a trial issues both.
+3. For self-hosted premium, install `tinymce-premium` from npm (see
+   `installation.md`) — it includes `licensekeymanager`, which commercial keys
+   require.
+
+### The self-hosted trial
+
+**A trial does not have to mean cloud.** This path is routinely missed, and it is
+the only way an integrator with an on-premises requirement can evaluate premium
+features at all — do not push someone to the CDN when their constraint is that
+they cannot use it.
+
+```bash
+npm install tinymce@^8 tinymce-premium@^8
+```
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'your-trial-license-key',   // Self-hosted tab of the Customer Portal
+  online_license_services_opt_in: true,    // opt in to cloud-backed premium services
+  plugins: [ /* ... */ ],
+});
+```
+
+- **`online_license_services_opt_in`** is the option that makes the
+  service-backed premium plugins work during a self-hosted trial. Without it the
+  editor is fully licensed and operational, but Spell Checker Pro, Link Checker,
+  Enhanced Media Embed, Export to PDF/Word, Import from Word, Enhanced Image
+  Editing, and TinyMCE AI report that their service URL is not set. That symptom
+  reads as "premium is broken" and is really one missing boolean.
+- It opens an outbound connection to `*.api.tiny.cloud`. Say so — an air-gapped
+  or proxied environment needs that allowed, and some users will want it off.
+  Every other premium plugin works with no cloud connection at all.
+- **Trial licence keys require a secure context** — HTTPS or `localhost`. A trial
+  key served over plain HTTP on a LAN address fails key validation, which
+  presents as an unlicensed editor.
+- TinyMCE AI still needs its `tinymceai_token_provider` on top of the opt-in.
+- Self-hosted trials are for **new customers only**.
 
 > How an integrator **stores** the key is their decision — out of scope. We only
 > help obtain and wire it. Note that an API key in a CDN URL is public by design
 > and is domain-restricted rather than secret; a self-hosted `license_key` is not
 > public and should not be committed casually.
 
-## Premium plugin families
+## Premium plugins
 
-Premium plugins include accessibility checking, advanced code editing, advanced
-tables and templates, AI, autocorrect, case change, checklists, image editing,
-export (PDF / Word), import (Word), footnotes, format painter, link checking,
-math, mentions, merge tags, page embed, permanent pen, PowerPaste, revision
-history, real-time collaboration, and spell checking.
+The full catalogue — identifiers, toolbar ids, required config, and what each one
+is actually for — is in **`premium-plugins.md`**. Licensing decides *whether* a
+user can have them; that file decides *which* ones they should have.
 
-**This is not a complete list** and the mapping to plans changes — check the
-plugin's own doc page, which states its minimum plan, rather than quoting tiers
-from memory.
-
-**Is a given plugin premium?** Its doc page declares a minimum plan. Open source
-plugins ship inside the `tinymce` npm package; premium plugins do not.
+**Is a given plugin premium?** Open source plugins ship inside the `tinymce`
+package; premium plugins ship in `tinymce-premium`. Each premium plugin's doc page
+also declares its minimum plan.
 
 ## Plans
 
-Plans are tiered (core / essential / professional, plus custom enterprise plans),
-and each premium plugin's doc page names the minimum plan it requires. Route to
-the pricing page and the plugin page for current contents rather than asserting
-which tier includes what — this changes.
+Plans are tiered (essential / professional, plus custom enterprise plans) and the
+mapping changes. **Do not assert which tier includes what from memory** — route to
+the pricing page and the plugin's own doc page. Export to PDF and Import/Export to
+Word are additionally **individually licensed** and may sit outside a plan.
+
+How to handle an unknown plan without stalling the setup is covered in
+`premium-plugins.md` — short version: configure the best fit, say plainly that a
+plugin which fails to load is a plan question, and never substitute a lesser
+plugin silently.
 
 ## Cloud vs self-hosted premium services
 

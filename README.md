@@ -35,15 +35,23 @@ example `.claude/skills/tinymce/`.
 The skill loads automatically when the agent is asked to install, set up,
 configure, or troubleshoot TinyMCE. It will:
 
-* Choose an install method — Tiny Cloud CDN, npm, or ZIP.
+* Ask what is being built before choosing anything, and match the editor's
+  capabilities to it — including premium plugins where they fit.
+* Choose an install method — Tiny Cloud CDN, npm, or ZIP — for open source or
+  premium, cloud or self-hosted.
 * Wire up the editor in vanilla JavaScript or an official React, Vue, Angular,
   Svelte, jQuery, web component, or Blazor wrapper.
-* Configure plugins, the toolbar, the menu bar, and content styles.
+* Produce a **properly configured editor**, not a five-plugin stub — and carry
+  the required config that premium plugins need in order to work at all.
 * Set the API key or license key correctly for the chosen distribution channel.
+* Detect an existing editor (CKEditor, Quill, Tiptap, Froala, Lexical, …), map
+  its features across, and add TinyMCE alongside rather than deleting it.
+* Verify the result actually runs — including that every configured plugin
+  loaded — before reporting success.
 * Send version-specific questions to the live documentation instead of guessing.
 
 It deliberately does **not** cover authoring custom plugins, upgrading between
-major versions, or TinyMCE 4.
+TinyMCE major versions, or TinyMCE 4.
 
 ## Connect the documentation MCP server
 
@@ -62,12 +70,15 @@ for setup in other agents.
 
 ```
 skills/tinymce/
-├── SKILL.md                          the entry point: routing, workflow, rules
+├── SKILL.md                          the entry point: discovery, routing, rules
 └── references/
-    ├── installation.md               cloud / npm / ZIP
+    ├── premium-plugins.md            capability catalogue + required config
+    ├── starter-configs.md            full configs to adapt, OSS and premium
+    ├── installation.md               cloud / npm / ZIP, tinymce-premium
     ├── frameworks.md                 wrappers, SSR, shadow DOM
     ├── configuration.md              modes, plugins, toolbar, content CSS
-    ├── licensing.md                  API keys, license keys, premium
+    ├── licensing.md                  API keys, license keys, trials
+    ├── migration.md                  switching from another editor
     ├── gotchas.md                    stale patterns, troubleshooting table
     ├── documentation-access.md       doc sources and version routing
     └── skill-feedback.md             how to report problems
