@@ -1,0 +1,480 @@
+{
+  "_comment": "Machine-readable TinyMCE plugin catalogue. Verified by scripts/verify-catalogue.mjs. Do not hand-edit identifiers.",
+  "verifiedAgainst": {
+    "tinymce": "8.8.2",
+    "tinymce-premium": "8.8.2",
+    "date": "2026-08-05"
+  },
+  "freePlugins": [
+    "accordion",
+    "advlist",
+    "anchor",
+    "autolink",
+    "autoresize",
+    "autosave",
+    "charmap",
+    "code",
+    "codesample",
+    "directionality",
+    "emoticons",
+    "fullscreen",
+    "help",
+    "image",
+    "importcss",
+    "insertdatetime",
+    "link",
+    "lists",
+    "media",
+    "nonbreaking",
+    "pagebreak",
+    "preview",
+    "quickbars",
+    "save",
+    "searchreplace",
+    "table",
+    "visualblocks",
+    "visualchars",
+    "wordcount"
+  ],
+  "premiumPlugins": [
+    "a11ychecker",
+    "advcode",
+    "advtable",
+    "advtemplate",
+    "ai",
+    "autocorrect",
+    "casechange",
+    "checklist",
+    "editimage",
+    "exportpdf",
+    "exportword",
+    "footnotes",
+    "formatpainter",
+    "fullpagehtml",
+    "importword",
+    "inlinecss",
+    "licensekeymanager",
+    "linkchecker",
+    "markdown",
+    "math",
+    "mediaembed",
+    "mentions",
+    "mergetags",
+    "pageembed",
+    "permanentpen",
+    "powerpaste",
+    "revisionhistory",
+    "suggestededits",
+    "tableofcontents",
+    "tinycomments",
+    "tinymceai",
+    "tinymcespellchecker",
+    "typography",
+    "uploadcare"
+  ],
+  "requiredOptions": {
+    "tinymceai": [
+      "tinymceai_token_provider"
+    ],
+    "tinycomments": [
+      "tinycomments_mode"
+    ],
+    "revisionhistory": [
+      "revisionhistory_fetch"
+    ],
+    "mergetags": [
+      "mergetags_list"
+    ],
+    "advtemplate": [
+      "advtemplate_list"
+    ],
+    "uploadcare": [
+      "uploadcare_public_key"
+    ]
+  },
+  "conflicts": [
+    {
+      "plugin": "uploadcare",
+      "conflictsWith": [
+        "image",
+        "editimage"
+      ],
+      "reason": "Media Optimizer takes over upload, edit and insert; keeping these causes duplicate handlers"
+    }
+  ],
+  "coreToolbarButtons": [
+    "aligncenter",
+    "alignjustify",
+    "alignleft",
+    "alignnone",
+    "alignright",
+    "backcolor",
+    "blockquote",
+    "blocks",
+    "bold",
+    "content_langs",
+    "copy",
+    "cut",
+    "fontfamily",
+    "fontsize",
+    "fontsizeinput",
+    "forecolor",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "indent",
+    "italic",
+    "language",
+    "lineheight",
+    "navigateback",
+    "newdocument",
+    "outdent",
+    "paste",
+    "pastetext",
+    "print",
+    "redo",
+    "remove",
+    "removeformat",
+    "selectall",
+    "strikethrough",
+    "styles",
+    "subscript",
+    "superscript",
+    "underline",
+    "undo",
+    "visualaid"
+  ],
+  "toolbarButtonProviders": {
+    "a11ycheck": [
+      "a11ychecker"
+    ],
+    "accordion": [
+      "accordion"
+    ],
+    "accordionremove": [
+      "accordion"
+    ],
+    "accordiontoggle": [
+      "accordion"
+    ],
+    "addcomment": [
+      "tinycomments"
+    ],
+    "addtemplate": [
+      "advtemplate"
+    ],
+    "advtablerownumbering": [
+      "advtable"
+    ],
+    "ai-chat-explain": [
+      "tinymceai"
+    ],
+    "ai-quickactions-improve-writing": [
+      "tinymceai"
+    ],
+    "aidialog": [
+      "ai"
+    ],
+    "aishortcuts": [
+      "ai"
+    ],
+    "anchor": [
+      "anchor"
+    ],
+    "bullist": [
+      "lists"
+    ],
+    "cancel": [
+      "save"
+    ],
+    "casechange": [
+      "casechange"
+    ],
+    "charmap": [
+      "charmap"
+    ],
+    "checklist": [
+      "checklist"
+    ],
+    "code": [
+      "code"
+    ],
+    "codesample": [
+      "codesample"
+    ],
+    "editimage": [
+      "editimage"
+    ],
+    "emoticons": [
+      "emoticons"
+    ],
+    "exportpdf": [
+      "exportpdf"
+    ],
+    "exportword": [
+      "exportword"
+    ],
+    "fliph": [
+      "editimage"
+    ],
+    "flipv": [
+      "editimage"
+    ],
+    "footnotes": [
+      "footnotes"
+    ],
+    "footnotesupdate": [
+      "footnotes"
+    ],
+    "formatpainter": [
+      "formatpainter"
+    ],
+    "fullpagehtml": [
+      "fullpagehtml"
+    ],
+    "fullscreen": [
+      "fullscreen"
+    ],
+    "help": [
+      "help"
+    ],
+    "image": [
+      "image"
+    ],
+    "imageoptions": [
+      "editimage"
+    ],
+    "importword": [
+      "importword"
+    ],
+    "insertdatetime": [
+      "insertdatetime"
+    ],
+    "inserttemplate": [
+      "advtemplate"
+    ],
+    "link": [
+      "link"
+    ],
+    "lists": [
+      "advlist"
+    ],
+    "ltr": [
+      "directionality"
+    ],
+    "math": [
+      "math"
+    ],
+    "media": [
+      "media"
+    ],
+    "mergetags": [
+      "mergetags"
+    ],
+    "nonbreaking": [
+      "nonbreaking"
+    ],
+    "numlist": [
+      "lists"
+    ],
+    "openlink": [
+      "link"
+    ],
+    "pagebreak": [
+      "pagebreak"
+    ],
+    "pageembed": [
+      "pageembed"
+    ],
+    "permanentpen": [
+      "permanentpen"
+    ],
+    "preview": [
+      "preview"
+    ],
+    "quickimage": [
+      "quickbars"
+    ],
+    "quicklink": [
+      "quickbars"
+    ],
+    "quicktable": [
+      "quickbars"
+    ],
+    "restoredraft": [
+      "autosave"
+    ],
+    "revisionhistory": [
+      "revisionhistory"
+    ],
+    "rotateleft": [
+      "editimage"
+    ],
+    "rotateright": [
+      "editimage"
+    ],
+    "rtl": [
+      "directionality"
+    ],
+    "save": [
+      "save"
+    ],
+    "searchreplace": [
+      "searchreplace"
+    ],
+    "showcomments": [
+      "tinycomments"
+    ],
+    "spellcheckdialog": [
+      "tinymcespellchecker"
+    ],
+    "spellchecker": [
+      "tinymcespellchecker"
+    ],
+    "spellchecker_dialog": [
+      "tinymcespellchecker"
+    ],
+    "suggestededits": [
+      "suggestededits"
+    ],
+    "suggestededits-label": [
+      "suggestededits"
+    ],
+    "suggestededits-tracking": [
+      "suggestededits"
+    ],
+    "table": [
+      "table"
+    ],
+    "tablecaption": [
+      "table"
+    ],
+    "tablecellbackgroundcolor": [
+      "table"
+    ],
+    "tablecellbordercolor": [
+      "table"
+    ],
+    "tablecellborderstyle": [
+      "table"
+    ],
+    "tablecellborderwidth": [
+      "table"
+    ],
+    "tablecellclass": [
+      "table"
+    ],
+    "tablecellprops": [
+      "table"
+    ],
+    "tablecellvalign": [
+      "table"
+    ],
+    "tableclass": [
+      "table"
+    ],
+    "tablecolheader": [
+      "table"
+    ],
+    "tablecopyrow": [
+      "table"
+    ],
+    "tablecutrow": [
+      "table"
+    ],
+    "tabledelete": [
+      "table"
+    ],
+    "tabledeletecol": [
+      "table"
+    ],
+    "tabledeleterow": [
+      "table"
+    ],
+    "tableinsertcolafter": [
+      "table"
+    ],
+    "tableinsertcolbefore": [
+      "table"
+    ],
+    "tableinsertdialog": [
+      "table"
+    ],
+    "tableinsertrowafter": [
+      "table"
+    ],
+    "tableinsertrowbefore": [
+      "table"
+    ],
+    "tablemergecells": [
+      "table"
+    ],
+    "tableofcontents": [
+      "tableofcontents"
+    ],
+    "tableofcontentsupdate": [
+      "tableofcontents"
+    ],
+    "tablepasterowafter": [
+      "table"
+    ],
+    "tablepasterowbefore": [
+      "table"
+    ],
+    "tableprops": [
+      "table"
+    ],
+    "tablerowheader": [
+      "table"
+    ],
+    "tablerowprops": [
+      "table"
+    ],
+    "tablesplitcells": [
+      "table"
+    ],
+    "tinymceai-chat": [
+      "tinymceai"
+    ],
+    "tinymceai-quickactions": [
+      "tinymceai"
+    ],
+    "tinymceai-review": [
+      "tinymceai"
+    ],
+    "typopgraphy": [
+      "typography"
+    ],
+    "unlink": [
+      "link"
+    ],
+    "uploadcare": [
+      "uploadcare"
+    ],
+    "uploadcare-video": [
+      "uploadcare"
+    ],
+    "visualblocks": [
+      "visualblocks"
+    ],
+    "visualchars": [
+      "visualchars"
+    ],
+    "wordcount": [
+      "wordcount"
+    ]
+  },
+  "deprecated": {
+    "ai": "Deprecated AI Assistant. Use tinymceai with tinymceai_token_provider.",
+    "aidialog": "Deprecated. Use tinymceai-chat.",
+    "aishortcuts": "Deprecated. Use tinymceai-quickactions."
+  },
+  "notInPackage": {
+    "rtc": "Real-Time Collaboration - separate distribution and backend setup",
+    "tinydrive": "Tiny Drive - separate product with its own account and service"
+  }
+}

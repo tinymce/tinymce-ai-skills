@@ -78,11 +78,46 @@ skills/tinymce/
     ├── frameworks.md                 wrappers, SSR, shadow DOM
     ├── configuration.md              modes, plugins, toolbar, content CSS
     ├── licensing.md                  API keys, license keys, trials
+    ├── deployment.md                 domains, env vars, go-live checklist
+    ├── existing-setups.md            changing a TinyMCE that already works
     ├── migration.md                  switching from another editor
     ├── gotchas.md                    stale patterns, troubleshooting table
     ├── documentation-access.md       doc sources and version routing
     └── skill-feedback.md             how to report problems
+
+scripts/
+├── validate-config.mjs               static validation of a TinyMCE config
+├── health-check.js                   runtime report, run in the browser
+├── catalogue.json                    machine-readable plugin catalogue
+├── verify-catalogue.mjs              re-verify the catalogue against npm
+└── self-test.mjs                     assert the skill's own content is correct
 ```
+
+## Checking a configuration
+
+The skill ships the checks it asks agents to run, so they can be run by hand too:
+
+```bash
+node scripts/validate-config.mjs src/components/RichText.jsx
+```
+
+It reports the failures that produce no runtime error — a premium plugin missing
+its required option, a toolbar button whose plugin is not loaded, a credential a
+framework wrapper will overwrite, plugin conflicts, deprecated identifiers.
+
+For a running editor, evaluate `scripts/health-check.js` in the browser console:
+it reports read-only mode, which configured plugins actually loaded, and missing
+required options.
+
+## Keeping it current
+
+```bash
+npm run catalogue:verify   # check plugin identifiers against published npm packages
+npm test                   # validate shipped configs, regression fixtures, cross-references
+```
+
+`catalogue:verify` fails on drift, so a plugin renamed or removed upstream breaks
+the build rather than quietly becoming wrong advice.
 
 ## Feedback
 

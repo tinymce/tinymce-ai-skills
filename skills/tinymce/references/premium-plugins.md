@@ -58,7 +58,6 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 | Suggested Edits | `suggestededits` | `suggestededits`, `suggestededits-label`, `suggestededits-tracking` | none for single-user; multi-user needs the UserLookup API (`user_id` + `fetch_users`) |
 | Revision History | `revisionhistory` | `revisionhistory` | **`revisionhistory_fetch`** — returns a Promise of revisions. For a first run the docs use `() => Promise.resolve([])` with a comment to replace it. |
 | Mentions | `mentions` | — | requires a user source; check the plugin page |
-| Real-Time Collaboration | `rtc` | — | substantial backend setup — do not add to a starter config |
 
 `tinycomments_mode: 'callback'` additionally requires seven callbacks
 (`tinycomments_create`, `_reply`, `_delete`, `_delete_all`, `_delete_comment`,
@@ -105,14 +104,74 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 | Enhanced Image Editing | `editimage` | `editimage`, `rotateleft`, `rotateright`, `fliph`, `flipv`, `imageoptions` | none — enhances the core `image` plugin |
 | Media Optimizer | `uploadcare` | `uploadcare`, `uploadcare-video` | **`uploadcare_public_key`** — no placeholder is acceptable |
 | Enhanced Media Embed | `mediaembed` | — | cloud-backed service |
-| Tiny Drive | `tinydrive` | — | separate product with its own setup |
 
 ### Infrastructure
 
 | Plugin | Identifier | Purpose |
 |---|---|---|
 | License Key Manager | `licensekeymanager` | **Required for self-hosted commercial keys.** Ships in `tinymce-premium`. See `licensing.md`. |
-| Onboarding | `onboarding` | In-editor feature tour |
+
+## Not in the `tinymce-premium` package
+
+These are premium capabilities that are **not** installable from
+`tinymce-premium` and must not be added to a config as if they were. Each has its
+own distribution and setup:
+
+| Capability | Identifier | How it is actually obtained |
+|---|---|---|
+| Real-Time Collaboration | `rtc` | Separate distribution plus substantial backend setup. Never put it in a starter config. |
+| Tiny Drive | `tinydrive` | A separate product with its own account, service, and setup. |
+
+If a user asks for either, route them to the product's own documentation rather
+than adding an identifier to `plugins` — it will not load and the failure looks
+like a licensing problem.
+
+## Values that work for the required options
+
+Mandating an option without showing a good value just moves the problem. These
+are working starting points — adapt, but do not ship a value you have not
+adapted.
+
+```js
+// Comments — embedded keeps comments in the document, no backend needed.
+tinycomments_mode: 'embedded',
+
+// Revision History — an empty list is a valid first run. Replace with a real fetch.
+revisionhistory_fetch: () => Promise.resolve([]),   // TODO: fetch saved revisions from your API
+
+// Merge Tags — nested categories are what the picker is designed around.
+mergetags_list: [
+  { title: 'Contact', menu: [
+    { value: 'Contact.FirstName', title: 'First name' },
+    { value: 'Contact.LastName',  title: 'Last name' },
+    { value: 'Contact.Email',     title: 'Email' }
+  ]},
+  { title: 'Company', menu: [
+    { value: 'Company.Name',    title: 'Company name' },
+    { value: 'Company.Address', title: 'Address' }
+  ]}
+],
+
+// Advanced Templates — return the categories and items to offer.
+advtemplate_list: async () => [
+  { id: '1', title: 'Templates', items: [
+    { id: '1-1', title: 'Meeting notes', content: '<h1>Meeting notes</h1><p></p>' }
+  ]}
+],
+
+// TinyMCE AI — must resolve to { token: string }. Production shape:
+tinymceai_token_provider: async () => {
+  const res = await fetch('/api/tinymce-ai-token', { credentials: 'include' });
+  if (!res.ok) throw new Error(`token endpoint failed: ${res.status}`);
+  return res.json();
+}
+```
+
+**Replace the merge tag names with the project's real fields.** Shipping
+`Contact.FirstName` into an app that has no such field produces an editor that
+inserts tokens nothing will ever substitute — worse than not adding the plugin.
+
+`uploadcare_public_key` has no sample: it must be a real key. See below.
 
 ## Known conflicts
 

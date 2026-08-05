@@ -12,6 +12,67 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## 0.5.0
+
+### New: the skill can now check its own work
+
+* **`scripts/validate-config.mjs`** — static validation of a TinyMCE
+  configuration, covering the failures that produce no runtime error: a premium
+  plugin missing its required option, a toolbar button whose plugin is not
+  loaded, plugin conflicts, a credential where a framework wrapper will
+  overwrite it, premium plugins on a `gpl` licence, deprecated identifiers,
+  placeholder credentials, and v7 keys on v8. Configs assembled at runtime are
+  reported as unverifiable rather than passed.
+* **`scripts/health-check.js`** — a runtime report to run in the browser:
+  read-only mode, configured-versus-loaded plugins, missing required options, AI
+  buttons absent from a custom toolbar, credential shape.
+* Validation is now **tier 2 of mandatory verification**, alongside the build.
+
+### New: the catalogue cannot silently go stale
+
+* **`scripts/catalogue.json`** — machine-readable plugin catalogue: 29 free and
+  34 premium identifiers, required options, conflicts, and 106 toolbar-button →
+  plugin mappings.
+* **`scripts/verify-catalogue.mjs`** (`npm run catalogue:verify`) — re-verifies
+  the catalogue against the published npm packages and against the prose
+  catalogue, and fails on drift.
+* **`scripts/self-test.mjs`** (`npm test`) — asserts every configuration we
+  publish passes our own validator, that the validator still catches each
+  failure class, and that every cross-reference resolves.
+* `last_validated`, `verified_against`, and `verified_by` added to the skill
+  frontmatter.
+
+### Fixes
+
+* **Corrected the premium plugin list.** v0.4.0 built it from the source
+  repository (39 directories) rather than the published package (34).
+  `export`, `onboarding`, `rtc`, `templatebuilder`, and `tinydrive` are not
+  installable from `tinymce-premium`. Real-Time Collaboration and Tiny Drive are
+  now documented under "Not in the `tinymce-premium` package" with their actual
+  distribution, and the validator rejects them in `plugins`. Found by
+  `verify-catalogue.mjs` on its first run.
+
+### New guidance
+
+* **`references/deployment.md`** — the gap between "works on localhost" and
+  "works in production": approved domains for the API key, environment variable
+  names per build tool (Vite, Next.js, CRA, Nuxt, SvelteKit, Angular), serving
+  self-hosted assets, replacing the trial AI token provider, CSP, and a go-live
+  checklist. Also states plainly that the cloud API key is public by design and
+  protected by domain approval, not secrecy.
+* **`references/existing-setups.md`** — changing a TinyMCE that already works:
+  read-before-write, adding capability to a running editor, moving between
+  channels, rotating keys, and "it used to work." Leads with *change the
+  minimum, never regenerate a working configuration*.
+* **Account state is now part of discovery** — whether the user has a key, a
+  trial, or nothing yet, with explicit instruction never to invent a placeholder
+  credential, and to keep working rather than blocking while they get one.
+* **A defined ending.** The skill previously trailed off after verification; it
+  now closes with what was built, what must happen before deploying, what is
+  trial-only, verification actually performed, and relevant doc links.
+* Working sample values for every required premium option.
+* Exemplar discovery wording, to adapt rather than improvise from scratch.
+
 ## 0.4.0
 
 ### Fixes

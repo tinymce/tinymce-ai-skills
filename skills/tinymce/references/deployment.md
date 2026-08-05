@@ -1,0 +1,130 @@
+# Getting it deployed
+
+> The gap this file closes: **an editor that works on `localhost` and breaks in
+> production.** A cloud key is bound to approved domains, so the most common
+> post-setup failure happens at the moment the user stops watching. Cover this
+> before declaring a setup finished.
+
+## Say this before you finish
+
+Three things, in one short block, every time a cloud key is involved:
+
+1. **Approve the domains.** The key must list every origin the editor will run
+   on — production, staging, preview URLs, and `localhost` for development. Tiny
+   Account → Integrate → approved domains.
+2. **Where the key lives** in this project (see the table below).
+3. **What is still trial-only**, if anything — most often the AI token provider.
+
+Skipping this is how a setup that verified cleanly becomes a support ticket a
+week later.
+
+## The API key is not a secret — say so accurately
+
+The Tiny Cloud API key is **public by design**. It ships in the CDN URL, it is
+visible in the network tab, and it is protected by **domain approval**, not by
+secrecy. Do not tell users to hide it, and do not imply a leaked key is a breach.
+
+What environment variables are actually for here: **keeping dev, staging, and
+production on different keys**, and not hard-coding a value that has to change
+per environment.
+
+Two things that *are* sensitive and should not be committed casually:
+
+- a self-hosted **`license_key`** (`T8LK:` / `GPL+T8LK:`),
+- any **JWT signing secret** used by a production `tinymceai_token_provider`
+  endpoint. That belongs on the server, never in client code.
+
+## Where the key goes, per build tool
+
+Client-side bundlers only expose variables carrying their prefix. A missing
+prefix yields `undefined` at runtime and an unkeyed editor — with no build error.
+
+| Tool | `.env` name | Read it as |
+|---|---|---|
+| Vite | `VITE_TINYMCE_API_KEY` | `import.meta.env.VITE_TINYMCE_API_KEY` |
+| Next.js | `NEXT_PUBLIC_TINYMCE_API_KEY` | `process.env.NEXT_PUBLIC_TINYMCE_API_KEY` |
+| Create React App | `REACT_APP_TINYMCE_API_KEY` | `process.env.REACT_APP_TINYMCE_API_KEY` |
+| Nuxt | `NUXT_PUBLIC_TINYMCE_API_KEY` | `useRuntimeConfig().public.tinymceApiKey` |
+| SvelteKit | `PUBLIC_TINYMCE_API_KEY` | `import { PUBLIC_TINYMCE_API_KEY } from '$env/static/public'` |
+| Angular CLI | — | `src/environments/environment.ts` + `environment.prod.ts` |
+| Plain HTML, no build step | — | the key sits in the CDN script URL; swap per environment at deploy |
+
+```jsx
+<Editor apiKey={import.meta.env.VITE_TINYMCE_API_KEY} init={{ /* ... */ }} />
+```
+
+Add the variable to `.env.example` (or the project's equivalent) as well as
+`.env`, so the next person knows it is required. Check whether `.env` is already
+gitignored rather than assuming.
+
+## Self-hosted: serve the assets
+
+A self-hosted build needs skins, icons, plugin files, and content CSS reachable
+at runtime. Local dev often works by accident and production 404s.
+
+- Copy `node_modules/tinymce` (and `node_modules/tinymce-premium` where used)
+  into a served directory as a **build step**, not by hand — a manual copy is a
+  step someone forgets on the next deploy.
+- Set `base_url` to where those files are actually served from in each
+  environment.
+- Confirm the deployed path really serves them: request
+  `<base_url>/skins/ui/oxide/skin.css` and expect 200, not the SPA fallback
+  page. A SPA catch-all route returning `index.html` with a 200 is the classic
+  false pass here.
+
+## TinyMCE AI: trial vs production
+
+The demo identity service at `demo.api.tiny.cloud` exists **for trials**. It
+assigns a random session per user and requires no backend. It is not a
+production authentication mechanism.
+
+Going to production means a server endpoint that signs a JWT and a
+`tinymceai_token_provider` that calls it:
+
+```js
+tinymceai_token_provider: async () => {
+  const res = await fetch('/api/tinymce-ai-token', { credentials: 'include' });
+  if (!res.ok) throw new Error(`token endpoint failed: ${res.status}`);
+  return res.json();          // must resolve to { token: string }
+}
+```
+
+Whenever you ship the trial provider, **say plainly that it must be replaced**,
+and leave the comment in the code. An unflagged demo endpoint in production is a
+failure that surfaces to end users, not to the developer who set it up.
+
+## Content Security Policy
+
+CSP-restricted apps need the editor's origins allowed. Get the current
+directives from the CSP guide rather than guessing, but know what to ask about:
+
+- the **CDN origin** for cloud builds,
+- **`*.api.tiny.cloud`** wherever cloud-backed premium services are used —
+  including self-hosted builds with `online_license_services_opt_in: true`,
+- the editor's **inline styles**,
+- `blob:` / `data:` where image handling needs it.
+
+If the network sits behind a forward proxy or firewall, `*.api.tiny.cloud` needs
+outbound HTTPS.
+
+## Before you call it done
+
+- [ ] Every deployment origin is approved for the key — including staging and
+      preview URLs
+- [ ] The key is read from the environment, with the right prefix for the bundler
+- [ ] `.env.example` documents the variable
+- [ ] Self-hosted: assets are copied by a build step and `base_url` resolves in
+      each environment
+- [ ] Any trial-only endpoint is flagged in the code and named to the user
+- [ ] CSP and firewall allowances raised where relevant
+- [ ] The config passes `scripts/validate-config.mjs`
+- [ ] The running editor passes the health check in `SKILL.md`
+
+## Next steps to hand over
+
+Close with two or three links that match what was actually configured — use
+`https://www.tiny.cloud/docs/tinymce/latest/<plugin-name>/` — plus the note that
+AI-optimised documentation is available at
+`https://www.tiny.cloud/docs/llms.txt`, and that connecting the documentation MCP
+server keeps future work current. Generic link dumps are noise; two relevant
+links are not.

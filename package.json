@@ -1,6 +1,6 @@
 {
   "name": "@tinymce/skills",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Official Agent Skills for working with TinyMCE.",
   "private": true,
   "type": "module",
@@ -14,6 +14,10 @@
   "homepage": "https://github.com/tinymce/skills#readme",
   "scripts": {
     "version:check": "node ./scripts/sync-version.mjs --check",
-    "version:set": "node ./scripts/sync-version.mjs"
+    "version:set": "node ./scripts/sync-version.mjs",
+    "catalogue:verify": "node ./scripts/verify-catalogue.mjs",
+    "catalogue:update": "node ./scripts/verify-catalogue.mjs --update",
+    "validate": "node ./scripts/validate-config.mjs",
+    "test": "node ./scripts/self-test.mjs"
   }
 }
