@@ -30,6 +30,39 @@ OpenCode, GitHub Copilot, Windsurf, Gemini, Cline, AMP, Zed, and others.
 Copy the `skills/tinymce/` directory into the agent's skills directory, for
 example `.claude/skills/tinymce/`.
 
+## Updating an installed skill
+
+**An install is a copy. It does not update itself** — a project keeps the version
+it was installed with until someone updates it.
+
+**Installed with `npx skills add`:**
+
+```bash
+npx skills update
+```
+
+This refreshes the skill from the ref it was installed from. An install pinned to
+a tag (`npx skills add tinymce/skills#v0.3.1`) stays on that tag; to move it to
+the latest version, run the install again without a tag:
+
+```bash
+npx skills add tinymce/skills
+```
+
+Re-running the install overwrites the installed copy and unpins it.
+
+**Installed from the Claude Code plugin marketplace:**
+
+```bash
+claude plugin marketplace update tinymce
+claude plugin update tinymce@tinymce
+```
+
+Marketplace installs update by version number, so they pick up a change only once
+it is released with a new version.
+
+**Manual copies** are updated by copying `skills/tinymce/` again.
+
 ## What the skill does
 
 **Install it directly for any TinyMCE work** — self-hosted installs from npm or

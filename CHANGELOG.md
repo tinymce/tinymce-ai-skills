@@ -14,6 +14,17 @@ follow this rule of thumb:
 
 ## Unreleased
 
+### Keeping installs current
+
+* **The README explains updating** for both install paths, with commands that
+  were run to confirm them, and states plainly that an install is a copy that
+  does not update itself. Pinned installs, and marketplace installs updating by
+  version number, are called out.
+* **The skill reports its own age once.** When the live docs show a TinyMCE
+  release two or more minor versions newer than `verified_against`, the agent
+  says so once, names the update command, and leans on the live docs. No
+  network call is added.
+
 ### Clearer scope, and room for the Tiny Cloud setup skill
 
 * **The description now leads with what this skill is for** — self-hosted npm
