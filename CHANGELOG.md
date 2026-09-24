@@ -14,6 +14,21 @@ follow this rule of thumb:
 
 ## Unreleased
 
+### Clearer scope, and room for the Tiny Cloud setup skill
+
+* **The description now leads with what this skill is for** — self-hosted npm
+  and ZIP installs, license keys, on-premises premium, existing setups, channel
+  moves, deployment, validation, migration, and troubleshooting — rather than
+  first-time Cloud setup.
+* **The skill is stated to be complete on its own**, in `SKILL.md` and the README.
+* **Defers first-time Tiny Cloud setup to `tinymce-setup`** when that skill is
+  installed and the project has no TinyMCE yet, and takes over afterwards.
+  Switching from another editor stays with this skill.
+* **Reuses what a previous skill established** — framework, channel, credential
+  location, plugins — and confirms it instead of asking again.
+* **The API-key posture is stated as policy:** proceed without a key, write
+  everything that does not need it, never invent a placeholder.
+
 ### The validator now installs with the skill
 
 * **`validate-config.mjs`, `health-check.js` and `catalogue.json` moved into

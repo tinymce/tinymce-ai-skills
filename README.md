@@ -32,8 +32,18 @@ example `.claude/skills/tinymce/`.
 
 ## What the skill does
 
-The skill loads automatically when the agent is asked to install, set up,
-configure, or troubleshoot TinyMCE. It will:
+**Install it directly for any TinyMCE work** — self-hosted installs from npm or
+ZIP, license keys, on-premises premium plugins and services, changes to an editor
+that already works, moving between Tiny Cloud and self-hosted, deployment, and
+troubleshooting. It is complete on its own and needs no other skill.
+
+For a **first-time Tiny Cloud setup** in a project with no TinyMCE yet, the
+[`tinymce-setup`](https://github.com/tinymce/tinymce-ai-skills) skill is the
+natural starting point. When both are installed, this skill lets it lead that
+first setup and takes over for everything after it.
+
+The skill loads automatically when the agent is asked to set up, change, deploy,
+or troubleshoot TinyMCE. It will:
 
 * Ask what is being built before choosing anything, and match the editor's
   capabilities to it — including premium plugins where they fit.
