@@ -15,7 +15,7 @@
  * Does not hit the network — run `npm run catalogue:verify` for that.
  */
 
-import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -100,7 +100,7 @@ validate(`tinymce.init({plugins:['lists','paste']})`, 'fixture:order')[0]?.rule 
 const goods = [
   ['open source', `tinymce.init({selector:'textarea',license_key:'gpl',plugins:['lists','link','table','nonbreaking'],toolbar:'bullist numlist link table nonbreaking'})`],
   ['cloud', `<script src="https://cdn.tiny.cloud/1/abc/tinymce/8/tinymce.min.js"></script>\ntinymce.init({selector:'textarea',plugins:['lists','powerpaste'],toolbar:'bullist'})`],
-  ['react wrapper', `<Editor licenseKey="gpl" init={{plugins:['lists'],toolbar:'bullist numlist'}} />`]
+  ['self-hosted react wrapper', `<Editor tinymceScriptSrc="/tinymce/tinymce.min.js" licenseKey="gpl" init={{plugins:['lists'],toolbar:'bullist numlist'}} />`]
 ];
 for (const [name, src] of goods) {
   const noisy = validate(src, `fixture:clean:${name}`).filter((f) => f.level !== 'info');
@@ -159,14 +159,23 @@ const edge = [
   ['script tag in another file', `tinymce.init({selector:'#t',plugins:['lists']})`, null, { related: CLOUD }],
   ['protocol-relative Tiny Cloud URL', `<script src="//cdn.tiny.cloud/1/abc123/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
   ['Vue: key inside :init', `<editor :init="{license_key:'gpl',plugins:'lists'}" />`, 'credential-in-init'],
-  ['Vue: no key', `<editor :init="{plugins:'lists'}" />`, 'missing-license-key'],
-  ['Vue: bound key variable', `<editor :license-key="licenseKey" :init="{plugins:'lists'}" />`, null],
+  ['Vue: self-hosted, no key', `<editor tinymce-script-src="/tinymce/tinymce.min.js" :init="{plugins:'lists'}" />`, 'missing-license-key'],
+  ['Vue: licence key but no TinyMCE source loads unkeyed Tiny Cloud', `<editor license-key="gpl" :init="{plugins:'lists'}" />`, 'unkeyed-cloud'],
+  ['Vue: bound key variable', `<editor tinymce-script-src="/tinymce/tinymce.min.js" :license-key="licenseKey" :init="{plugins:'lists'}" />`, null],
   ['Vue: bound placeholder literal', `<editor :license-key="'your-license-key'" :init="{plugins:'lists'}" />`, 'placeholder-license-key'],
   ['Svelte: key inside conf', `import Editor from '@tinymce/tinymce-svelte';\n<Editor conf={{license_key:'gpl',plugins:'lists'}} />`, 'credential-in-init'],
-  ['Angular: no key, open source (input defaults to gpl)', `<editor [init]="{plugins:'lists',toolbar:'bullist'}"></editor>`, null],
-  ['Angular: no key, premium plugin', `<editor [init]="{plugins:'powerpaste',toolbar:'powerpaste'}"></editor>`, 'premium-on-gpl'],
+  ['Angular: self-hosted, no key, open source (input defaults to gpl)', `<editor [init]="{plugins:'lists',toolbar:'bullist'}"></editor>`, null, { related: `providers: [{ provide: TINYMCE_SCRIPT_SRC, useValue: 'tinymce/tinymce.min.js' }]` }],
+  ['Angular: no apiKey and no TINYMCE_SCRIPT_SRC loads unkeyed Tiny Cloud', `<editor [init]="{plugins:'lists',toolbar:'bullist'}"></editor>`, 'unkeyed-cloud'],
+  ['Angular: self-hosted, no key, premium plugin', `<editor [init]="{plugins:'powerpaste',toolbar:'powerpaste'}"></editor>`, 'premium-on-gpl', { related: `providers: [{ provide: TINYMCE_SCRIPT_SRC, useValue: 'tinymce/tinymce.min.js' }]` }],
   ['Angular: commercial key inside [init]', `<editor [init]="{license_key:'T8LK:abc',plugins:'powerpaste'}"></editor>`, 'credential-in-init'],
-  ['React: key inside init, JavaScript', `<Editor init={{license_key:'gpl',plugins:['lists']}} />`, ['warn', 'credential-in-init']],
+  ['React: key inside init, JavaScript', `<Editor tinymceScriptSrc="/tinymce/tinymce.min.js" init={{license_key:'gpl',plugins:['lists']}} />`, ['warn', 'credential-in-init']],
+  ['React: licenseKey without a TinyMCE source loads unkeyed Tiny Cloud', `<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, 'unkeyed-cloud'],
+  ['React: licenseKey with tinymce imported', `import 'tinymce/tinymce';\nimport { Editor } from '@tinymce/tinymce-react';\n<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, null],
+  ['React: licenseKey with a local script tag in another file', `<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, null, { related: '<script src="/tinymce/tinymce.min.js"></script>' }],
+  ['Angular: TinyMCE imported by relative path', `import { EditorComponent } from '@tinymce/tinymce-angular';\nimport '../tinymce/tinymce';\n<editor licenseKey="gpl" [init]="{plugins:'lists'}"></editor>`, null],
+  ['Vue: Editor from a local module that bundles TinyMCE', `import Editor from './editor.js';\n<Editor licenseKey="gpl" :init="editorConfig" />`, null],
+  ['Svelte: scriptSrc and licenseKey', `import Editor from '@tinymce/tinymce-svelte';\n<Editor scriptSrc="/tinymce/tinymce.min.js" licenseKey="gpl" conf={{plugins:'lists'}} />`, null],
+  ['Blazor: no ApiKey and no ScriptSrc', `@using TinyMCE.Blazor\n<Editor />`, 'unkeyed-cloud'],
   ['React: api_key inside init', `<Editor init={{api_key:'abc',plugins:['lists']}} />`, 'credential-in-init'],
   ['React: apiKey and licenseKey together', `<Editor apiKey="abc" licenseKey="gpl" init={{plugins:['lists']}} />`, 'mixed-credentials'],
   ['React: placeholder apiKey', `<Editor apiKey="YOUR_API_KEY" init={{plugins:['lists']}} />`, 'placeholder-api-key'],
@@ -179,6 +188,11 @@ const edge = [
   ['renamed menu item', `tinymce.init({selector:'#t',license_key:'gpl',menu:{format:{title:'Format',items:'bold formats'}}})`, 'renamed-menu-item'],
   ['renamed item in contextmenu', `tinymce.init({selector:'#t',license_key:'gpl',contextmenu:'link fontsizes'})`, 'renamed-menu-item'],
   ['renamed button in a quick toolbar', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['quickbars'],quickbars_selection_toolbar:'bold styleselect'})`, 'renamed-button'],
+  ['Laravel Blade key in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/{{ config('services.tinymce.key') }}/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
+  ['Django template key in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/{{ tinymce_api_key }}/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
+  ['Rails ERB licence key', `<script src="/tinymce/tinymce.min.js"></script><script>tinymce.init({selector:'#t',license_key:'<%= ENV["TINYMCE_LICENSE_KEY"] %>'})</script>`, null],
+  ['PHP key in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/<?php echo $apiKey; ?>/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
+  ['template placeholder in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/{{your-api-key}}/tinymce/8/tinymce.min.js"></script>`, 'placeholder-api-key'],
   ['commented-out removed plugin', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists' /* , 'paste' */]\n  // plugins: 'paste'\n})`, null],
   ['toolbar: false with tinymceai', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:false,tinymceai_token_provider:()=>{}})`, null],
 ];
@@ -199,11 +213,22 @@ const cli = (...files) => {
   try { execFileSync('node', [join(skillDir, 'scripts', 'validate-config.mjs'), '--json', ...files], { encoding: 'utf8' }); return 0; }
   catch (e) { return e.status; }
 };
+// An install shared between agents is reached through a symlink; the CLI must still run.
+const viaLink = (file) => {
+  const link = join(tmp, 'linked-skill');
+  if (!existsSync(link)) symlinkSync(skillDir, link, 'dir');
+  try { return { code: 0, out: execFileSync('node', [join(link, 'scripts', 'validate-config.mjs'), file], { encoding: 'utf8' }) }; }
+  catch (e) { return { code: e.status, out: e.stdout ?? '' }; }
+};
 try {
   writeFileSync(join(tmp, 'index.html'), CLOUD);
   writeFileSync(join(tmp, 'main.js'), `tinymce.init({selector:'#t',plugins:['lists']});`);
   cli(join(tmp, 'main.js')) === 1 ? ok('CLI: main.js alone reports the missing key') : bad('CLI: main.js alone should fail');
   cli(join(tmp, 'main.js'), join(tmp, 'index.html')) === 0 ? ok('CLI: main.js with index.html is clean') : bad('CLI: main.js with index.html should pass');
+  const linked = viaLink(join(tmp, 'main.js'));
+  linked.code === 1 && /missing-license-key/.test(linked.out)
+    ? ok('CLI: runs through a symlinked install')
+    : bad(`CLI through a symlinked install exited ${linked.code} with ${linked.out.length} bytes of output`);
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ dependencies: { tinymce: '^7.9.0' } }));
   writeFileSync(join(tmp, 'v7.js'), `tinymce.init({selector:'#t',license_key:'T7LK:abc'});`);
   cli(join(tmp, 'v7.js')) === 0 ? ok('CLI: reads the TinyMCE version from package.json') : bad('CLI: a T7LK key on a TinyMCE 7 project should pass');

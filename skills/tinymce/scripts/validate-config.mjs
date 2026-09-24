@@ -22,7 +22,7 @@
  * Exit codes: 0 clean or warnings only, 1 errors found, 2 bad usage.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
@@ -43,6 +43,7 @@ const FAILURE_MODE = {
   'missing-license-key': 'license-key-missing',
   'placeholder-license-key': 'license-key-placeholder',
   'placeholder-api-key': 'api-key-placeholder',
+  'unkeyed-cloud': 'api-key-placeholder',
   'premium-on-gpl': 'premium-on-gpl-licence',
   'credential-in-init': 'credential-in-wrapper-init',
   'v7-license-key': 'v7-license-key',
@@ -61,7 +62,7 @@ const FAILURE_MODE = {
 };
 
 /** Licence problems are the most frequent and most damaging failure, so they are reported first. */
-const PRIORITY = ['missing-license-key', 'placeholder-license-key', 'placeholder-api-key', 'v7-license-key',
+const PRIORITY = ['missing-license-key', 'placeholder-license-key', 'placeholder-api-key', 'unkeyed-cloud', 'v7-license-key',
   'credential-in-init', 'mixed-credentials', 'premium-on-gpl'];
 const rank = (f) => {
   const i = PRIORITY.indexOf(f.rule);
@@ -132,7 +133,19 @@ const PLACEHOLDER = new RegExp('^(?:' + [
   'change[-_ ]?me', 'example.*', 'sample.*', 'dummy.*', 'fake.*', 'test[-_ ]?key', 'secret',
   'no[-_ ]?(?:api[-_ ]?)?key', 'none', 'null', 'undefined', 'key',
 ].join('|') + ')$', 'i');
-const isPlaceholder = (v) => PLACEHOLDER.test(v.trim());
+/**
+ * A value a server template or the runtime fills in — Blade/Django/Jinja `{{ … }}`,
+ * ERB `<%= … %>`, PHP `<?= … ?>`, Razor `@…`, JavaScript `${…}` — is a real key at
+ * runtime, unless what is inside the braces is itself a stand-in (`{{your-api-key}}`).
+ */
+const templated = (v) => {
+  const t = v.trim();
+  const inner = t.match(/^\{\{-?\s*([\s\S]*?)\s*-?\}\}$/)?.[1];
+  // inside template braces a name such as `tinymce_api_key` is a real variable; only an obvious stand-in is not
+  if (inner !== undefined) return inner !== '' && !/^(?:your|my|insert|enter|replace|put|add|paste)\b|^your[-_]|^</i.test(inner) && !/\.\.\.|…/.test(inner);
+  return /^<%[\s\S]*%>$|^<\?(?:php\b|=)[\s\S]*\?>$|^\{%[\s\S]*%\}$|^@[\w(]|\$\{/.test(t);
+};
+const isPlaceholder = (v) => !templated(v) && PLACEHOLDER.test(v.trim());
 
 /** Every literal value given for a credential, from options, JSX/Vue/Blazor props and HTML attributes. */
 const credentialLiterals = (src, kind) => {
@@ -154,7 +167,12 @@ const credentialLiterals = (src, kind) => {
 
 /** Tiny Cloud script URLs and the API key in each. */
 const cloudScripts = (text) =>
-  [...text.matchAll(/cdn\.tiny\.cloud\/1\/([^/'"`\s]*)\/tinymce\/(\d+)?/g)].map((m) => ({ key: decodeURIComponent(m[1]), major: m[2] ? +m[2] : null }));
+  // the key runs to the next /tinymce/, so a template expression with spaces or quotes stays whole
+  [...text.matchAll(/cdn\.tiny\.cloud\/1\/([^\n]{0,200}?)\/tinymce\/(\d+)?/g)].map((m) => {
+    let key = m[1];
+    try { key = decodeURIComponent(key); } catch { /* not URI-encoded */ }
+    return { key, major: m[2] ? +m[2] : null };
+  });
 
 /**
  * The TinyMCE major version this config targets, when the source says: a script
@@ -420,7 +438,30 @@ export const validate = (src, file = '<input>', context = {}) => {
   }
 
   // A key set in a file passed alongside counts: the files describe one editor. Angular's input defaults to 'gpl'.
-  const hasLicense = inInit || licenseProp || kind === 'angular'
+  // A wrapper loads TinyMCE from Tiny Cloud — with `no-api-key` when no API key is given —
+  // unless TinyMCE is already on the page or it is told where a self-hosted copy is.
+  // A licence key does not change where TinyMCE loads from.
+  const selfHostedTinymce = new RegExp([
+    '\\b(?:tinymceScriptSrc|tinymce-script-src|ScriptSrc|scriptSrc)\\s*=',   // wrapper props
+    '\\bTINYMCE_SCRIPT_SRC\\b',                                                // Angular provider
+    // import 'tinymce', 'tinymce/tinymce', '../tinymce/tinymce', require('tinymce') — not '@tinymce/tinymce-react'
+    `(?:import|require\\s*\\()\\s*\\(?\\s*['"\`](?:[^'"\`]*/)?tinymce(?:/tinymce)?(?:\\.min)?(?:\\.js)?['"\`]`, `from\\s+['"\`](?:[^'"\`]*/)?tinymce(?:/tinymce)?['"\`]`,
+    '<script\\b[^>]*\\bsrc\\s*=\\s*["\']?(?![^"\'>]*cdn\\.tiny\\.cloud)[^"\'>]*tinymce(?:\\.min)?\\.js',  // a local script tag
+  ].join('|'));
+  // `import Editor from './editor.js'` — a project's own component, which usually bundles TinyMCE itself
+  const localEditor = /import\s+\{?\s*Editor\s*\}?\s+from\s+['"`]\.{1,2}\//.test(code)
+    && !/from\s+['"`]@tinymce\/tinymce-/.test(code);
+  if (localEditor && WRAPPERS.has(kind) && !apiProp && !cloud && !selfHostedTinymce.test(`${code}\n${related}`)) {
+    add('info', 'unverifiable-source', '`Editor` comes from a local module, so where TinyMCE loads from is decided there.', 'Pass that module as well.');
+  }
+  const unkeyedCloud = WRAPPERS.has(kind) && !localEditor && !apiProp && !cloud && !selfHostedTinymce.test(`${code}\n${related}`);
+  if (unkeyedCloud) {
+    add('error', 'unkeyed-cloud',
+      'No `apiKey` and no self-hosted TinyMCE, so the wrapper loads Tiny Cloud with `no-api-key` — the editor loads, then is disabled. A licence key does not change where TinyMCE is loaded from.',
+      'For Tiny Cloud, set the `apiKey` prop. To self-host, point the wrapper at the build (`tinymceScriptSrc`, or `TINYMCE_SCRIPT_SRC` in Angular) or import `tinymce`, and set `licenseKey`. If TinyMCE is loaded in another file, pass that file too.');
+  }
+
+  const hasLicense = unkeyedCloud || inInit || licenseProp || kind === 'angular'
     || /\blicense_key\s*:|(?:^|[\s:[])(?:licenseKey|license-key|LicenseKey)\]?\s*=/m.test(related);
   if (major >= 7 && !cloud && !hasLicense) {
     const how = kind === 'webcomponent'
@@ -462,7 +503,11 @@ export const validate = (src, file = '<input>', context = {}) => {
 };
 
 // ---- CLI (only when run directly, so `validate` stays importable) ----
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+// Compare real paths: an install shared between agents reaches this file through a
+// symlink (for example .claude/skills/tinymce -> .agents/skills/tinymce), and a plain
+// comparison would then skip the CLI and exit 0 with no output — a silent pass.
+const realpath = (p) => { try { return realpathSync(p); } catch { return p; } };
+const isMain = process.argv[1] && realpath(fileURLToPath(import.meta.url)) === realpath(process.argv[1]);
 if (!isMain) { /* imported as a module */ } else {
 
 const args = process.argv.slice(2);
