@@ -500,7 +500,7 @@ const all = files.flatMap((f, i) => {
   if (texts[i] instanceof Error) return [{ level: 'error', rule: 'unreadable', message: `Could not read ${f}: ${texts[i].message}`, file: f }];
   const related = texts.filter((t, j) => j !== i && typeof t === 'string').join('\n');
   return validate(texts[i], f, { related, tinymceVersion });
-});
+}).sort((a, b) => rank(a) - rank(b));   // licence findings first across all files, not only within each
 
 if (asJson) {
   console.log(JSON.stringify({ findings: all, verifiedAgainst: cat.verifiedAgainst }, null, 2));
