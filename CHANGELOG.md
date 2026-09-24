@@ -12,6 +12,36 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## Unreleased
+
+### The validator now installs with the skill
+
+* **`validate-config.mjs`, `health-check.js` and `catalogue.json` moved into
+  `skills/tinymce/scripts/`.** An install copies only the skill directory, so in
+  0.5.0 the validator the skill told agents to run was never installed. It now
+  ships with the skill and needs only Node — no install and no network.
+
+### New: failure modes
+
+* **`references/failure-modes.md`** — eleven failures that look like a finished
+  setup, each with the symptom, root cause, affected versions, the validator rule
+  that catches it, and a wrong and a corrected configuration. The self-test proves
+  every wrong example is caught and every corrected one passes.
+* **The validator names the failure mode** for every finding and points at its
+  entry, and reports **licence problems first**. A missing licence key is now an
+  error rather than a warning.
+* **Removed and renamed identifiers are named precisely** — the validator says
+  when a plugin was removed or a toolbar button renamed, and what replaces it,
+  from a list sourced from the migration guides.
+
+### Fixes
+
+* **Corrected the removed-plugin list in `gotchas.md`.** `textcolor`,
+  `colorpicker` and `contextmenu` were attributed to "v6/v7/v8"; the migration
+  guides place every one of these removals in 6.0, and `template` in 7.0. Added
+  the plugins the list missed, and noted that `table` and `nonbreaking` are still
+  plugins. The `mobile` option still exists; only the mobile theme was removed.
+
 ## 0.5.0
 
 ### New: the skill can now check its own work

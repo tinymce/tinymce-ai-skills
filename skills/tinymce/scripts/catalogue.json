@@ -476,5 +476,111 @@
   "notInPackage": {
     "rtc": "Real-Time Collaboration - separate distribution and backend setup",
     "tinydrive": "Tiny Drive - separate product with its own account and service"
+  },
+  "removedPlugins": {
+    "_source": "TinyMCE migration guides (migration-from-4x-to-8x, migration-from-5x-to-8x, migration-from-6x-to-8x)",
+    "paste": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "hr": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "print": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "noneditable": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "colorpicker": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "contextmenu": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "textcolor": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — use the `forecolor` and `backcolor` toolbar buttons, no plugin needed."
+    },
+    "textpattern": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — configure with the `text_patterns` option, on by default."
+    },
+    "tabfocus": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "imagetools": {
+      "removedIn": "6.0",
+      "replacement": "editimage",
+      "note": "Replaced by the premium Enhanced Image Editing plugin."
+    },
+    "fullpage": {
+      "removedIn": "6.0",
+      "replacement": "fullpagehtml",
+      "note": "Replaced by the premium Full Page HTML plugin."
+    },
+    "toc": {
+      "removedIn": "6.0",
+      "replacement": "tableofcontents",
+      "note": "Renamed and moved to premium."
+    },
+    "bbcode": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Removed with no replacement."
+    },
+    "legacyoutput": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Removed with no replacement."
+    },
+    "spellchecker": {
+      "removedIn": "6.0",
+      "replacement": "tinymcespellchecker",
+      "note": "Spell checking is the premium Spell Checker."
+    },
+    "template": {
+      "removedIn": "7.0",
+      "replacement": "advtemplate",
+      "note": "Replaced by the premium Templates plugin."
+    }
+  },
+  "renamedToolbarButtons": {
+    "_source": "TinyMCE migration guide migration-from-5x-to-8x, \"Toolbar and Menu name changes\"",
+    "formatselect": {
+      "renamedIn": "6.0",
+      "now": "blocks"
+    },
+    "styleselect": {
+      "renamedIn": "6.0",
+      "now": "styles"
+    },
+    "fontselect": {
+      "renamedIn": "6.0",
+      "now": "fontfamily"
+    },
+    "fontsizeselect": {
+      "renamedIn": "6.0",
+      "now": "fontsize"
+    },
+    "tocupdate": {
+      "renamedIn": "6.0",
+      "now": "tableofcontentsupdate"
+    }
   }
 }

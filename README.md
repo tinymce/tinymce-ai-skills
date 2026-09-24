@@ -81,6 +81,7 @@ skills/tinymce/
     ├── deployment.md                 domains, env vars, go-live checklist
     ├── existing-setups.md            changing a TinyMCE that already works
     ├── migration.md                  switching from another editor
+    ├── failure-modes.md              failures that look like success, wrong vs correct
     ├── gotchas.md                    stale patterns, troubleshooting table
     ├── documentation-access.md       doc sources and version routing
     └── skill-feedback.md             how to report problems

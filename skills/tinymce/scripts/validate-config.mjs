@@ -35,6 +35,38 @@ const coreButtons = new Set(cat.coreToolbarButtons);
 
 const AI_BUTTONS = ['tinymceai-chat', 'tinymceai-quickactions', 'tinymceai-review'];
 
+/**
+ * Each rule points at the entry in references/failure-modes.md that explains the
+ * symptom and the fix, so an agent given exit 1 knows what failed and why.
+ */
+const FAILURE_MODE = {
+  'missing-license-key': 'license-key-missing',
+  'premium-on-gpl': 'premium-on-gpl-licence',
+  'credential-in-init': 'credential-in-wrapper-init',
+  'v7-license-key': 'v7-license-key',
+  'mixed-credentials': 'cloud-and-self-hosted-mixed',
+  'removed-plugin': 'removed-identifier',
+  'renamed-button': 'removed-identifier',
+  'deprecated-plugin': 'removed-identifier',
+  'deprecated-button': 'removed-identifier',
+  'unknown-plugin': 'removed-identifier',
+  'missing-required-option': 'premium-required-option-missing',
+  'placeholder-credential': 'premium-required-option-missing',
+  'button-without-plugin': 'toolbar-button-without-plugin',
+  'ai-buttons-hidden': 'ai-buttons-hidden',
+  'plugin-conflict': 'plugin-conflict',
+};
+
+/** Licence problems are the most frequent and most damaging failure, so they are reported first. */
+const PRIORITY = ['missing-license-key', 'v7-license-key', 'credential-in-init', 'mixed-credentials', 'premium-on-gpl'];
+const rank = (f) => {
+  const i = PRIORITY.indexOf(f.rule);
+  return i !== -1 ? i : PRIORITY.length + { error: 0, warn: 1, info: 2 }[f.level];
+};
+
+const removed = cat.removedPlugins ?? {};
+const renamed = cat.renamedToolbarButtons ?? {};
+
 /** Pull a `key: [...]` or `key: '...'` literal out of source, tolerating string concatenation. */
 const extractValue = (src, key) => {
   const at = src.search(new RegExp(`\\b${key}\\s*:`));
@@ -80,7 +112,7 @@ const tokens = (raw) => {
 
 export const validate = (src, file = '<input>') => {
   const findings = [];
-  const add = (level, rule, message, fix) => findings.push({ level, rule, message, fix, file });
+  const add = (level, rule, message, fix) => findings.push({ level, rule, message, fix, mode: FAILURE_MODE[rule], file });
 
   if (!/tinymce\.init\s*\(|<Editor|init\s*=\s*\{\{|init:\s*\{/.test(src)) {
     add('info', 'no-config', 'No TinyMCE configuration found in this file.');
@@ -106,6 +138,11 @@ export const validate = (src, file = '<input>') => {
     // so a "does it exist" check would let it through silently.
     if (cat.deprecated[p]) {
       add('error', 'deprecated-plugin', `\`${p}\` is deprecated.`, cat.deprecated[p]);
+    } else if (p !== '_source' && removed[p]) {
+      const r = removed[p];
+      add('error', 'removed-plugin',
+        `\`${p}\` was removed in TinyMCE ${r.removedIn} — it is not a plugin on TinyMCE 8.`,
+        r.replacement ? `${r.note} Use \`${r.replacement}\` instead.` : r.note);
     } else if (cat.notInPackage?.[p]) {
       add('error', 'plugin-not-installable',
         `\`${p}\` is not available from tinymce-premium — ${cat.notInPackage[p]}.`,
@@ -151,6 +188,12 @@ export const validate = (src, file = '<input>') => {
     for (const b of new Set(buttons)) {
       if (coreButtons.has(b)) continue;
       if (cat.deprecated[b]) { add('error', 'deprecated-button', `Toolbar button \`${b}\` is deprecated.`, cat.deprecated[b]); continue; }
+      if (b !== '_source' && renamed[b]) {
+        add('error', 'renamed-button',
+          `Toolbar button \`${b}\` was renamed in TinyMCE ${renamed[b].renamedIn} — it renders nothing on TinyMCE 8.`,
+          `Use \`${renamed[b].now}\`.`);
+        continue;
+      }
       const providers = cat.toolbarButtonProviders[b];
       if (!providers) continue;                       // unknown button: stay quiet, avoid false positives
       if (providers.some((p) => loaded.has(p))) continue;
@@ -206,9 +249,10 @@ export const validate = (src, file = '<input>') => {
   if (v7) add('error', 'v7-license-key', `\`${v7[1]}\` looks like a TinyMCE 7 key — v7 keys do not work on v8.`,
     'Get a v8 key (`T8LK:`) from the Tiny Account, or use `license_key: "gpl"`.');
   if (!inInit && !asProp && !/cdn\.tiny\.cloud/.test(src)) {
-    add('warn', 'no-credential',
-      'No credential found. TinyMCE 8 self-hosted without a `license_key` renders read-only.',
-      'Set `license_key: "gpl"` for open source, a `T8LK:` key for commercial, or use a cloud build with an API key.');
+    add('error', 'missing-license-key',
+      'No licence key. A self-hosted TinyMCE 8 editor without a valid `license_key` renders and then refuses typing — it is set to read-only.',
+      'Set `license_key: "gpl"` for open source or a `T8LK:` key for commercial (a framework wrapper takes the `licenseKey` prop). ' +
+      'Only if this editor is loaded from Tiny Cloud with an API key set in another file (for example a script tag in index.html) is this finding a false alarm — confirm that before dismissing it.');
   }
 
   // 9. premium plugins on a gpl licence
@@ -224,7 +268,7 @@ export const validate = (src, file = '<input>') => {
     add('info', 'spread-detected', 'A spread was found near the config — some values may be assembled at runtime and were not checked.');
   }
 
-  return findings;
+  return findings.sort((a, b) => rank(a) - rank(b));
 };
 
 // ---- CLI (only when run directly, so `validate` stays importable) ----
@@ -250,7 +294,8 @@ if (asJson) {
 } else {
   const icon = { error: '✗', warn: '!', info: 'i' };
   for (const f of all) {
-    console.log(`${icon[f.level]} ${f.level.toUpperCase().padEnd(5)} ${f.rule}\n   ${f.message}${f.fix ? `\n   → ${f.fix}` : ''}\n`);
+    const see = f.mode ? `\n   See references/failure-modes.md → ${f.mode}` : '';
+    console.log(`${icon[f.level]} ${f.level.toUpperCase().padEnd(5)} ${f.rule}\n   ${f.message}${f.fix ? `\n   → ${f.fix}` : ''}${see}\n`);
   }
   const e = all.filter((f) => f.level === 'error').length;
   const w = all.filter((f) => f.level === 'warn').length;

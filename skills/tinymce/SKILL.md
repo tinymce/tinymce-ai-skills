@@ -249,7 +249,9 @@ the floor:
    It catches what produces no runtime error: a premium plugin missing its
    required option, a toolbar button whose plugin is not loaded, a credential
    where a wrapper will overwrite it, plugin conflicts, and premium plugins on a
-   `gpl` licence. **Fix every error before moving on.** If it reports
+   `gpl` licence. Each finding names its entry in `references/failure-modes.md`,
+   which gives the symptom, the cause and a corrected configuration; the licence
+   check is always reported first. **Fix every error before moving on.** If it reports
    `unverifiable`, the config is assembled at runtime — check it by hand rather
    than treating silence as a pass.
 3. **If a browser MCP (Playwright or Chrome DevTools) is available:** render the
@@ -341,8 +343,9 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
 TinyMCE reports licensing and initialisation problems through the **browser
 console** and, for licence failures, through a read-only editor and an in-editor
 notification. There is no numeric error-code index — read the console message and
-match it against `references/gotchas.md`, which carries a symptom → cause → fix
-table.
+match it against `references/failure-modes.md` (one entry per failure, with a
+wrong and a corrected configuration) and `references/gotchas.md` (a symptom →
+cause → fix table).
 
 The highest-frequency symptoms: an editor that renders but will not accept typing
 (licensing), an API-key warning (cloud key missing, wrong, or domain-restricted),
@@ -395,6 +398,9 @@ Load on demand:
   localisation, TypeScript, CSP.
 - **`references/migration.md`** — switching from CKEditor, Quill, Tiptap, Froala,
   Lexical and others: detection, feature mapping, coexistence.
+- **`references/failure-modes.md`** — the failures that look like a finished
+  setup: symptom, root cause, affected versions, the validator rule that catches
+  it, and a wrong and a corrected configuration for each.
 - **`references/gotchas.md`** — the "don'ts," stale patterns to steer away from,
   and the symptom → cause → fix table.
 - **`references/documentation-access.md`** — the complementary doc sources (Kapa
