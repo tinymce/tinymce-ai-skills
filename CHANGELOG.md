@@ -14,16 +14,60 @@ follow this rule of thumb:
 
 ## Unreleased
 
+### The validator checks what breaks the editor, in every integration
+
+* **Stand-in credentials are caught.** An empty key, `'your-license-key'`,
+  `'T8LK:...'`, `YOUR_API_KEY` or `no-api-key` disables the editor just as a
+  missing key does, and is now reported first, with two new failure modes:
+  `license-key-placeholder` and `api-key-placeholder`.
+* **A config with no plugins is checked too.** A bare
+  `tinymce.init({ selector })` — the most common config from older training
+  data — previously stopped the checks before the licence rule ran.
+* **Vue, Angular, Svelte, Blazor, jQuery and the web component are read**, not
+  only React, and each is judged by what its wrapper does with the key.
+* **Files are checked together.** A script tag in `index.html` and the init call
+  in `main.js` are read as one editor, so a Tiny Cloud setup is no longer
+  reported as missing its key.
+* **The TinyMCE version is taken into account**, from the script URL or the
+  project's `package.json`: a `T7LK:` key is correct on TinyMCE 7, a missing key
+  is a warning there and nothing on 5 or 6, and identifiers are only reported as
+  removed from the version that removed them.
+* **Renamed menu items are caught** (`formats`, `blockformats`, `fontformats`,
+  `fontsizes`, `toc`), in `menu` and `contextmenu`, and renamed buttons in the
+  quick toolbars.
+
+### Corrected guidance on framework wrappers
+
+* **Not every wrapper drops a key placed in its config.** Checked against each
+  wrapper's source and in a browser: Vue and Svelte drop it (read-only editor),
+  Angular replaces it with its `gpl` default, React keeps it but its types
+  reject it, Blazor keeps it. The web component has no licence-key attribute.
+  `frameworks.md`, `licensing.md`, `gotchas.md`, `failure-modes.md` and
+  `SKILL.md` said all four wrappers overwrite it.
+* **`llms-full.txt` is described as the full text of the guides**, which it now
+  is, rather than an index.
+
+### Verification
+
+* **The drift check runs daily** instead of weekly, and closes its issue once the
+  catalogue matches again.
+* **An npm outage can be simulated** from both workflows, to prove it produces a
+  warning rather than a failed build.
+* **The self-test covers 35 edge cases** and runs the validator's command line on
+  real files, and known-good configs must now raise no warnings as well as no
+  errors.
+
+
 ### Keeping installs current
 
 * **The README explains updating** for both install paths, with commands that
   were run to confirm them, and states plainly that an install is a copy that
   does not update itself. Pinned installs, and marketplace installs updating by
   version number, are called out.
-* **The skill reports its own age once.** When the live docs show a TinyMCE
-  release two or more minor versions newer than `verified_against`, the agent
-  says so once, names the update command, and leans on the live docs. No
-  network call is added.
+* **The skill reports its own age once.** When the project's `package.json` or
+  the live docs show a newer TinyMCE major, or a release two or more minor
+  versions newer than `verified_against`, the agent says so once, names the
+  update command, and leans on the live docs. No network call is added.
 
 ### Clearer scope, and room for the Tiny Cloud setup skill
 

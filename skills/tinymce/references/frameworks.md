@@ -53,27 +53,31 @@ prop names per wrapper — they differ.
 ### Credentials go in props, NOT in `init`
 
 **This is the highest-risk mistake in any wrapper integration.** The wrappers
-build the editor's config themselves and **overwrite `license_key`** with their
-own prop. A `license_key` placed inside `init` is discarded:
+build the editor's config themselves, and what happens to a `license_key` placed
+in it depends on the wrapper:
 
-| Wrapper | Correct | Wrong |
-|---|---|---|
-| React | `licenseKey="gpl"` prop | `init={{ license_key: 'gpl' }}` |
-| Vue | `license-key` / `licenseKey` prop | inside `:init` |
-| Angular | `[licenseKey]="'gpl'"` input | inside `[init]` |
-| Svelte | `licenseKey` prop | inside `conf` |
+| Wrapper | Correct | Wrong | What the wrong form does |
+|---|---|---|---|
+| Vue | `license-key` / `licenseKey` prop | inside `:init` | **Dropped** — replaced by the unset prop; a self-hosted editor is read-only |
+| Svelte | `licenseKey` prop | inside `conf` | **Dropped**, as Vue |
+| Angular | `licenseKey` input | inside `[init]` | **Replaced by `gpl`**, the input's default — premium plugins do not load |
+| React | `licenseKey` prop | `init={{ license_key: … }}` | Kept, but `tsc` rejects it (typed as `DoNotUse`), and a `licenseKey` prop replaces it |
+| Blazor | `LicenseKey` parameter | inside `Conf` | Kept, unless `LicenseKey` is also set |
 
-The same applies to the API key — use the wrapper's `apiKey` prop.
+The API key always goes in the wrapper's `apiKey` prop: it is what builds the
+Tiny Cloud script URL, so an `api_key` inside the config never reaches it. A
+wrapper given no `apiKey` and no self-hosted script (`tinymceScriptSrc`, or an
+imported `tinymce`) loads Tiny Cloud with `no-api-key`, and the editor is
+disabled. If an editor will not accept typing in a wrapper integration, check
+this before anything else.
 
-**TypeScript users get caught; JavaScript users do not.** The React wrapper types
-`license_key` in `init` as a `DoNotUse` marker, so `tsc` errors. In a plain
-JavaScript project the key is **silently dropped**, and a self-hosted v8 editor
-renders read-only with no build error. If an editor will not accept typing in a
-wrapper integration, check this before anything else.
-
-Angular is worth knowing separately: its `licenseKey` input **defaults to
-`'gpl'`**, so an Angular app is licensed for open source use without setting
+Angular is worth knowing separately: because its `licenseKey` input **defaults
+to `'gpl'`**, an Angular app is licensed for open source use without setting
 anything. Set it explicitly for a commercial key.
+
+The web component has **no licence-key attribute**. For a self-hosted build, put
+`license_key` in a global config object and name it with the `config` attribute;
+for Tiny Cloud, use the `api-key` attribute.
 
 ## SSR and client-only rendering
 

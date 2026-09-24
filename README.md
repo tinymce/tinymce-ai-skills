@@ -146,15 +146,20 @@ directory, so they can be run by hand too. From a project where the skill is
 installed:
 
 ```bash
-node .claude/skills/tinymce/scripts/validate-config.mjs src/components/RichText.jsx
+node .claude/skills/tinymce/scripts/validate-config.mjs src/components/RichText.jsx index.html
 ```
 
 It needs only Node — no install and no network. In a clone of this repository,
 the same script is at `skills/tinymce/scripts/validate-config.mjs`.
 
-It reports the failures that produce no runtime error — a premium plugin missing
-its required option, a toolbar button whose plugin is not loaded, a credential a
-framework wrapper will overwrite, plugin conflicts, deprecated identifiers.
+Pass every file that configures the editor — the page with the `<script>` tag as
+well as the component — and they are checked as one editor. The TinyMCE version
+is read from the project's `package.json`.
+
+It reports the failures that produce no runtime error — a missing, empty or
+stand-in licence key or API key, a premium plugin missing its required option, a
+toolbar button whose plugin is not loaded, a credential a framework wrapper will
+drop, removed or renamed plugins, buttons and menu items, and plugin conflicts.
 
 For a running editor, evaluate `scripts/health-check.js` from the same directory
 in the browser console:

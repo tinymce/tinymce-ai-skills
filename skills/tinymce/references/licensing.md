@@ -22,10 +22,14 @@ through the cloud. Self-hosted builds have no such fallback and must set
 `license_key` explicitly.
 
 > **Using a framework wrapper? The credential goes in a prop, not in `init`.**
-> React, Vue, Angular, and Svelte all expose a `licenseKey` (and `apiKey`) prop
-> and **overwrite** whatever `license_key` is in the init config. Putting it in
-> `init` fails silently in JavaScript projects — the editor renders read-only
-> with no error. See `frameworks.md`.
+> Vue and Svelte **drop** a `license_key` in the config and the editor renders
+> read-only with no error; Angular replaces it with `gpl`; React's types reject
+> it. The API key only works as the `apiKey` prop. See `frameworks.md`.
+
+> **An invented key is as broken as none.** `''`, `'your-license-key'` or
+> `'T8LK:...'` is validated as a commercial key, fails, and disables the editor.
+> Without a real key, leave the slot visibly unfilled — for example read from an
+> environment variable — and tell the user it is the one thing missing.
 
 ## Open source (GPL)
 

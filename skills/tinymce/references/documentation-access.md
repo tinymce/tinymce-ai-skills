@@ -11,7 +11,7 @@ different task, so pick by the task at hand:
 |---|---|
 | **Kapa MCP** | Natural-language, RAG-based research across the docs. Best when you do not yet know where the answer lives. |
 | **Docs site (direct)** | Targeted reading of a known page — **fetch it as markdown** (see below). The source material, so **highest confidence**, and the only source with the full **API reference**. |
-| **`llms-full.txt`** | The guide index in one file: fewest roundtrips, large token cost. |
+| **`llms-full.txt`** | The full text of the TinyMCE 8 guides in one file: fewest roundtrips, very large token cost. |
 | **TypeScript types (npm)** | API surface readable **offline** from `node_modules/tinymce`; fastest for a quick option or method signature check. |
 | **`llms.txt`** | Product overview and key links. Orientation, not reference. |
 
@@ -158,8 +158,8 @@ answers, confirm against a version-segmented docs URL.
 ## `llms.txt` and `llms-full.txt`
 
 - <https://www.tiny.cloud/docs/llms.txt> — concise overview, key links, examples.
-- <https://www.tiny.cloud/docs/llms-full.txt> — full index of documentation pages
-  and their URLs.
+- <https://www.tiny.cloud/docs/llms-full.txt> — the full text of every TinyMCE 8
+  documentation page, with each page's URL, in one file of several megabytes.
 
 **Prefer a sub-agent** for `llms-full.txt` — it is large and will flood the
 context; have the sub-agent return a short summary plus the relevant links.
