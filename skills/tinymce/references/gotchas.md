@@ -61,12 +61,24 @@ them confidently — **actively steer away.**
 - **Don't omit licensing.** Pre-v8 setups needed no key; v8 self-hosted does. This
   is the highest-frequency stale pattern by a wide margin.
 - **Don't reuse a TinyMCE 7 licence key** on v8 — the format changed.
-- **Don't use the v5-era `plugins` array with removed plugins.** Several plugins
-  were removed or merged across v6/v7/v8 (for example `textcolor`, `colorpicker`,
-  `contextmenu`, `paste`, `imagetools` were folded into core or replaced). Verify
-  a plugin still exists before configuring it.
-- **Don't set `mobile: {}` options** from the v4/v5 mobile theme — that theme is
-  gone.
+- **Don't use a v4- or v5-era `plugins` list.** These plugin identifiers no longer
+  exist, and naming one in `plugins` is an error. Per the TinyMCE migration guides:
+  - **Folded into core in 6.0** — no plugin needed: `paste`, `hr`, `print`,
+    `noneditable`, `colorpicker`, `contextmenu`, `textcolor` (use the `forecolor`
+    and `backcolor` buttons), `textpattern` (use the `text_patterns` option),
+    `tabfocus`.
+  - **Removed in 6.0, with a premium replacement:** `imagetools` → `editimage`,
+    `fullpage` → `fullpagehtml`, `toc` → `tableofcontents`.
+  - **Removed in 6.0, no replacement:** `bbcode`, `legacyoutput`, `spellchecker`
+    (spell checking is the premium `tinymcespellchecker`).
+  - **Removed in 7.0:** `template` → the premium `advtemplate`.
+
+  **`table` and `nonbreaking` are still plugins.** Some migration material
+  describes them as absorbed into core; they are not, and still belong in
+  `plugins`. Verify any identifier against the plugin catalogue or the live plugin
+  list before configuring it.
+- **Don't use the v4/v5 mobile theme** (`theme: 'mobile'`) — it was removed in
+  6.0. The `mobile` option itself still exists for mobile-specific overrides.
 - **Don't hand-write TypeScript declarations** — types ship with the package.
 - **Don't assume the wrapper bundles the editor.** It does not; see
   `frameworks.md`.
