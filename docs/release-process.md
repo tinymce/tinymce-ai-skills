@@ -45,7 +45,18 @@ tooling) can skip it.
 ## Releasing
 
 Prerequisites: the `main` branch, up to date with the remote, clean working tree,
-and permission to push to `main`.
+and permission to push to `main`. **And verification must pass** — a release is
+never cut against an unverified catalogue:
+
+```bash
+npm run version:check && npm test && npm run catalogue:verify
+```
+
+`catalogue:verify` must exit 0 against the latest published TinyMCE. Exit 1 is
+drift: run `node scripts/verify-catalogue.mjs --update`, review the diff, update
+`references/premium-plugins.md` to match, and commit that first. Exit 2 means npm
+could not be reached; retry, and do not release until it passes. The **Verify**
+workflow must also be green on the commit being tagged.
 
 1. **Bump the version everywhere:**
 
@@ -90,9 +101,20 @@ The files should appear under `.claude/skills/tinymce/`, and the
 ## Keeping the skill true
 
 The release mechanics are the easy part. The skill's value depends entirely on
-its guidance matching the current editor, and **nothing in CI checks that**.
+its guidance matching the current editor. CI checks the part that can be checked
+mechanically:
 
-Two standing obligations:
+* **Verify** (`.github/workflows/verify.yml`) runs the version check, the
+  self-test, and the catalogue check on every push and pull request. Drift fails
+  the build; an npm outage is only a warning.
+* **Catalogue drift** (`.github/workflows/drift.yml`) re-checks the catalogue
+  against the latest TinyMCE release every Monday. On drift it opens a single
+  `catalogue-drift` issue and keeps it updated. On a clean check against a new
+  release it records the release in `catalogue.json` and in the skill's
+  `verified_against` and `last_validated` front matter — **never edit those two
+  fields by hand**; they are only true if CI wrote them.
+
+Two standing obligations remain, because no check can replace them:
 
 * **Triage `skill-feedback` issues.** Agents are instructed to file them when
   reality contradicts the skill. That is the correctness mechanism; if nobody

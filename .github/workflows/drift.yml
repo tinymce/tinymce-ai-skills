@@ -1,0 +1,100 @@
+name: Catalogue drift
+
+# Weekly check against the latest published TinyMCE release. On drift, one issue
+# is opened and then kept up to date, never one per run. On a clean check against
+# a new release, the verified release is recorded in catalogue.json and SKILL.md.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'   # Mondays 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      simulate_drift:
+        description: 'Test the job: remove a plugin from the catalogue before verifying'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: catalogue-drift
+  cancel-in-progress: false
+
+env:
+  DRIFT_LABEL: catalogue-drift
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Simulate drift (manual test only)
+        if: ${{ inputs.simulate_drift }}
+        run: |
+          node -e "const f='skills/tinymce/scripts/catalogue.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.freePlugins=c.freePlugins.filter(p=>p!=='lists');fs.writeFileSync(f,JSON.stringify(c,null,2))"
+
+      - name: Verify against the latest release
+        id: verify
+        run: |
+          set +e
+          node scripts/verify-catalogue.mjs --record > verify.log 2>&1
+          code=$?
+          cat verify.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "version=$(npm view tinymce version 2>/dev/null)" >> "$GITHUB_OUTPUT"
+
+      - name: Could not check
+        if: steps.verify.outputs.code == '2'
+        run: echo "::warning title=Catalogue not verified::npm could not be reached; trying again next week."
+
+      - name: Open or update the drift issue
+        if: steps.verify.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.verify.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SIMULATED: ${{ inputs.simulate_drift }}
+        run: |
+          gh label create "$DRIFT_LABEL" --color D93F0B --description "Plugin catalogue out of step with the published packages" 2>/dev/null || true
+          {
+            echo "The plugin catalogue no longer matches \`tinymce@${VERSION}\` / \`tinymce-premium@${VERSION}\`."
+            [ "$SIMULATED" = "true" ] && echo "" && echo "**This run was a manual test with simulated drift — close this issue.**"
+            echo ""
+            echo '```'
+            sed -n '/Catalogue is out of sync/,$p' verify.log
+            echo '```'
+            echo ""
+            echo "Fix: run \`node scripts/verify-catalogue.mjs --update\`, review the diff, then update \`references/premium-plugins.md\` to match."
+            echo ""
+            echo "Detected by $RUN_URL"
+          } > body.md
+          existing=$(gh issue list --label "$DRIFT_LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file body.md --title "Plugin catalogue drift against TinyMCE ${VERSION}"
+            gh issue comment "$existing" --body "Still out of step as of $RUN_URL."
+          else
+            gh issue create --label "$DRIFT_LABEL" --title "Plugin catalogue drift against TinyMCE ${VERSION}" --body-file body.md
+          fi
+          exit 1
+
+      - name: Record the verified release
+        if: steps.verify.outputs.code == '0' && !inputs.simulate_drift
+        env:
+          VERSION: ${{ steps.verify.outputs.version }}
+        run: |
+          if git diff --quiet -- skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json; then
+            echo "Already recorded against ${VERSION}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json
+          git commit -m "Record catalogue verification against TinyMCE ${VERSION}"
+          git push

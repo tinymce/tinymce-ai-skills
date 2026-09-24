@@ -6,6 +6,8 @@
  *   node scripts/verify-catalogue.mjs           # check against the latest release
  *   node scripts/verify-catalogue.mjs --version 8.8.2
  *   node scripts/verify-catalogue.mjs --update  # rewrite catalogue.json to match npm
+ *   node scripts/verify-catalogue.mjs --record  # when in sync, record the verified
+ *                                               # release in catalogue.json and SKILL.md
  *
  * Run in CI. A skill that bakes identifiers has to prove they are still real —
  * otherwise "ours does not go stale" is a promise rather than a property.
@@ -24,6 +26,25 @@ const docPath = join(here, '..', 'skills', 'tinymce', 'references', 'premium-plu
 
 const args = process.argv.slice(2);
 const update = args.includes('--update');
+const record = args.includes('--record');
+const skillPath = join(here, '..', 'skills', 'tinymce', 'SKILL.md');
+
+/**
+ * Write the verified release into the catalogue and the skill front matter. Runs
+ * only after a clean check, so a declaration is never written for a release the
+ * catalogue does not match. Returns true when anything changed.
+ */
+const recordVerification = (cat, version) => {
+  const today = new Date().toISOString().slice(0, 10);
+  if (cat.verifiedAgainst.tinymce === version) return false;   // same release: nothing new to declare
+  cat.verifiedAgainst = { tinymce: version, 'tinymce-premium': version, date: today };
+  writeFileSync(catPath, JSON.stringify(cat, null, 2) + '\n');
+  const skill = readFileSync(skillPath, 'utf8')
+    .replace(/^(\s*last_validated:\s*).*$/m, `$1'${today}'`)
+    .replace(/^(\s*verified_against:\s*).*$/m, `$1'tinymce@${version}, tinymce-premium@${version}'`);
+  writeFileSync(skillPath, skill);
+  return true;
+};
 const vArg = args.indexOf('--version');
 const pin = vArg !== -1 ? args[vArg + 1] : null;
 
@@ -117,6 +138,11 @@ try {
   }
 
   console.log(`\n✓ Catalogue is in sync with ${version}. Recorded: ${cat.verifiedAgainst.date}`);
+  if (record) {
+    console.log(recordVerification(cat, version)
+      ? `Recorded verification against ${version} in catalogue.json and SKILL.md.`
+      : `Already recorded against ${version}; nothing to write.`);
+  }
   process.exit(0);
 } catch (e) {
   console.error(`Could not verify: ${e.message}`);
