@@ -2,8 +2,11 @@
 /**
  * Validate a TinyMCE configuration before claiming a setup works.
  *
- *   node scripts/validate-config.mjs <file> [<file>...]
- *   node scripts/validate-config.mjs --json <file>
+ *   node <skill-dir>/scripts/validate-config.mjs <file> [<file>...]
+ *   node <skill-dir>/scripts/validate-config.mjs --json <file>
+ *
+ * <skill-dir> is the installed skill directory, for example .claude/skills/tinymce.
+ * It ships inside the skill and needs only Node — no install and no network.
  *
  * Catches the failures that produce no error at runtime: a premium plugin
  * missing its required option, a toolbar button whose plugin is not loaded, a
@@ -233,7 +236,7 @@ const asJson = args.includes('--json');
 const files = args.filter((a) => !a.startsWith('--'));
 
 if (!files.length) {
-  console.error('usage: node scripts/validate-config.mjs [--json] <file> [<file>...]');
+  console.error('usage: node <skill-dir>/scripts/validate-config.mjs [--json] <file> [<file>...]');
   process.exit(2);
 }
 

@@ -17,7 +17,7 @@
     "version:set": "node ./scripts/sync-version.mjs",
     "catalogue:verify": "node ./scripts/verify-catalogue.mjs",
     "catalogue:update": "node ./scripts/verify-catalogue.mjs --update",
-    "validate": "node ./scripts/validate-config.mjs",
+    "validate": "node ./skills/tinymce/scripts/validate-config.mjs",
     "test": "node ./scripts/self-test.mjs"
   }
 }

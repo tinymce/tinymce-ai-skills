@@ -84,28 +84,36 @@ skills/tinymce/
     ├── gotchas.md                    stale patterns, troubleshooting table
     ├── documentation-access.md       doc sources and version routing
     └── skill-feedback.md             how to report problems
+└── scripts/                          installed with the skill
+    ├── validate-config.mjs           static validation of a TinyMCE config
+    ├── health-check.js               runtime report, run in the browser
+    └── catalogue.json                machine-readable plugin catalogue
 
-scripts/
-├── validate-config.mjs               static validation of a TinyMCE config
-├── health-check.js                   runtime report, run in the browser
-├── catalogue.json                    machine-readable plugin catalogue
+scripts/                              maintainer tooling, not installed
 ├── verify-catalogue.mjs              re-verify the catalogue against npm
-└── self-test.mjs                     assert the skill's own content is correct
+├── self-test.mjs                     assert the skill's own content is correct
+└── sync-version.mjs                  keep the version consistent everywhere
 ```
 
 ## Checking a configuration
 
-The skill ships the checks it asks agents to run, so they can be run by hand too:
+The skill ships the checks it asks agents to run, inside the installed skill
+directory, so they can be run by hand too. From a project where the skill is
+installed:
 
 ```bash
-node scripts/validate-config.mjs src/components/RichText.jsx
+node .claude/skills/tinymce/scripts/validate-config.mjs src/components/RichText.jsx
 ```
+
+It needs only Node — no install and no network. In a clone of this repository,
+the same script is at `skills/tinymce/scripts/validate-config.mjs`.
 
 It reports the failures that produce no runtime error — a premium plugin missing
 its required option, a toolbar button whose plugin is not loaded, a credential a
 framework wrapper will overwrite, plugin conflicts, deprecated identifiers.
 
-For a running editor, evaluate `scripts/health-check.js` in the browser console:
+For a running editor, evaluate `scripts/health-check.js` from the same directory
+in the browser console:
 it reports read-only mode, which configured plugins actually loaded, and missing
 required options.
 

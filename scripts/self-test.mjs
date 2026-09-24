@@ -15,12 +15,13 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validate } from './validate-config.mjs';
+import { validate } from '../skills/tinymce/scripts/validate-config.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const refDir = join(root, 'skills', 'tinymce', 'references');
-const skillFile = join(root, 'skills', 'tinymce', 'SKILL.md');
+const skillDir = join(root, 'skills', 'tinymce');
+const skillFile = join(skillDir, 'SKILL.md');
 
 let failures = 0;
 const ok = (m) => console.log(`  ✓ ${m}`);
@@ -81,8 +82,16 @@ for (const doc of docs) {
     if (!known.has(m[1])) bad(`${doc.split('/').pop()} points at missing ${m[1]}`);
   }
 }
-for (const s of ['scripts/validate-config.mjs', 'scripts/health-check.js']) {
-  existsSync(join(root, s)) ? ok(`${s} exists`) : bad(`${s} referenced but missing`);
+// Every script the skill tells the agent to run must ship inside the skill
+// directory: an install copies only skills/tinymce/, never the repository root.
+const scriptRefs = new Set();
+for (const doc of docs) {
+  for (const m of readFileSync(doc, 'utf8').matchAll(/scripts\/([a-z-]+\.(?:mjs|js|json))/g)) scriptRefs.add(m[1]);
+}
+for (const s of scriptRefs) {
+  existsSync(join(skillDir, 'scripts', s))
+    ? ok(`scripts/${s} ships with the skill`)
+    : bad(`scripts/${s} is referenced by the skill but not inside skills/tinymce/scripts/`);
 }
 if (!failures) ok('all reference links resolve');
 

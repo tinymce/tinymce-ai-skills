@@ -23,7 +23,7 @@ metadata:
   version: 0.5.0
   last_validated: '2026-08-05'
   verified_against: 'tinymce@8.8.2, tinymce-premium@8.8.2'
-  verified_by: 'node scripts/verify-catalogue.mjs'
+  verified_by: 'npm run catalogue:verify'
 ---
 
 # TinyMCE — install & configure
@@ -237,10 +237,13 @@ Work down these tiers, doing as many as the environment allows. Tiers 1 and 2 ar
 the floor:
 
 1. **Always:** the project **builds and type-checks** with no errors.
-2. **Always: validate the configuration statically.**
+2. **Always: validate the configuration statically**, before presenting it.
+   The validator ships inside this skill — `scripts/` sits next to this
+   `SKILL.md`, typically at `.claude/skills/tinymce/` or `.agents/skills/tinymce/`
+   in the project. It needs only Node: no install and no network.
 
    ```bash
-   node scripts/validate-config.mjs path/to/your-editor-file.js
+   node <skill-dir>/scripts/validate-config.mjs path/to/your-editor-file.js
    ```
 
    It catches what produces no runtime error: a premium plugin missing its
@@ -251,13 +254,13 @@ the floor:
    than treating silence as a pass.
 3. **If a browser MCP (Playwright or Chrome DevTools) is available:** render the
    page, take a **screenshot** to confirm the editor UI appears, then run the
-   **runtime health check** — evaluate `scripts/health-check.js` in the page and
+   **runtime health check** — evaluate `<skill-dir>/scripts/health-check.js` in the page and
    read the report it returns. It covers what a screenshot cannot: read-only
    mode, configured-versus-loaded plugins, missing required options, AI buttons
    absent from a custom toolbar, and credential shape. Also check the **browser
    console** for licence and init messages.
 4. **With no runtime at all:** hand the check to the **user** — ask them to start
-   the app, paste `scripts/health-check.js` into the console, and report the
+   the app, paste the contents of `<skill-dir>/scripts/health-check.js` into the console, and report the
    result along with whether the editor **accepts typing**.
 
 A clean validator run plus a passing health check plus a clean console = success.

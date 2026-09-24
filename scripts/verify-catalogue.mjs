@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verify scripts/catalogue.json against the real npm packages, and against the
+ * Verify skills/tinymce/scripts/catalogue.json against the real npm packages, and against the
  * human-readable catalogue in references/premium-plugins.md.
  *
  *   node scripts/verify-catalogue.mjs           # check against the latest release
@@ -19,7 +19,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const catPath = join(here, 'catalogue.json');
+const catPath = join(here, '..', 'skills', 'tinymce', 'scripts', 'catalogue.json');
 const docPath = join(here, '..', 'skills', 'tinymce', 'references', 'premium-plugins.md');
 
 const args = process.argv.slice(2);
