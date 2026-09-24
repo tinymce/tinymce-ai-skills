@@ -43,8 +43,14 @@ the two paths are mutually exclusive:
 
 - **Cloud** — supply the API key (and optionally a channel/version). The wrapper
   injects the CDN script.
-- **Self-hosted** — point the wrapper at a locally served `tinymce.min.js` and do
-  **not** supply an API key; set `license_key` in the init config instead.
+- **Self-hosted** — point the wrapper at a locally served `tinymce.min.js`
+  (`tinymceScriptSrc`, or `TINYMCE_SCRIPT_SRC` in Angular) or import `tinymce`
+  into the bundle, do **not** supply an API key, and set the wrapper's
+  `licenseKey` prop.
+
+**A licence key alone does not make a wrapper self-hosted.** With no API key and
+no local TinyMCE, every wrapper loads Tiny Cloud with `no-api-key`, and the editor
+is disabled — `licenseKey="gpl"` does not change where TinyMCE comes from.
 
 Supplying neither produces an editor that loads from the cloud with no key and
 shows the API-key warning. Supplying both is contradictory. Look up the exact

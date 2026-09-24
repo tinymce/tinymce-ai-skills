@@ -274,8 +274,10 @@ the floor:
 1. **Always:** the project **builds and type-checks** with no errors.
 2. **Always: validate the configuration statically**, before presenting it.
    The validator ships inside this skill — `scripts/` sits next to this
-   `SKILL.md`, typically at `.claude/skills/tinymce/` or `.agents/skills/tinymce/`
-   in the project. It needs only Node: no install and no network.
+   `SKILL.md`: typically `.claude/skills/tinymce/` or `.agents/skills/tinymce/` in
+   the project, `~/.claude/skills/tinymce/` for a global install, or the plugin's
+   directory for a Claude Code plugin install. It needs only Node 14 or later: no
+   install and no network.
 
    ```bash
    node <skill-dir>/scripts/validate-config.mjs src/editor.js index.html

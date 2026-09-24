@@ -32,6 +32,13 @@ follow this rule of thumb:
   project's `package.json`: a `T7LK:` key is correct on TinyMCE 7, a missing key
   is a warning there and nothing on 5 or 6, and identifiers are only reported as
   removed from the version that removed them.
+* **A wrapper that will load Tiny Cloud unkeyed is caught** (`unkeyed-cloud`):
+  with no API key and no local TinyMCE, every wrapper loads `no-api-key` —
+  confirmed in a browser — whatever licence key is set.
+* **Server templates are understood.** A key written as a Blade, Django, ERB,
+  PHP or Razor expression is a real key, not a placeholder.
+* **The validator runs through a symlinked install.** An install shared between
+  agents reaches it through a symlink, and it used to exit 0 with no output there.
 * **Renamed menu items are caught** (`formats`, `blockformats`, `fontformats`,
   `fontsizes`, `toc`), in `menu` and `contextmenu`, and renamed buttons in the
   quick toolbars.
