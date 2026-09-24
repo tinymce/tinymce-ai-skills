@@ -581,6 +581,33 @@
     "tocupdate": {
       "renamedIn": "6.0",
       "now": "tableofcontentsupdate"
+    },
+    "toc": {
+      "renamedIn": "6.0",
+      "now": "tableofcontents"
+    }
+  },
+  "renamedMenuItems": {
+    "_source": "TinyMCE migration guide migration-from-5x-to-8x, \"Toolbar and Menu name changes\"",
+    "blockformats": {
+      "renamedIn": "6.0",
+      "now": "blocks"
+    },
+    "formats": {
+      "renamedIn": "6.0",
+      "now": "styles"
+    },
+    "fontformats": {
+      "renamedIn": "6.0",
+      "now": "fontfamily"
+    },
+    "fontsizes": {
+      "renamedIn": "6.0",
+      "now": "fontsize"
+    },
+    "toc": {
+      "renamedIn": "6.0",
+      "now": "tableofcontents"
     }
   }
 }
