@@ -12,6 +12,10 @@ on:
         description: 'Test the check: remove a plugin from the catalogue before verifying (expect failure)'
         type: boolean
         default: false
+      simulate_outage:
+        description: 'Test the job: point npm at an unreachable registry (expect a warning, not a failure)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,8 +49,11 @@ jobs:
       - name: Catalogue matches the published packages
         # Exit 1 is drift and fails the build. Exit 2 means npm could not be
         # reached, which should not block unrelated work, so it is a warning.
+        env:
+          npm_config_registry: ${{ inputs.simulate_outage && 'http://127.0.0.1:9/' || '' }}
         run: |
           set +e
+          [ -z "$npm_config_registry" ] && unset npm_config_registry
           npm run catalogue:verify
           code=$?
           if [ "$code" -eq 2 ]; then

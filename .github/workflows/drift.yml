@@ -1,16 +1,22 @@
 name: Catalogue drift
 
-# Weekly check against the latest published TinyMCE release. On drift, one issue
-# is opened and then kept up to date, never one per run. On a clean check against
-# a new release, the verified release is recorded in catalogue.json and SKILL.md.
+# Daily check against the latest published TinyMCE release — a TinyMCE release
+# cannot trigger this repository, so a short interval stands in for that. On
+# drift, one issue is opened and then kept up to date, never one per run; a clean
+# check closes it. On a clean check against a new release, the verified release is
+# recorded in catalogue.json and SKILL.md.
 
 on:
   schedule:
-    - cron: '17 6 * * 1'   # Mondays 06:17 UTC
+    - cron: '17 6 * * *'   # daily, 06:17 UTC
   workflow_dispatch:
     inputs:
       simulate_drift:
         description: 'Test the job: remove a plugin from the catalogue before verifying'
+        type: boolean
+        default: false
+      simulate_outage:
+        description: 'Test the job: point npm at an unreachable registry (expect a warning, not a failure)'
         type: boolean
         default: false
 
@@ -42,8 +48,11 @@ jobs:
 
       - name: Verify against the latest release
         id: verify
+        env:
+          npm_config_registry: ${{ inputs.simulate_outage && 'http://127.0.0.1:9/' || '' }}
         run: |
           set +e
+          [ -z "$npm_config_registry" ] && unset npm_config_registry
           node scripts/verify-catalogue.mjs --record > verify.log 2>&1
           code=$?
           cat verify.log
@@ -52,7 +61,7 @@ jobs:
 
       - name: Could not check
         if: steps.verify.outputs.code == '2'
-        run: echo "::warning title=Catalogue not verified::npm could not be reached; trying again next week."
+        run: echo "::warning title=Catalogue not verified::npm could not be reached; trying again tomorrow."
 
       - name: Open or update the drift issue
         if: steps.verify.outputs.code == '1'
@@ -83,6 +92,17 @@ jobs:
             gh issue create --label "$DRIFT_LABEL" --title "Plugin catalogue drift against TinyMCE ${VERSION}" --body-file body.md
           fi
           exit 1
+
+      - name: Close the drift issue
+        if: steps.verify.outputs.code == '0' && !inputs.simulate_drift
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.verify.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in $(gh issue list --label "$DRIFT_LABEL" --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "The catalogue matches \`tinymce@${VERSION}\` again, as of $RUN_URL."
+          done
 
       - name: Record the verified release
         if: steps.verify.outputs.code == '0' && !inputs.simulate_drift
