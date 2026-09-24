@@ -61,3 +61,20 @@ jobs:
             exit 0
           fi
           exit "$code"
+
+  node-versions:
+    # The validator runs in the user's project, on whatever Node it has. Prove the
+    # oldest versions it claims to support, not only the one CI happens to use.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [14, 16, 18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Self-test on Node ${{ matrix.node }}
+        run: node scripts/self-test.mjs
+
