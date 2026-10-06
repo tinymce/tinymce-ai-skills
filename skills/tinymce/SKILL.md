@@ -22,8 +22,8 @@ allowed-tools:
 metadata:
   author: Tiny Technologies
   version: 0.5.0
-  last_validated: '2026-09-24'
-  verified_against: 'tinymce@8.9.2, tinymce-premium@8.9.2'
+  last_validated: '2026-10-06'
+  verified_against: 'tinymce@8.9.3, tinymce-premium@8.9.3'
   verified_by: 'npm run catalogue:verify'
 ---
 

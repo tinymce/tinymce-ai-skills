@@ -1,9 +1,9 @@
 {
   "_comment": "Machine-readable TinyMCE plugin catalogue. Verified by scripts/verify-catalogue.mjs. Do not hand-edit identifiers.",
   "verifiedAgainst": {
-    "tinymce": "8.9.2",
-    "tinymce-premium": "8.9.2",
-    "date": "2026-09-24"
+    "tinymce": "8.9.3",
+    "tinymce-premium": "8.9.3",
+    "date": "2026-10-06"
   },
   "freePlugins": [
     "accordion",
