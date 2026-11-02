@@ -4,6 +4,7 @@
  *
  *   node <skill-dir>/scripts/validate-config.mjs <file> [<file>...]
  *   node <skill-dir>/scripts/validate-config.mjs --json <file>
+ *   node <skill-dir>/scripts/validate-config.mjs --upgrade [--from 5|6|7] <file> [<file>...]
  *
  * <skill-dir> is the installed skill directory, for example .claude/skills/tinymce.
  * It ships inside the skill and needs only Node — no install and no network.
@@ -19,12 +20,17 @@
  * are reported as UNVERIFIABLE rather than passed — absence of findings on such
  * a file is not evidence of correctness.
  *
+ * With --upgrade, the files are judged as TinyMCE 8 and every finding is a step of
+ * the upgrade: removed and renamed plugins, options, toolbar buttons, menu items and
+ * APIs between the installed version (or --from) and 8, grouped by the release that
+ * changed them, plus the defaults that changed on the way.
+ *
  * Exit codes: 0 clean or warnings only, 1 errors found, 2 bad usage.
  */
 
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cat = JSON.parse(readFileSync(join(here, 'catalogue.json'), 'utf8'));
@@ -44,7 +50,7 @@ const FAILURE_MODE = {
   'placeholder-license-key': 'license-key-placeholder',
   'placeholder-api-key': 'api-key-placeholder',
   'unkeyed-cloud': 'api-key-placeholder',
-  'premium-on-gpl': 'premium-on-gpl-licence',
+  'premium-on-gpl': 'premium-on-gpl-license',
   'credential-in-init': 'credential-in-wrapper-init',
   'v7-license-key': 'v7-license-key',
   'mixed-credentials': 'cloud-and-self-hosted-mixed',
@@ -59,9 +65,12 @@ const FAILURE_MODE = {
   'button-without-plugin': 'toolbar-button-without-plugin',
   'ai-buttons-hidden': 'ai-buttons-hidden',
   'plugin-conflict': 'plugin-conflict',
+  'skin-disabled': 'bundled-skin-disabled',
+  'content-css-disabled': 'bundled-skin-disabled',
+  'stale-self-hosted-copy': 'stale-self-hosted-copy',
 };
 
-/** Licence problems are the most frequent and most damaging failure, so they are reported first. */
+/** License problems are the most frequent and most damaging failure, so they are reported first. */
 const PRIORITY = ['missing-license-key', 'placeholder-license-key', 'placeholder-api-key', 'unkeyed-cloud', 'v7-license-key',
   'credential-in-init', 'mixed-credentials', 'premium-on-gpl'];
 const rank = (f) => {
@@ -72,6 +81,17 @@ const rank = (f) => {
 const removed = cat.removedPlugins ?? {};
 const renamed = cat.renamedToolbarButtons ?? {};
 const renamedMenu = cat.renamedMenuItems ?? {};
+const changes = cat.changes ?? { options: [], apis: [], defaults: [] };
+
+/** The line of the first occurrence of `text` in `src`, for pointing at an API use. */
+const lineOf = (src, text) => {
+  const i = src.indexOf(text);
+  return i < 0 ? null : src.slice(0, i).split('\n').length;
+};
+/** Toolbar buttons and menu items the project registers itself. */
+const customUi = (text) => new Set(
+  [...text.matchAll(/\.(?:ui\.registry\.)?add(?:Button|ToggleButton|MenuButton|SplitButton|GroupToolbarButton|MenuItem|ToggleMenuItem|NestedMenuItem|ContextToolbar|ContextForm)\s*\(\s*(['"`])([\w-]+)\1/g)]
+    .map((m) => m[2]));
 
 /** Pull a `key: [...]` or `key: '...'` literal out of source, tolerating string concatenation. */
 const extractValue = (src, key) => {
@@ -102,7 +122,8 @@ const extractValue = (src, key) => {
 const extractAttr = (src, name) => src.match(new RegExp(`\\s${name}\\s*=\\s*(['"])([^'"]*)\\1`))?.[2] ?? null;
 
 /** Strip line and block comments so commented plugin lists do not yield phantom identifiers. */
-const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`=\w])\/\/[^\n]*/g, '$1 ').replace(/<!--[\s\S]*?-->/g, ' ');
+const blank = (m) => m.replace(/[^\n]/g, ' ');   // keep line numbers: blank a comment, keep its line breaks
+const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[^:'"`=\w])\/\/[^\n]*/g, '$1 ').replace(/<!--[\s\S]*?-->/g, blank);
 
 /**
  * extractValue returns array *source* (still quoted) for `plugins: [...]`, but
@@ -143,7 +164,8 @@ const templated = (v) => {
   const inner = t.match(/^\{\{-?\s*([\s\S]*?)\s*-?\}\}$/)?.[1];
   // inside template braces a name such as `tinymce_api_key` is a real variable; only an obvious stand-in is not
   if (inner !== undefined) return inner !== '' && !/^(?:your|my|insert|enter|replace|put|add|paste)\b|^your[-_]|^</i.test(inner) && !/\.\.\.|…/.test(inner);
-  return /^<%[\s\S]*%>$|^<\?(?:php\b|=)[\s\S]*\?>$|^\{%[\s\S]*%\}$|^@[\w(]|\$\{/.test(t);
+  // Vite (`%VITE_*%`) and Create React App (`%REACT_APP_*%`) replace these in index.html at build time
+  return /^<%[\s\S]*%>$|^<\?(?:php\b|=)[\s\S]*\?>$|^\{%[\s\S]*%\}$|^@[\w(]|\$\{|^%(?:VITE|REACT_APP)_[A-Za-z0-9_]+%$/.test(t);
 };
 const isPlaceholder = (v) => !templated(v) && PLACEHOLDER.test(v.trim());
 
@@ -164,6 +186,32 @@ const credentialLiterals = (src, kind) => {
   // runtime values: template literals with ${}, and Razor expressions
   return out.filter((c) => !(c.quote === '`' && c.value.includes('${')) && !c.value.startsWith('@'));
 };
+
+/**
+ * Plugin identifiers the project defines itself: every `PluginManager.add('id', …)`
+ * in the files passed, and every key of `external_plugins`. They are not in the
+ * catalogue, and are not errors.
+ */
+const customPlugins = (text) => {
+  const ids = new Set();
+  for (const m of text.matchAll(/PluginManager\.add\s*\(\s*(['"`])([\w-]+)\1/g)) ids.add(m[2]);
+  for (const m of text.matchAll(/\bexternal_plugins\s*:\s*\{([^}]*)\}/g)) {
+    for (const k of m[1].matchAll(/(?:^|[,\s])(['"]?)([\w-]+)\1\s*:/g)) ids.add(k[2]);
+  }
+  return ids;
+};
+
+/**
+ * Names a template or call binds the configuration to: `[init]="init"`, `:init="config"`,
+ * `init={config}`, `conf={config}`, `Conf="@conf"`, `tinymce.init(config)`.
+ */
+const configReferences = (text) => new Set([
+  ...text.matchAll(/(?:\[init\]|\s:init|\b(?:init|conf|Conf))\s*=\s*["{]\s*@?(?:this\.)?([A-Za-z_$][\w$]*)\s*["}]/g),
+  ...text.matchAll(/tinymce\.init\s*\(\s*(?:this\.)?([A-Za-z_$][\w$]*)\s*\)/g),
+].map((m) => m[1]));
+/** Whether `text` defines `name` as an object literal: `name = {`, `name: Type = {`, `const name = {`, `name: {`. */
+const definesObject = (text, name) =>
+  new RegExp(`(?:^|[^\\w$.])${name.replace(/\$/g, '\\$')}\\s*(?::[^=;\\n{]*)?(?:=|:)\\s*\\{`).test(text);
 
 /** Tiny Cloud script URLs and the API key in each. */
 const cloudScripts = (text) =>
@@ -209,17 +257,70 @@ const majorOf = (v) => parseInt(String(v), 10);
  * @param {string} src      the file to check
  * @param {string} file     its name, for reporting
  * @param {object} context  what other files say about this editor:
- *   related — the other files passed alongside (for example the HTML page with the script tag)
+ *   related — the other files passed alongside (for example the HTML page with the script tag),
+ *             as one string or an array with one string per file
  *   tinymceVersion — the `tinymce` version from the project's package.json
  */
+/**
+ * A file can configure several editors — a page with a jQuery-initialized summary field and a
+ * body editor, for example. Each `tinymce.init(` or `$(…).tinymce({` call is checked as its own
+ * editor: the code before the first one is shared, and one editor's key or plugins never count
+ * for another. APIs in custom code are checked once for the whole file.
+ */
+const CONFIG_CALL = /\btiny(?:mce|MCE)\.init\s*\(|\.tinymce\s*\(\s*\{/g;
 export const validate = (src, file = '<input>', context = {}) => {
+  if (context.segment) return validateOne(src, file, context);
+  const code = stripComments(src);
+  const starts = [...code.matchAll(CONFIG_CALL)].map((m) => m.index);
+  if (starts.length < 2) return validateOne(src, file, context);
+  const preamble = code.slice(0, starts[0]);
+  const seen = new Set();
+  const out = validateOne(src, file, { ...context, apisOnly: true });
+  starts.forEach((start, i) => {
+    const segment = code.slice(start, starts[i + 1] ?? code.length);
+    const offset = code.slice(0, start).split('\n').length - 1;
+    for (const f of validateOne(segment, file, {
+      ...context, segment: true, lineOffset: offset, wholeFile: code,
+      related: [...[].concat(context.related ?? []), preamble],
+    })) {
+      const key = `${f.rule}|${f.message}|${f.line}`;
+      if (!seen.has(key)) { seen.add(key); out.push(f); }
+    }
+  });
+  return out.sort((a, b) => rank(a) - rank(b));
+};
+
+const validateOne = (src, file, context) => {
   const findings = [];
-  const add = (level, rule, message, fix) => findings.push({ level, rule, message, fix, mode: FAILURE_MODE[rule], file });
-  const related = stripComments(context.related ?? '');
+  const add = (level, rule, message, fix, extra) => findings.push({ level, rule, message, fix, mode: FAILURE_MODE[rule], file, ...extra });
+  // Strip each related file on its own: an unclosed `<!--` or `/*` inside a string in one
+  // file would otherwise swallow the files after it.
+  const related = [].concat(context.related ?? []).map(stripComments).join('\n');
   const code = stripComments(src);
   const kind = wrapperKind(code);
-  const major = detectMajor(`${code}\n${related}`, context.tinymceVersion) ?? 8;
+  const detected = detectMajor(`${code}\n${related}`, context.tinymceVersion) ?? 8;
+  // Upgrade mode judges the files as TinyMCE 8: what would break there is the worklist.
+  const upgrade = context.upgrade ? { from: context.from ?? detected, to: 8 } : null;
+  const major = upgrade ? upgrade.to : detected;
   const licensed = major >= 8 ? 'error' : 'warn';   // v7 only logs a console warning; v5/v6 need no key
+  const since = (v) => major >= majorOf(v);   // an identifier removed in v is only wrong from v onwards
+  const changed = (v) => ({ since: String(v) });
+
+  // APIs removed or deprecated across versions — checked in every file passed, because custom
+  // plugins and `setup` callbacks often live outside the file with the configuration.
+  for (const c of context.segment ? [] : changes.apis ?? []) {
+    if (!since(c.version)) continue;
+    const m = code.match(new RegExp(c.detect));
+    if (!m) continue;
+    // a removed API whose replacement is already used alongside it is reported once, not twice
+    if (findings.some((f) => f.rule.endsWith('-api') && f.message.startsWith(`\`${m[0].trim()}\``))) continue;
+    const line = lineOf(src, m[0]);
+    // A match that spans lines (a dialog's `buttons` array, a command and its argument) is named
+    // by its last line, which holds the part that changed.
+    const shown = m[0].includes('\n') ? m[0].trim().split('\n').pop().trim() : m[0].trim();
+    add(c.type === 'deprecated' ? 'warn' : 'error', c.type === 'deprecated' ? 'deprecated-api' : 'removed-api',
+      `\`${shown}\`: ${c.what}`, c.fix, { ...changed(c.version), line: line ? line + m[0].trim().split('\n').length - 1 : undefined });
+  }
 
   // Tiny Cloud script URLs in this file: a placeholder key is broken wherever it appears,
   // including an HTML page that holds only the script tag.
@@ -234,7 +335,13 @@ export const validate = (src, file = '<input>', context = {}) => {
       'Use the API key from the Tiny Cloud account, or read it from configuration; if the user has none yet, say that this is the one thing missing.');
   }
 
-  const isConfig = /tinymce\.init\s*\(|<Editor\b|<editor\b|<tinymce-editor\b|init\s*=\s*\{\{|\s:init\s*=|\[init\]\s*=|\.tinymce\s*\(\s*\{|init:\s*\{/.test(code);
+  if (context.apisOnly) return findings;
+
+  // A file that defines the object another file binds as the config — an Angular component
+  // class whose `templateUrl` template has `[init]="init"`, for example — is a config too.
+  const definesReferenced = [...configReferences(related)].some((n) => definesObject(code, n));
+  const isConfig = definesReferenced
+    || /tinymce\.init\s*\(|<Editor\b|<editor\b|<tinymce-editor\b|init\s*=\s*\{\{|\s:init\s*=|\[init\]\s*=|\.tinymce\s*\(\s*\{|init:\s*\{/.test(code);
   if (!isConfig) {
     if (!findings.length) add('info', 'no-config', 'No TinyMCE configuration found in this file.');
     return findings.sort((a, b) => rank(a) - rank(b));
@@ -246,7 +353,10 @@ export const validate = (src, file = '<input>', context = {}) => {
 
   const byReference = pluginsRaw === null
     && /tinymce\.init\s*\(\s*[A-Za-z_$]|\b(?:init|conf|Conf)\s*=\s*(?:\{\s*[A-Za-z_$][\w.$]*\s*\}|"@?[A-Za-z_$][\w.$]*")|\[init\]\s*=\s*"[A-Za-z_$]|\sconfig\s*=\s*"/.test(code);
-  if (byReference) {
+  const definedElsewhere = [...configReferences(code)].some((n) => definesObject(related, n));
+  if (byReference && definedElsewhere) {
+    add('info', 'config-in-other-file', 'The configuration is passed by reference; its plugins and options are checked in the file that defines it.');
+  } else if (byReference) {
     add('info', 'unverifiable-config', 'The configuration is passed by reference, so its plugins and options are not in this file.',
       'Pass the file that defines it as well.');
   }
@@ -258,10 +368,16 @@ export const validate = (src, file = '<input>', context = {}) => {
 
   const plugins = tokens(pluginsRaw);
   const loaded = new Set(plugins);
-  const since = (v) => major >= majorOf(v);   // an identifier removed in v is only wrong from v onwards
+  const custom = customPlugins(`${code}\n${related}\n${context.wholeFile ?? ''}`);
 
   // 1. unknown plugin identifiers
   for (const p of plugins) {
+    // The project's own plugin, registered in a file passed to this run or loaded through
+    // `external_plugins`. It is not in the catalogue, and that is not an error.
+    if (custom.has(p)) {
+      add('info', 'custom-plugin', `\`${p}\` is a custom plugin defined in this project, so it is not checked against the catalogue.`);
+      continue;
+    }
     // Deprecated first: a deprecated plugin can still be present in the package,
     // so a "does it exist" check would let it through silently.
     if (cat.deprecated[p]) {
@@ -271,17 +387,18 @@ export const validate = (src, file = '<input>', context = {}) => {
       if (!since(r.removedIn)) continue;
       add('error', 'removed-plugin',
         `\`${p}\` was removed in TinyMCE ${r.removedIn} — it is not a plugin on TinyMCE ${major}.`,
-        r.replacement ? `${r.note} Use \`${r.replacement}\` instead.` : r.note);
+        r.replacement ? `${r.note} Use \`${r.replacement}\` instead.` : r.note, changed(r.removedIn));
     } else if (cat.notInPackage?.[p]) {
       add('error', 'plugin-not-installable',
         `\`${p}\` is not available from tinymce-premium — ${cat.notInPackage[p]}.`,
         'Route the user to that product\'s own documentation; it will not load from `plugins`.');
+    } else if (!known.has(p) && major >= 8) {
+      add('error', 'unknown-plugin', `\`${p}\` is not a plugin in tinymce or tinymce-premium.`,
+        'Check the spelling against the available-plugins list; some plugins were removed across v6–v8. '
+        + `If \`${p}\` is the project's own plugin, run the check again with the file that calls \`tinymce.PluginManager.add('${p}', …)\` — do not change working code to silence this.`);
     } else if (!known.has(p)) {
-      major >= 8
-        ? add('error', 'unknown-plugin', `\`${p}\` is not a plugin in tinymce or tinymce-premium.`,
-          'Check the spelling against the available-plugins list; some plugins were removed across v6–v8.')
-        : add('warn', 'unknown-plugin', `\`${p}\` is not a TinyMCE 8 plugin; this project targets TinyMCE ${major}, which the catalogue does not cover.`,
-          'Check it against the plugin list for that version.');
+      add('warn', 'unknown-plugin', `\`${p}\` is not a TinyMCE 8 plugin; this project targets TinyMCE ${major}, which the catalogue does not cover.`,
+        'Check it against the plugin list for that version.');
     }
   }
 
@@ -325,11 +442,19 @@ export const validate = (src, file = '<input>', context = {}) => {
     if (b !== '_source' && renamed[b]) {
       if (since(renamed[b].renamedIn)) add('error', 'renamed-button',
         `Toolbar button \`${b}\` was renamed in TinyMCE ${renamed[b].renamedIn} — it renders nothing on TinyMCE ${major}.`,
-        `Use \`${renamed[b].now}\`.`);
+        `Use \`${renamed[b].now}\`.${renamed[b].note ? ` ${renamed[b].note}` : ''}`, changed(renamed[b].renamedIn));
       continue;
     }
     const providers = cat.toolbarButtonProviders[b];
-    if (!providers) continue;                       // unknown button: stay quiet, avoid false positives
+    if (!providers) {
+      // Outside an upgrade an unknown button stays quiet, to avoid false positives. During an
+      // upgrade it is worth a look: a button from a removed plugin renders nothing.
+      if (upgrade && b !== '|' && !customUi(`${code}\n${related}\n${context.wholeFile ?? ''}`).has(b)) {
+        add('warn', 'unknown-button', `Toolbar button \`${b}\` is not a TinyMCE 8 toolbar button, and no file passed registers it.`,
+          'Check it against the available toolbar buttons for TinyMCE 8. If the project registers it, pass that file too.');
+      }
+      continue;
+    }
     if (providers.some((p) => loaded.has(p))) continue;
     add('error', 'button-without-plugin',
       `Toolbar button \`${b}\` renders nothing — no plugin providing it is loaded.`,
@@ -345,7 +470,28 @@ export const validate = (src, file = '<input>', context = {}) => {
     if (i === '_source' || !renamedMenu[i] || !since(renamedMenu[i].renamedIn)) continue;
     add('error', 'renamed-menu-item',
       `Menu item \`${i}\` was renamed in TinyMCE ${renamedMenu[i].renamedIn} — it is silently left out of the menu on TinyMCE ${major}.`,
-      `Use \`${renamedMenu[i].now}\`.`);
+      `Use \`${renamedMenu[i].now}\`.${renamedMenu[i].note ? ` ${renamedMenu[i].note}` : ''}`, changed(renamedMenu[i].renamedIn));
+  }
+
+  // 5c. options removed, renamed or deprecated across versions. A removed or renamed option is
+  // ignored: core logs a console warning for some of them and nothing for the rest.
+  // Newest change first, so an option deprecated in one release and removed in a later one is
+  // reported once, as removed.
+  const seenOptions = new Set();
+  for (const c of [...(changes.options ?? [])].sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }))) {
+    if (!since(c.version) || seenOptions.has(c.id)) continue;
+    const re = c.detect ? new RegExp(c.detect) : new RegExp(`(?:^|[\\s,{(])(['"]?)${c.id}\\1\\s*:`);
+    if (!re.test(code)) continue;
+    seenOptions.add(c.id);
+    if (c.type === 'deprecated') {
+      add('warn', 'deprecated-option', c.what ?? `Option \`${c.id}\` is deprecated since TinyMCE ${c.version}.`, c.fix, changed(c.version));
+    } else {
+      add('error', c.type === 'renamed' ? 'renamed-option' : 'removed-option',
+        c.what ? `${c.what} It has no effect on TinyMCE ${major}.` : c.type === 'renamed'
+          ? `Option \`${c.id}\` was renamed to \`${c.now}\` in TinyMCE ${c.version} — under its old name it is ignored on TinyMCE ${major}.`
+          : `Option \`${c.id}\` was removed in TinyMCE ${c.version} — it is ignored on TinyMCE ${major}.`,
+        c.fix, changed(c.version));
+    }
   }
 
   // 6. custom toolbar hides the AI buttons
@@ -382,10 +528,9 @@ export const validate = (src, file = '<input>', context = {}) => {
   // 8. credentials — what the editor will actually receive, per integration
   const inInit = /\blicense_key\s*:/.test(code);
   const apiInInit = /\bapi_key\s*:/.test(code);
-  // the web component has no licence-key attribute, so one written there does nothing
+  // the web component has no license-key attribute, so one written there does nothing
   const licenseProp = kind !== 'webcomponent' && /(?:^|[\s:[])(?:licenseKey|license-key|LicenseKey)\]?\s*=/m.test(code);
   const apiProp = /(?:^|[\s:[])(?:apiKey|api-key|ApiKey)\]?\s*=/m.test(code);
-  const selfHostedWrapper = /\b(?:tinymceScriptSrc|tinymce-script-src|ScriptSrc)\s*=/.test(code);
   const licenseLits = credentialLiterals(code, 'license');
   // Cloud: a script URL here or in a related file, an API key prop or option, or jQuery's api_key setting.
   const cloud = ownCloud.length > 0 || cloudScripts(related).length > 0 || apiProp || apiInInit
@@ -396,7 +541,7 @@ export const validate = (src, file = '<input>', context = {}) => {
     for (const l of licenseLits) {
       if (!isPlaceholder(l.value)) continue;
       add(licensed, 'placeholder-license-key',
-        `The licence key is a placeholder (\`${l.value || '(empty)'}\`). TinyMCE treats it as an invalid key${major >= 8 ? ' and disables the editor: "the license key could not be validated"' : ' and logs a licence warning'}.`,
+        `The license key is a placeholder (\`${l.value || '(empty)'}\`). TinyMCE treats it as an invalid key${major >= 8 ? ' and disables the editor: "the license key could not be validated"' : ' and logs a license warning'}.`,
         'Use `gpl` for open source or the real key, or read it from configuration; if the user has no key yet, say that this is the one thing missing.');
     }
   }
@@ -427,20 +572,25 @@ export const validate = (src, file = '<input>', context = {}) => {
   }
 
   if ((apiInInit || apiProp) && (kind === 'angular' ? licenseProp : inInit || licenseProp)) {
-    add('error', 'mixed-credentials', 'Both an API key and a licence key are set — pick one channel.',
+    add('error', 'mixed-credentials', 'Both an API key and a license key are set — pick one channel.',
       'Cloud uses an API key; self-hosted uses `license_key`.');
   }
 
+  // TinyMCE 8 accepts 'gpl' or a key of the form `T8LK:<token>`, optionally prefixed `GPL+` or
+  // `ONLINE+`. TinyMCE 7 keys have no prefix (any 64–255 characters), so a literal key in any
+  // other form is almost always a key carried over from 7 — and v8 disables the editor with it.
   if (major >= 8) {
-    const v7 = licenseLits.find((l) => /^T7LK:/.test(l.value));
-    if (v7) add('error', 'v7-license-key', `\`${v7.value}\` looks like a TinyMCE 7 key — v7 keys do not work on v8.`,
-      'Get a v8 key (`T8LK:`) from the Tiny Account, or use `license_key: "gpl"`.');
+    const V8_KEY = /^(?:(?:GPL|ONLINE)\+)?T8LK:\S+$/;
+    const old = licenseLits.find((l) => !templated(l.value) && !isPlaceholder(l.value)
+      && l.value.trim().toLowerCase() !== 'gpl' && !V8_KEY.test(l.value.trim()));
+    if (old) add('error', 'v7-license-key', `\`${old.value.length > 24 ? old.value.slice(0, 24) + '…' : old.value}\` is not a TinyMCE 8 license key — TinyMCE 8 keys start \`T8LK:\` (or \`GPL+T8LK:\`). A TinyMCE 7 key does not work on 8, and the editor is disabled.`,
+      'Get a TinyMCE 8 key from the Tiny account, or use `license_key: "gpl"` for use under the GPL.');
   }
 
   // A key set in a file passed alongside counts: the files describe one editor. Angular's input defaults to 'gpl'.
   // A wrapper loads TinyMCE from Tiny Cloud — with `no-api-key` when no API key is given —
   // unless TinyMCE is already on the page or it is told where a self-hosted copy is.
-  // A licence key does not change where TinyMCE loads from.
+  // A license key does not change where TinyMCE loads from.
   const selfHostedTinymce = new RegExp([
     '\\b(?:tinymceScriptSrc|tinymce-script-src|ScriptSrc|scriptSrc)\\s*=',   // wrapper props
     '\\bTINYMCE_SCRIPT_SRC\\b',                                                // Angular provider
@@ -457,7 +607,7 @@ export const validate = (src, file = '<input>', context = {}) => {
   const unkeyedCloud = WRAPPERS.has(kind) && !localEditor && !apiProp && !cloud && !selfHostedTinymce.test(`${code}\n${related}`);
   if (unkeyedCloud) {
     add('error', 'unkeyed-cloud',
-      'No `apiKey` and no self-hosted TinyMCE, so the wrapper loads Tiny Cloud with `no-api-key` — the editor loads, then is disabled. A licence key does not change where TinyMCE is loaded from.',
+      'No `apiKey` and no self-hosted TinyMCE, so the wrapper loads Tiny Cloud with `no-api-key` — the editor loads, then is disabled. A license key does not change where TinyMCE is loaded from.',
       'For Tiny Cloud, set the `apiKey` prop. To self-host, point the wrapper at the build (`tinymceScriptSrc`, or `TINYMCE_SCRIPT_SRC` in Angular) or import `tinymce`, and set `licenseKey`. If TinyMCE is loaded in another file, pass that file too.');
   }
 
@@ -465,13 +615,15 @@ export const validate = (src, file = '<input>', context = {}) => {
     || /\blicense_key\s*:|(?:^|[\s:[])(?:licenseKey|license-key|LicenseKey)\]?\s*=/m.test(related);
   if (major >= 7 && !cloud && !hasLicense) {
     const how = kind === 'webcomponent'
-      ? 'The web component has no licence-key attribute: put `license_key` in a global config object and name it with the `config` attribute — or load from Tiny Cloud with the `api-key` attribute.'
+      ? 'The web component has no license-key attribute: put `license_key` in a global config object and name it with the `config` attribute — or load from Tiny Cloud with the `api-key` attribute.'
       : WRAPPERS.has(kind)
         ? 'Set the wrapper\'s `licenseKey` prop (`gpl` for open source), or its `apiKey` prop for Tiny Cloud. With neither, the wrapper loads an unkeyed Tiny Cloud build.'
         : 'Set `license_key: "gpl"` for open source or a `T8LK:` key for commercial.';
+    // During an upgrade the license is the user's decision: the open source license changed on the way.
+    const decide = 'Ask the user whether they use TinyMCE under the GPL (`license_key: "gpl"`) or a commercial license (a `T8LK:` key) — see references/upgrading.md → Licensing across the upgrade.';
     const webConfig = kind === 'webcomponent' && /\sconfig\s*=/.test(code);
     if (webConfig) {
-      add('info', 'unverifiable-license', 'The web component takes its licence key from the global object named in `config`; check it sets `license_key`.');
+      add('info', 'unverifiable-license', 'The web component takes its license key from the global object named in `config`; check it sets `license_key`.');
     } else if (kind === 'webcomponent' && !/\ssrc\s*=/.test(code)) {
       add('error', 'placeholder-api-key',
         'The web component has neither `api-key` nor `src`, so it loads Tiny Cloud with `no-api-key` — the editor loads, then is disabled.',
@@ -479,28 +631,56 @@ export const validate = (src, file = '<input>', context = {}) => {
     } else {
       add(licensed, 'missing-license-key',
         major >= 8
-          ? 'No licence key. A self-hosted TinyMCE 8 editor without a valid `license_key` renders and then refuses typing — it is set to read-only.'
-          : 'No licence key. TinyMCE 7 logs a licence warning without one; TinyMCE 8 sets the editor to read-only.',
-        `${how} If this editor loads from Tiny Cloud through a script tag in another file, pass that file too so the check can see it.`);
+          ? 'No license key. A self-hosted TinyMCE 8 editor without a valid `license_key` is disabled (read-only): it renders and refuses typing.'
+          : 'No license key. TinyMCE 7 logs a license warning without one; TinyMCE 8 sets the editor to read-only.',
+        `${upgrade ? decide : how} If this editor loads from Tiny Cloud through a script tag in another file, pass that file too so the check can see it.`);
     }
   }
 
-  // 9. premium plugins on a gpl licence (Angular's default counts)
+  // 9. premium plugins on a gpl license (Angular's default counts)
   const effective = licenseLits[0]?.value ?? (kind === 'angular' && !licenseProp ? 'gpl' : null);
   if (!cloud && effective?.toLowerCase() === 'gpl') {
     const p = plugins.filter((x) => premium.has(x));
     if (p.length) add('error', 'premium-on-gpl',
-      `The licence key is \`gpl\`${kind === 'angular' && !licenseProp ? ' (the Angular wrapper\'s default)' : ''} with premium plugins: ${p.map((x) => `\`${x}\``).join(', ')}. They will not load.`,
+      `The license key is \`gpl\`${kind === 'angular' && !licenseProp ? ' (the Angular wrapper\'s default)' : ''} with premium plugins: ${p.map((x) => `\`${x}\``).join(', ')}. They will not load.`,
       'Use a commercial or trial key, or remove the premium plugins.');
   }
 
-  // 10. runtime-assembled config
+  // 10. bundled skin resources with the skin turned off. `skin.js` and `content.js` only
+  // register CSS for TinyMCE to use when it loads that skin; `skin: false` and
+  // `content_css: false` stop it loading, so the registered CSS is never applied.
+  const imports = `${code}\n${related}`;
+  const skinJs = imports.match(/skins\/ui\/[\w-]+\/skin(?:\.min)?\.js/);
+  const skinCss = /skins\/ui\/[\w-]+\/skin(?:\.min)?\.css/.test(imports);
+  if (skinJs && !skinCss && /\bskin\s*:\s*false\b/.test(code)) {
+    add('error', 'skin-disabled',
+      `\`${skinJs[0]}\` is imported but \`skin: false\` turns the skin off, so it is never applied: the editor renders without its interface styles — a collapsed toolbar and an unstyled editing area.`,
+      'Remove `skin: false` and keep the `skin.js` import. `skin: false` belongs only with the CSS-import pattern (`skin.min.css` imported and passed through `content_style`). Use one pattern, not a mix.');
+  }
+  const contentJs = imports.match(/skins\/content\/[\w-]+\/content(?:\.min)?\.js/);
+  if (contentJs && /\bcontent_css\s*:\s*false\b/.test(code) && !/\bcontent_style\s*:/.test(code)) {
+    add('warn', 'content-css-disabled',
+      `\`${contentJs[0]}\` is imported but \`content_css: false\` turns content CSS off, so the editor content is unstyled.`,
+      'Remove `content_css: false` and keep the `content.js` import, or pass the CSS through `content_style`.');
+  }
+
+  // 11. runtime-assembled config
   if (/\.\.\.[A-Za-z_$]/.test(code) && /plugins/.test(code)) {
     add('info', 'spread-detected', 'A spread was found near the config — some values may be assembled at runtime and were not checked.');
   }
 
+  // Point each finding at a line: the identifier it names, or the start of the configuration.
+  const offset = context.lineOffset ?? 0;
+  for (const f of findings) {
+    if (f.line) continue;
+    const token = f.message.match(/`([^`]+)`/)?.[1];
+    const at = token ? code.search(new RegExp(`(?<![\\w-])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`)) : -1;
+    const start = at >= 0 ? at : code.search(CONFIG_CALL_ONE);
+    f.line = (start >= 0 ? code.slice(0, start).split('\n').length : 1) + offset;
+  }
   return findings.sort((a, b) => rank(a) - rank(b));
 };
+const CONFIG_CALL_ONE = /\btiny(?:mce|MCE)\.init\s*\(|\.tinymce\s*\(\s*\{|<Editor\b|<editor\b|<tinymce-editor\b/;
 
 // ---- CLI (only when run directly, so `validate` stays importable) ----
 // Compare real paths: an install shared between agents reaches this file through a
@@ -512,15 +692,20 @@ if (!isMain) { /* imported as a module */ } else {
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
-const files = args.filter((a) => !a.startsWith('--'));
+const upgradeMode = args.includes('--upgrade');
+// --from 6 or --from=6: the version to upgrade from, for a repair after the version was bumped
+const fromIdx = args.findIndex((a) => a === '--from' || a.startsWith('--from='));
+const fromArg = fromIdx < 0 ? null : (args[fromIdx].includes('=') ? args[fromIdx].split('=')[1] : args[fromIdx + 1]);
+const files = args.filter((a, i) => !a.startsWith('--') && !(fromIdx >= 0 && i === fromIdx + 1 && !args[fromIdx].includes('=')));
+const usage = 'usage: node <skill-dir>/scripts/validate-config.mjs [--json] [--upgrade [--from 5|6|7]] <file> [<file>...]';
 
-if (!files.length) {
-  console.error('usage: node <skill-dir>/scripts/validate-config.mjs [--json] <file> [<file>...]');
+if (!files.length || (fromArg !== null && !/^[5-7]$/.test(String(fromArg)))) {
+  console.error(fromArg !== null && !/^[5-7]$/.test(String(fromArg)) ? `--from takes 5, 6 or 7.\n${usage}` : usage);
   process.exit(2);
 }
 
-/** The `tinymce` version in the nearest package.json that declares one — local, no network. */
-const projectVersion = (file) => {
+/** The nearest package.json that declares `tinymce`, and the version range it declares — local, no network. */
+const findProject = (file) => {
   let dir = dirname(resolve(file));
   for (;;) {
     const pkg = join(dir, 'package.json');
@@ -528,7 +713,7 @@ const projectVersion = (file) => {
       try {
         const j = JSON.parse(readFileSync(pkg, 'utf8'));
         const v = j.dependencies?.tinymce ?? j.devDependencies?.tinymce ?? j.peerDependencies?.tinymce;
-        if (v) return v;
+        if (v) return { root: dir, range: v };
       } catch { /* unreadable package.json: keep looking */ }
     }
     const up = dirname(dir);
@@ -537,23 +722,155 @@ const projectVersion = (file) => {
   }
 };
 
+/** The TinyMCE version in a directory: its package.json, or the banner at the top of tinymce(.min).js. */
+const versionIn = (dir) => {
+  try {
+    const j = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    if (j.name === 'tinymce' && j.version) return j.version;
+  } catch { /* no package.json: read the banner */ }
+  for (const f of ['tinymce.min.js', 'tinymce.js']) {
+    try {
+      const head = readFileSync(join(dir, f), 'utf8').slice(0, 1000);
+      const m = head.match(/(?:TinyMCE version|Version:)\s*(\d+\.\d+\.\d+)/);
+      if (m) return m[1];
+    } catch { /* not here */ }
+  }
+  return null;
+};
+
+/**
+ * A self-hosted copy that a script copies out of node_modules (into public/, static/, …)
+ * keeps the old version when `npm install tinymce@<new>` is run, because that command does
+ * not run the project's own `postinstall`. The build and type check still pass.
+ */
+const staleCopies = (project, texts) => {
+  if (!project) return [];
+  const installed = versionIn(join(project.root, 'node_modules', 'tinymce'));
+  const wanted = installed ?? project.range;
+  const dirs = new Set(['public/tinymce', 'static/tinymce', 'src/assets/tinymce', 'assets/tinymce',
+    'public/js/tinymce', 'public/vendor/tinymce', 'public/lib/tinymce', 'wwwroot/lib/tinymce']);
+  // directories named by the files themselves: script src, tinymceScriptSrc, base_url, TINYMCE_SCRIPT_SRC
+  const pathRe = /(?:src|scriptSrc|ScriptSrc|tinymceScriptSrc|tinymce-script-src|base_url|useValue)\s*[:=]\s*\{?\s*["'`]([^"'`]*?)(?:\/tinymce(?:\.min)?\.js)?["'`]/g;
+  for (const t of texts) {
+    for (const m of t.matchAll(pathRe)) {
+      const p = m[1].replace(/^\.?\//, '');
+      if (!p || /^(?:https?:)?\/\//.test(m[1]) || !/tinymce/.test(p)) continue;
+      for (const base of ['', 'public', 'static', 'src']) dirs.add(join(base, p));
+    }
+  }
+  const out = [];
+  for (const d of dirs) {
+    const v = versionIn(join(project.root, d));
+    if (!v) continue;
+    const same = installed ? v === installed : majorOf(v) === majorOf(String(wanted).replace(/^\D*/, ''));
+    if (!same) out.push({ dir: d, served: v, wanted });
+  }
+  return out;
+};
+
 const texts = files.map((f) => { try { return readFileSync(f, 'utf8'); } catch (e) { return e; } });
-const tinymceVersion = projectVersion(files[0]);
+const project = findProject(files[0]);
+// What is installed is what runs; the range in package.json is only what is allowed.
+const installedVersion = project ? versionIn(join(project.root, 'node_modules', 'tinymce')) : null;
+const tinymceVersion = installedVersion ?? project?.range ?? null;
+const from = fromArg !== null ? Number(fromArg) : null;
 // Files passed together describe one editor: each is checked with the others as context,
 // so a script tag in index.html and the init call in main.js are read as a pair.
 const all = files.flatMap((f, i) => {
   if (texts[i] instanceof Error) return [{ level: 'error', rule: 'unreadable', message: `Could not read ${f}: ${texts[i].message}`, file: f }];
-  const related = texts.filter((t, j) => j !== i && typeof t === 'string').join('\n');
-  return validate(texts[i], f, { related, tinymceVersion });
-}).sort((a, b) => rank(a) - rank(b));   // licence findings first across all files, not only within each
+  const related = texts.filter((t, j) => j !== i && typeof t === 'string');
+  return validate(texts[i], f, { related, tinymceVersion, upgrade: upgradeMode, from });
+});
+
+// The starting version of an upgrade: --from, or what the files and the project say.
+const startMajor = from ?? detectMajor(texts.filter((t) => typeof t === 'string').map(stripComments).join('\n'), tinymceVersion);
+// The exact starting version where it is known, so a 7.3 project hears about 7.9's changes.
+const startVersion = from !== null ? `${from}.0.0` : installedVersion ?? null;
+const startLabel = from !== null ? `${from} (--from)` : installedVersion ? `${installedVersion} (node_modules/tinymce)`
+  : startMajor !== null ? String(startMajor) : '(unknown version — pass --from)';
+const newer = (v, than) => String(v).localeCompare(String(than), undefined, { numeric: true }) > 0;
+if (upgradeMode && startMajor !== null && startMajor >= 8) {
+  all.push({ level: 'info', rule: 'already-on-8', file: files[0],
+    message: 'The project is already on TinyMCE 8, so this is checked as TinyMCE 8.',
+    fix: 'For errors that started after a version bump, pass the last version that worked: --from 5, 6, or 7.' });
+}
+// Defaults that changed between the starting version and 8 alter behavior or saved HTML with
+// no change to the code — one summary per release, for the upgrade report.
+if (upgradeMode && startMajor !== null && startMajor < 8) {
+  // The open source license changed on the way: a decision for the user, not the agent.
+  const license = { 5: 'LGPL 2.1', 6: 'MIT' }[startMajor];
+  if (license) {
+    all.push({ level: 'info', rule: 'license-terms', file: project?.root ?? files[0], since: '7.0',
+      message: `TinyMCE ${startMajor} is licensed under the ${license}; TinyMCE 7 and 8 are licensed under the GPL 2.0 or later, or a commercial license. Self-hosting TinyMCE 8 needs \`license_key: 'gpl'\` (using it under the GPL) or a commercial \`T8LK:\` key.`,
+      fix: 'Ask the user which license applies before setting `license_key`; do not choose `gpl` for them. Tiny Cloud needs only the API key. See references/upgrading.md → Licensing across the upgrade.' });
+  }
+  const byRelease = new Map();
+  const allText = texts.filter((t) => typeof t === 'string').map(stripComments).join('\n');
+  for (const d of changes.defaults ?? []) {
+    if (startVersion ? !newer(d.version, startVersion) : majorOf(d.version) <= startMajor) continue;
+    // a default the configuration sets explicitly did not change for this project
+    if (!d.id.includes('.') && new RegExp(`(?<![\\w$.])['"]?${d.id}['"]?\\s*:`).test(allText)) continue;
+    if (!byRelease.has(d.version)) byRelease.set(d.version, []);
+    byRelease.get(d.version).push(d);
+  }
+  for (const [version, list] of byRelease) {
+    all.push({ level: 'info', rule: 'changed-defaults', file: project?.root ?? files[0], since: version,
+      message: `Defaults changed in TinyMCE ${version}: ${list.map((d) => `\`${d.id}\` ${d.was} → ${d.now} (${d.effect})`).join('; ')}.`,
+      fix: 'For each one, check whether the project relied on the old behavior; set the option explicitly to keep it, and name the change in the upgrade report.' });
+  }
+}
+for (const s of staleCopies(project, texts.filter((t) => typeof t === 'string'))) {
+  const majorGap = majorOf(s.served) !== majorOf(String(s.wanted).replace(/^\D*/, ''));
+  all.push({
+    level: majorGap ? 'error' : 'warn',
+    rule: 'stale-self-hosted-copy',
+    message: `\`${s.dir}\` serves TinyMCE ${s.served}, but the project has tinymce ${s.wanted}. The browser runs ${s.served}, whatever the config says.`,
+    fix: 'Run the step that copies TinyMCE out of node_modules (or a bare `npm install`, which runs `postinstall`), rebuild, and check `tinymce.majorVersion` in the browser.',
+    mode: FAILURE_MODE['stale-self-hosted-copy'],
+    file: join(project.root, s.dir),
+  });
+}
+all.sort((a, b) => rank(a) - rank(b));   // license findings first across all files, not only within each
 
 if (asJson) {
-  console.log(JSON.stringify({ findings: all, verifiedAgainst: cat.verifiedAgainst }, null, 2));
+  console.log(JSON.stringify({ findings: all, upgrade: upgradeMode ? { from: startMajor, to: 8 } : undefined,
+    verifiedAgainst: cat.verifiedAgainst }, null, 2));
 } else {
   const icon = { error: '✗', warn: '!', info: 'i' };
-  for (const f of all) {
+  // A path relative to the working directory, unless that climbs out of it: then the full path.
+  const shortPath = (p) => {
+    const rel = relative(realpath(process.cwd()), realpath(resolve(p)));
+    return !rel ? p : rel.startsWith('..') ? realpath(resolve(p)) : rel;
+  };
+  const print = (f) => {
     const see = f.mode ? `\n   See references/failure-modes.md → ${f.mode}` : '';
-    console.log(`${icon[f.level]} ${f.level.toUpperCase().padEnd(5)} ${f.rule}\n   ${f.message}${f.fix ? `\n   → ${f.fix}` : ''}${see}\n`);
+    // name the file on every finding: several files are usually checked together
+    console.log(`${icon[f.level]} ${f.level.toUpperCase().padEnd(5)} ${f.rule}  ${shortPath(f.file)}${f.line ? `:${f.line}` : ''}\n   ${f.message}${f.fix ? `\n   → ${f.fix}` : ''}${see}\n`);
+  };
+  if (upgradeMode) {
+    // The worklist, by the release that made each change, oldest first; then everything else.
+    console.log(`Upgrade from TinyMCE ${startLabel} to 8\n`);
+    // The license first: it is the one decision that belongs to the user, and it can change the
+    // cost of the upgrade.
+    const isLicense = (f) => PRIORITY.slice(0, 5).includes(f.rule) || f.rule === 'license-terms';
+    const license = all.filter(isLicense);
+    if (license.length) { console.log('── License: decide this first ──\n'); license.forEach(print); }
+    const rest = all.filter((f) => !isLicense(f));
+    const releases = [...new Set(rest.filter((f) => f.since).map((f) => f.since))]
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    for (const r of releases) {
+      // A change older than the starting version is not new work: the project already runs
+      // without it, so the setting has been ignored all along.
+      console.log(startMajor !== null && majorOf(r) <= startMajor
+        ? `── Already ignored on TinyMCE ${startMajor} (changed in ${r}) ──\n`
+        : `── Changed in TinyMCE ${r} ──\n`);
+      rest.filter((f) => f.since === r).forEach(print);
+    }
+    const other = rest.filter((f) => !f.since);
+    if (other.length) console.log('── Other findings ──\n');
+    other.forEach(print);
+  } else {
+    all.forEach(print);
   }
   const e = all.filter((f) => f.level === 'error').length;
   const w = all.filter((f) => f.level === 'warn').length;

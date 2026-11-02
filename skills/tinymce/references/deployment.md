@@ -65,6 +65,12 @@ at runtime. Local dev often works by accident and production 404s.
 - Copy `node_modules/tinymce` (and `node_modules/tinymce-premium` where used)
   into a served directory as a **build step**, not by hand — a manual copy is a
   step someone forgets on the next deploy.
+- **After any change to the `tinymce` version, run the copy step again.**
+  `npm install tinymce@<version>` and `pnpm add` do not run the project's own
+  `postinstall`, so a copy made there keeps the old version while the build and
+  type check pass. Run the copy from `predev` and `prebuild` as well, and check
+  `tinymce.majorVersion` in the browser. The validator reports a served copy
+  that does not match (`failure-modes.md` → `stale-self-hosted-copy`).
 - Set `base_url` to where those files are actually served from in each
   environment.
 - Confirm the deployed path really serves them: request
@@ -124,7 +130,7 @@ outbound HTTPS.
 
 Close with two or three links that match what was actually configured — use
 `https://www.tiny.cloud/docs/tinymce/latest/<plugin-name>/` — plus the note that
-AI-optimised documentation is available at
+AI-optimized documentation is available at
 `https://www.tiny.cloud/docs/llms.txt`, and that connecting the documentation MCP
 server keeps future work current. Generic link dumps are noise; two relevant
 links are not.

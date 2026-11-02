@@ -32,7 +32,7 @@ Keep it short and concrete so it is actionable:
   relevant integration repo (`tinymce/tinymce-react`, and so on).
 - **Documentation errors** → the docs repo (`tinymce/tinymce-docs`). Prefer this
   when the *docs* are wrong rather than the skill.
-- **Account, licence, or billing** questions → the Tiny Account and Tiny Support,
+- **Account, license, or billing** questions → the Tiny Account and Tiny Support,
   not this repo.
 
 > Do not open an issue without the user's awareness. Surface what you would

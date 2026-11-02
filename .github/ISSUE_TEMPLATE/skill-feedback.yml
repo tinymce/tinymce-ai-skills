@@ -24,6 +24,18 @@ body:
         - A fix the documentation does not explain
     validations:
       required: true
+  - type: dropdown
+    id: task
+    attributes:
+      label: Task
+      options:
+        - New installation
+        - Changing an existing editor
+        - Upgrading TinyMCE (5, 6 or 7 to 8)
+        - Switching from another editor
+        - Deployment or troubleshooting
+    validations:
+      required: true
   - type: textarea
     id: context
     attributes:
@@ -48,7 +60,8 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Editor version and agent
-      placeholder: "TinyMCE 8.8.2, Claude Code"
+      label: Versions and agent
+      description: The TinyMCE version (for an upgrade, the version before and after), the framework integration version, the skill version, and the agent.
+      placeholder: "TinyMCE 6.8.6 to 8.10.1, @tinymce/tinymce-react 6.3.0, skill 0.5.0, Claude Code"
     validations:
       required: true

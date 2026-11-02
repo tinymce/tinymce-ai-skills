@@ -48,7 +48,7 @@ the two paths are mutually exclusive:
   into the bundle, do **not** supply an API key, and set the wrapper's
   `licenseKey` prop.
 
-**A licence key alone does not make a wrapper self-hosted.** With no API key and
+**A license key alone does not make a wrapper self-hosted.** With no API key and
 no local TinyMCE, every wrapper loads Tiny Cloud with `no-api-key`, and the editor
 is disabled — `licenseKey="gpl"` does not change where TinyMCE comes from.
 
@@ -81,7 +81,7 @@ Angular is worth knowing separately: because its `licenseKey` input **defaults
 to `'gpl'`**, an Angular app is licensed for open source use without setting
 anything. Set it explicitly for a commercial key.
 
-The web component has **no licence-key attribute**. For a self-hosted build, put
+The web component has **no license-key attribute**. For a self-hosted build, put
 `license_key` in a global config object and name it with the `config` attribute;
 for Tiny Cloud, use the `api-key` attribute.
 
@@ -94,8 +94,8 @@ SSR. **Do not reach for a client-only escape hatch by reflex.**
 
 Verified: `@tinymce/tinymce-react` in a Next.js 16 App Router project, imported
 directly by a Server Component with **no `dynamic()` and no `ssr: false`** —
-builds, prerenders as static, and the editor initialises in the browser
-(`mode.get() === 'design'`, licence applied). The other wrappers follow the same
+builds, prerenders as static, and the editor initializes in the browser
+(`mode.get() === 'design'`, license applied). The other wrappers follow the same
 lifecycle pattern, though only React has been confirmed end to end.
 
 Client-only rendering is genuinely required when **you** call `tinymce.init()`
@@ -114,16 +114,9 @@ hydration mismatch.
 
 `dynamic(..., { ssr: false })` is **not needed for `@tinymce/tinymce-react`** —
 importing the `'use client'` editor component straight from the page works. If
-you have a separate reason to defer loading, note that Next.js rejects
-`ssr: false` in a Server Component:
-
-```text
-`ssr: false` is not allowed with `next/dynamic` in Server Components.
-Please move it into a Client Component.
-```
-
-Everything in `app/` is a Server Component unless it declares `'use client'`, and
-Next.js **rejects `ssr: false` in a Server Component**:
+you have a separate reason to defer loading: everything in `app/` is a Server
+Component unless it declares `'use client'`, and Next.js **rejects `ssr: false`
+in a Server Component**:
 
 ```text
 `ssr: false` is not allowed with `next/dynamic` in Server Components.
@@ -173,7 +166,7 @@ exist first; the server page then renders it.
 
 ## Shadow DOM and micro-frontends
 
-TinyMCE supports being initialised inside a shadow root, but it is a distinct
+TinyMCE supports being initialized inside a shadow root, but it is a distinct
 setup with its own constraints. If the host app uses web components or a
 micro-frontend shell, route to the shadow DOM guide rather than debugging
 styling and focus symptoms from first principles.

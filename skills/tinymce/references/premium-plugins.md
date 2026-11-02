@@ -36,7 +36,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 |---|---|---|---|
 | TinyMCE AI | `tinymceai` | `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` | **`tinymceai_token_provider`** — async, must resolve to `{ token: string }` |
 | Merge Tags | `mergetags` | `mergetags` | **`mergetags_list`** — array of tags; without it the button and menu item are hidden |
-| Advanced Templates | `advtemplate` | `inserttemplate`, `addtemplate` | **`advtemplate_list`** — callback returning template categories |
+| Templates | `advtemplate` | `inserttemplate`, `addtemplate` | **`advtemplate_list`** — callback returning template categories |
 | Markdown | `markdown` | — | none |
 | Autocorrect | `autocorrect` | — | none |
 | Typography | `typography` | — | none |
@@ -54,7 +54,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 
 | Plugin | Identifier | Toolbar ids | Required config |
 |---|---|---|---|
-| Comments | `tinycomments` | `addcomment`, `showcomments` | **`tinycomments_mode`** — `'embedded'` or `'callback'`. Without it the plugin does not initialise. Default to `'embedded'` unless the user asks for external storage. |
+| Comments | `tinycomments` | `addcomment`, `showcomments` | **`tinycomments_mode`** — `'embedded'` or `'callback'`. Without it the plugin does not initialize. Default to `'embedded'` unless the user asks for external storage. |
 | Suggested Edits | `suggestededits` | `suggestededits`, `suggestededits-label`, `suggestededits-tracking` | none for single-user; multi-user needs the UserLookup API (`user_id` + `fetch_users`) |
 | Revision History | `revisionhistory` | `revisionhistory` | **`revisionhistory_fetch`** — returns a Promise of revisions. For a first run the docs use `() => Promise.resolve([])` with a comment to replace it. |
 | Mentions | `mentions` | — | requires a user source; check the plugin page |
@@ -78,7 +78,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 
 | Plugin | Identifier | Toolbar ids | Required config |
 |---|---|---|---|
-| Spell Checker Pro | `tinymcespellchecker` | `spellchecker`, `spellcheckdialog` | none on cloud; self-hosted needs a service and dictionaries |
+| Spell Checker | `tinymcespellchecker` | `spellchecker`, `spellcheckdialog` | none on cloud; self-hosted needs a service and dictionaries |
 | Accessibility Checker | `a11ychecker` | `a11ycheck` | none |
 | Link Checker | `linkchecker` | — | none on cloud; cloud-backed service |
 
@@ -101,7 +101,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 
 | Plugin | Identifier | Toolbar ids | Required config |
 |---|---|---|---|
-| Enhanced Image Editing | `editimage` | `editimage`, `rotateleft`, `rotateright`, `fliph`, `flipv`, `imageoptions` | none — enhances the core `image` plugin |
+| Image Editing | `editimage` | `editimage`, `rotateleft`, `rotateright`, `fliph`, `flipv`, `imageoptions` | none — enhances the core `image` plugin |
 | Media Optimizer | `uploadcare` | `uploadcare`, `uploadcare-video` | **`uploadcare_public_key`** — no placeholder is acceptable |
 | Enhanced Media Embed | `mediaembed` | — | cloud-backed service |
 
@@ -113,13 +113,11 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 
 ## Not in the `tinymce-premium` package
 
-These are premium capabilities that are **not** installable from
-`tinymce-premium` and must not be added to a config as if they were. Each has its
-own distribution and setup:
+This premium capability is **not** installable from `tinymce-premium` and must
+not be added to a config as if it were. It has its own distribution and setup:
 
 | Capability | Identifier | How it is actually obtained |
 |---|---|---|
-| Real-Time Collaboration | `rtc` | Separate distribution plus substantial backend setup. Never put it in a starter config. |
 | Tiny Drive | `tinydrive` | A separate product with its own account, service, and setup. |
 
 If a user asks for either, route them to the product's own documentation rather
@@ -133,38 +131,47 @@ are working starting points — adapt, but do not ship a value you have not
 adapted.
 
 ```js
-// Comments — embedded keeps comments in the document, no backend needed.
-tinycomments_mode: 'embedded',
+// Self-hosted with a commercial key (see licensing.md). On Tiny Cloud, remove
+// `license_key`: the API key is in the script URL.
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'T8LK:...',   // the TinyMCE 8 key from the Tiny account
+  plugins: ['tinycomments', 'revisionhistory', 'mergetags', 'advtemplate', 'tinymceai'],
+  toolbar: 'undo redo | bold italic | addcomment showcomments | revisionhistory | mergetags | inserttemplate | tinymceai-chat tinymceai-quickactions tinymceai-review',
 
-// Revision History — an empty list is a valid first run. Replace with a real fetch.
-revisionhistory_fetch: () => Promise.resolve([]),   // TODO: fetch saved revisions from your API
+  // Comments — embedded keeps comments in the document, no backend needed.
+  tinycomments_mode: 'embedded',
 
-// Merge Tags — nested categories are what the picker is designed around.
-mergetags_list: [
-  { title: 'Contact', menu: [
-    { value: 'Contact.FirstName', title: 'First name' },
-    { value: 'Contact.LastName',  title: 'Last name' },
-    { value: 'Contact.Email',     title: 'Email' }
-  ]},
-  { title: 'Company', menu: [
-    { value: 'Company.Name',    title: 'Company name' },
-    { value: 'Company.Address', title: 'Address' }
-  ]}
-],
+  // Revision History — an empty list is a valid first run. Replace with a real fetch.
+  revisionhistory_fetch: () => Promise.resolve([]),   // TODO: fetch saved revisions from your API
 
-// Advanced Templates — return the categories and items to offer.
-advtemplate_list: async () => [
-  { id: '1', title: 'Templates', items: [
-    { id: '1-1', title: 'Meeting notes', content: '<h1>Meeting notes</h1><p></p>' }
-  ]}
-],
+  // Merge Tags — nested categories are what the picker is designed around.
+  mergetags_list: [
+    { title: 'Contact', menu: [
+      { value: 'Contact.FirstName', title: 'First name' },
+      { value: 'Contact.LastName',  title: 'Last name' },
+      { value: 'Contact.Email',     title: 'Email' }
+    ]},
+    { title: 'Company', menu: [
+      { value: 'Company.Name',    title: 'Company name' },
+      { value: 'Company.Address', title: 'Address' }
+    ]}
+  ],
 
-// TinyMCE AI — must resolve to { token: string }. Production shape:
-tinymceai_token_provider: async () => {
-  const res = await fetch('/api/tinymce-ai-token', { credentials: 'include' });
-  if (!res.ok) throw new Error(`token endpoint failed: ${res.status}`);
-  return res.json();
-}
+  // Templates (advtemplate) — return the categories and items to offer.
+  advtemplate_list: async () => [
+    { id: '1', title: 'Templates', items: [
+      { id: '1-1', title: 'Meeting notes', content: '<h1>Meeting notes</h1><p></p>' }
+    ]}
+  ],
+
+  // TinyMCE AI — must resolve to { token: string }. Production shape:
+  tinymceai_token_provider: async () => {
+    const res = await fetch('/api/tinymce-ai-token', { credentials: 'include' });
+    if (!res.ok) throw new Error(`token endpoint failed: ${res.status}`);
+    return res.json();
+  }
+});
 ```
 
 **Replace the merge tag names with the project's real fields.** Shipping
@@ -248,11 +255,13 @@ Handle it honestly instead:
   check tiny.cloud/my-account."*
 - **Never silently downgrade.** Substituting a lesser plugin without saying so
   means the user never learns the better one exists, and cannot ask for it.
-- **Per-plugin truth** lives on each plugin's own doc page, which states its
-  minimum plan. Check there when it matters, rather than quoting a tier table.
+- **Plugin pages do not state a plan.** For which plan includes a premium
+  plugin, point the user to https://www.tiny.cloud/pricing or their account
+  rather than quoting a tier table.
 
-Two plugins are **individually licensed** and may not be in a plan at all:
-Export to PDF, and Import from Word / Export to Word.
+Six plugins are **paid add-ons** to a subscription and may not be in a plan at
+all. Each one's doc page says so in a note: Export to PDF, Export to Word,
+Import from Word, Math, Revision History and Suggested Edits.
 
 ## Getting premium plugins at all
 

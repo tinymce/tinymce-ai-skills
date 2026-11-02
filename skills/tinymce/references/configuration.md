@@ -82,7 +82,7 @@ authored. TinyMCE does not scope this for you.
 ## Size
 
 `height` and `width` accept numbers or CSS strings. There are also
-`min_height` / `max_height` and autoresize behaviour via the `autoresize` plugin.
+`min_height` / `max_height` and autoresize behavior via the `autoresize` plugin.
 Setting height via external CSS on the original textarea does **not** work — the
 editor replaces it.
 
@@ -98,7 +98,7 @@ editor replaces it.
   `<textarea>` inside a form, TinyMCE writes content back on submit. A great deal
   of hand-rolled save wiring is unnecessary.
 - **Persistence is the integrator's call, and optional for a valid setup.** An
-  initialised, rendering, typeable editor is "done."
+  initialized, rendering, typeable editor is "done."
 - Default to storing **HTML** — `getContent()`'s default output.
 
 ## Content filtering
@@ -106,7 +106,7 @@ editor replaces it.
 TinyMCE filters content on input, paste, and load. If markup disappears, it was
 filtered, not lost — see `gotchas.md`. The relevant durable options are
 `valid_elements`, `extended_valid_elements`, and `invalid_elements`. **TinyMCE 8
-tightened sanitisation** (a DOMPurify update); markup that survived on v7 may not
+tightened sanitization** (a DOMPurify update); markup that survived on v7 may not
 on v8.
 
 ## Localisation
@@ -124,5 +124,5 @@ hand-write `.d.ts` shims.** The wrappers ship their own types.
 ## Content Security Policy
 
 CSP-restricted apps need a policy that permits the editor's inline styles and,
-for cloud builds, the CDN and licence check origins. Be aware it is required;
+for cloud builds, the CDN and license check origins. Be aware it is required;
 look up the exact directives in the CSP guide rather than guessing.

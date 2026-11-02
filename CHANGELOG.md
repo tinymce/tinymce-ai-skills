@@ -14,6 +14,108 @@ follow this rule of thumb:
 
 ## Unreleased
 
+### New: upgrades from TinyMCE 5, 6 and 7 to TinyMCE 8
+
+* **The skill now handles upgrades.** Upgrade requests, errors after a TinyMCE
+  version bump, and wrapper major-version changes trigger it, and
+  `references/upgrading.md` takes the agent through a fixed sequence: find the
+  installed version and every editor, record a feature baseline in the browser,
+  settle the license, get the upgrade worklist, read the migration guide and the
+  release notes, update TinyMCE and the framework integration together, and
+  verify plugin by plugin that nothing was lost. TinyMCE 4 is routed to the 4→8
+  migration guide.
+* **`validate-config.mjs --upgrade`** judges the files as TinyMCE 8 and lists
+  every removed or renamed plugin, option, toolbar button, menu item, command
+  and API between the installed version (or `--from 5|6|7`) and 8, grouped by
+  the release that changed it, with the defaults that changed on the way and the
+  change of open source license. It reads custom plugins and `setup` code as
+  well as the configuration.
+* **The validator checks options and APIs**, on any version: 83 removed,
+  renamed or deprecated options and 44 removed or deprecated APIs and commands,
+  each derived from the TinyMCE source at the final release of each major
+  version and its changelog. `npm run catalogue:verify-upgrade` checks the data
+  against a TinyMCE source checkout.
+* **Framework integration versions for TinyMCE 8** — React, Vue, Angular,
+  Svelte, the web component, jQuery and Blazor — with the framework versions each
+  needs and the changes on the way, such as the `licenseKey` prop and
+  `disabled` no longer meaning read-only.
+* **`references/guide-reader-prompt.md`** gives sub-agents a fixed prompt for
+  reading migration guides and release notes, so their answers merge into one
+  checklist.
+
+### Live documentation
+
+* **`documentation-access.md` covers the documentation's entry points for
+  agents** — `AGENTS.md`, the migration guides and release notes, `sitemap.md`,
+  `_markdown-manifest.json` and `changes.json` — with recipes for finding pages
+  on older versions, checking status codes, and telling when a bundled fact
+  needs checking again. It no longer says markdown cannot be requested with an
+  `Accept` header.
+* **`WebFetch` and `Agent` are allowed tools**, so the skill can read the
+  documentation and hand long pages to sub-agents.
+
+### Health check
+
+* **Every editor on the page is checked**, not only the active one. The report
+  lists each editor's loaded plugins and rendered toolbar buttons by name and a
+  fingerprint of its content, so the same report taken before and after an
+  upgrade can be compared, and it names the running version so a stale copy is
+  obvious.
+* **It runs on TinyMCE 5 to 8**, reading options through `editor.options` where
+  `editor.settings` no longer exists.
+* **A read-only editor the configuration asked for is no longer reported as a
+  license failure.**
+
+### Corrections
+
+* **TinyMCE 7 keys are recognized by their format.** They are plain strings of
+  64 to 255 characters; there is no `T7LK:` prefix. The `v7-license-key` rule
+  now reports any literal key on TinyMCE 8 that is neither `gpl` nor a
+  `T8LK:` / `GPL+T8LK:` key.
+* **The `tabfocus` note** no longer says the plugin was folded into core.
+* **Premium plugin pages do not state a plan**, so the skill no longer says
+  they do; it lists the six paid add-ons instead.
+* **The premium Templates plugin is called by its name**, not "Advanced
+  Templates".
+* **`export` is reported as deprecated** in favor of Export to PDF.
+* **Real-time collaboration is no longer recommended.** The `rtc` plugin was
+  removed in TinyMCE 7.0; switching from an editor with real-time co-editing now
+  names the gap instead of mapping it to `rtc`.
+* **US English throughout**, matching the TinyMCE documentation.
+
+### Validator
+
+* **Every editor in a file is checked.** A page that configures two editors —
+  `tinymce.init` and a jQuery `$(…).tinymce({…})`, for example — has each one
+  checked on its own, and one editor's key never counts for another.
+* **Every finding names its file and line.**
+* **The project's own plugins are recognized** — registered with
+  `PluginManager.add` in a file passed alongside, or loaded through
+  `external_plugins` — instead of being reported as unknown.
+* **An Angular component with a `templateUrl` template is checked** through the
+  class that defines its configuration.
+* **Vite and Create React App placeholders** (`%VITE_*%`, `%REACT_APP_*%`) are
+  read as build-time values, not stand-in keys.
+* **A stale self-hosted copy is caught** (`stale-self-hosted-copy`): a
+  `public/tinymce` copy older than the installed package, which the browser runs
+  whatever the configuration says.
+* **A bundled skin turned off is caught** (`bundled-skin-disabled`).
+* **The installed version is read from `node_modules/tinymce`** before the
+  range in `package.json`.
+
+### Other
+
+* **Switching from another editor covers existing content**: how each editor
+  stores it, how to convert it with that editor's own libraries, and what to do
+  when the user asks to replace the old editor.
+* **On-premises services** have a page map in `licensing.md`.
+* **The README has a section for organizations** — pinning, updating, and what
+  the scripts read — and tells projects to exclude the installed skill from
+  linting.
+* **The feedback form asks for the task and the versions involved.**
+* **The self-test checks that every JavaScript example parses**, that no file
+  calls upgrades out of scope, and that the upgrade data is well formed.
+
 ### The validator checks what breaks the editor, in every integration
 
 * **Stand-in credentials are caught.** An empty key, `'your-license-key'`,
@@ -22,7 +124,7 @@ follow this rule of thumb:
   `license-key-placeholder` and `api-key-placeholder`.
 * **A config with no plugins is checked too.** A bare
   `tinymce.init({ selector })` — the most common config from older training
-  data — previously stopped the checks before the licence rule ran.
+  data — previously stopped the checks before the license rule ran.
 * **Vue, Angular, Svelte, Blazor, jQuery and the web component are read**, not
   only React, and each is judged by what its wrapper does with the key.
 * **Files are checked together.** A script tag in `index.html` and the init call
@@ -34,7 +136,7 @@ follow this rule of thumb:
   removed from the version that removed them.
 * **A wrapper that will load Tiny Cloud unkeyed is caught** (`unkeyed-cloud`):
   with no API key and no local TinyMCE, every wrapper loads `no-api-key` —
-  confirmed in a browser — whatever licence key is set.
+  confirmed in a browser — whatever license key is set.
 * **Server templates are understood.** A key written as a Blade, Django, ERB,
   PHP or Razor expression is a real key, not a placeholder.
 * **The validator runs through a symlinked install.** An install shared between
@@ -48,7 +150,7 @@ follow this rule of thumb:
 * **Not every wrapper drops a key placed in its config.** Checked against each
   wrapper's source and in a browser: Vue and Svelte drop it (read-only editor),
   Angular replaces it with its `gpl` default, React keeps it but its types
-  reject it, Blazor keeps it. The web component has no licence-key attribute.
+  reject it, Blazor keeps it. The web component has no license-key attribute.
   `frameworks.md`, `licensing.md`, `gotchas.md`, `failure-modes.md` and
   `SKILL.md` said all four wrappers overwrite it.
 * **`llms-full.txt` is described as the full text of the guides**, which it now
@@ -105,7 +207,7 @@ follow this rule of thumb:
   that catches it, and a wrong and a corrected configuration. The self-test proves
   every wrong example is caught and every corrected one passes.
 * **The validator names the failure mode** for every finding and points at its
-  entry, and reports **licence problems first**. A missing licence key is now an
+  entry, and reports **license problems first**. A missing license key is now an
   error rather than a warning.
 * **Removed and renamed identifiers are named precisely** — the validator says
   when a plugin was removed or a toolbar button renamed, and what replaces it,

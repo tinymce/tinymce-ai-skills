@@ -67,16 +67,17 @@ it is released with a new version.
 
 **Install it directly for any TinyMCE work** — self-hosted installs from npm or
 ZIP, license keys, on-premises premium plugins and services, changes to an editor
-that already works, moving between Tiny Cloud and self-hosted, deployment, and
-troubleshooting. It is complete on its own and needs no other skill.
+that already works, moving between Tiny Cloud and self-hosted, upgrades from
+TinyMCE 5, 6, and 7, deployment, and troubleshooting. It is complete on its own
+and needs no other skill.
 
 For a **first-time Tiny Cloud setup** in a project with no TinyMCE yet, the
 [`tinymce-setup`](https://github.com/tinymce/tinymce-ai-skills) skill is the
 natural starting point. When both are installed, this skill lets it lead that
 first setup and takes over for everything after it.
 
-The skill loads automatically when the agent is asked to set up, change, deploy,
-or troubleshoot TinyMCE. It will:
+The skill loads automatically when the agent is asked to set up, change,
+upgrade, deploy, or troubleshoot TinyMCE. It will:
 
 * Ask what is being built before choosing anything, and match the editor's
   capabilities to it — including premium plugins where they fit.
@@ -92,9 +93,12 @@ or troubleshoot TinyMCE. It will:
 * Verify the result actually runs — including that every configured plugin
   loaded — before reporting success.
 * Send version-specific questions to the live documentation instead of guessing.
+* Upgrade a project on TinyMCE 5, 6, or 7 to TinyMCE 8 — the license change,
+  the framework integration, removed and renamed options, APIs and plugins, and
+  custom plugins — and confirm in the browser that nothing was lost.
 
-It deliberately does **not** cover authoring custom plugins, upgrading between
-TinyMCE major versions, or TinyMCE 4.
+It deliberately does **not** cover writing new custom plugins, downgrades, or
+TinyMCE 4.
 
 ## Connect the documentation MCP server
 
@@ -107,7 +111,9 @@ claude mcp add --transport http --scope project tinymce-docs https://tinymcedocs
 
 See the
 [AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/)
-for setup in other agents.
+for setup in other agents. Without the server, the skill reads the documentation
+site directly, starting from
+[`AGENTS.md`](https://www.tiny.cloud/docs/AGENTS.md).
 
 ## Contents
 
@@ -123,6 +129,8 @@ skills/tinymce/
     ├── licensing.md                  API keys, license keys, trials
     ├── deployment.md                 domains, env vars, go-live checklist
     ├── existing-setups.md            changing a TinyMCE that already works
+    ├── upgrading.md                  TinyMCE 5, 6 or 7 to 8, checked in the browser
+    ├── guide-reader-prompt.md        sub-agent prompt for migration guides
     ├── migration.md                  switching from another editor
     ├── failure-modes.md              failures that look like success, wrong vs correct
     ├── gotchas.md                    stale patterns, troubleshooting table
@@ -135,6 +143,7 @@ skills/tinymce/
 
 scripts/                              maintainer tooling, not installed
 ├── verify-catalogue.mjs              re-verify the catalogue against npm
+├── verify-upgrade-catalogue.mjs      re-verify the upgrade data against the TinyMCE source
 ├── self-test.mjs                     assert the skill's own content is correct
 └── sync-version.mjs                  keep the version consistent everywhere
 ```
@@ -157,20 +166,58 @@ well as the component — and they are checked as one editor. The TinyMCE versio
 is read from the project's `package.json`.
 
 It reports the failures that produce no runtime error — a missing, empty or
-stand-in licence key or API key, a premium plugin missing its required option, a
+stand-in license key or API key, a premium plugin missing its required option, a
 toolbar button whose plugin is not loaded, a credential a framework wrapper will
-drop, removed or renamed plugins, buttons and menu items, and plugin conflicts.
+drop, removed or renamed plugins, options, buttons, menu items and APIs, and
+plugin conflicts.
+
+Before an upgrade, `--upgrade` lists everything between the installed version
+and TinyMCE 8 that the files are affected by, grouped by the release that changed
+it:
+
+```bash
+node .claude/skills/tinymce/scripts/validate-config.mjs --upgrade src/editor.js src/plugins/*.js
+```
 
 For a running editor, evaluate `scripts/health-check.js` from the same directory
 in the browser console:
-it reports read-only mode, which configured plugins actually loaded, and missing
-required options.
+it reports the running version, read-only mode, which configured plugins actually
+loaded, and missing required options.
+
+The skill is installed inside the project (for example in `.claude/skills/` or
+`.agents/skills/`), so a linter that checks the whole project also checks these
+scripts. Add the skill directory to the linter's ignore list; the scripts are not
+part of the application.
+
+## For organizations
+
+* **Pin a version** for reproducible behavior across teams:
+  `npx skills add tinymce/skills#v<version>`. Releases and their notes are on the
+  repository's releases page and in `CHANGELOG.md`.
+* **Updating is deliberate.** An installed copy never changes on its own; run
+  `npx skills update`, or install a newer tag, when you choose to. The skill
+  tells the agent to mention it once when it notices it is older than the
+  TinyMCE in the project.
+* **What runs on your machines.** The skill is Markdown plus three files in
+  `skills/tinymce/scripts/`:
+  * `validate-config.mjs` reads only the files passed to it, the nearest
+    `package.json`, and the TinyMCE version files under `node_modules/tinymce`
+    and the project's served folders. It writes nothing and makes no network
+    requests.
+  * `health-check.js` runs in the browser page, reads the editors' state, and
+    changes nothing.
+  * `catalogue.json` is data.
+* **Network use is by the agent, not the scripts:** it reads pages of the
+  public documentation at `www.tiny.cloud/docs`, and the documentation MCP
+  server if you connect it.
 
 ## Keeping it current
 
 ```bash
 npm run catalogue:verify   # check plugin identifiers against published npm packages
 npm test                   # validate shipped configs, regression fixtures, cross-references
+npm run catalogue:verify-upgrade -- --tinymce ../tinymce --premium ../tinymce-premium
+                           # check the upgrade data against the TinyMCE source at the release tag
 ```
 
 `catalogue:verify` fails on drift, so a plugin renamed or removed upstream breaks

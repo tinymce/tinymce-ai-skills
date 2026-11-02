@@ -15,8 +15,9 @@
  * Does not hit the network — run `npm run catalogue:verify` for that.
  */
 
-import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,11 +77,11 @@ const fixtures = [
   ['ai-buttons-hidden', `tinymce.init({plugins:['tinymceai'],toolbar:'bold',license_key:'T8LK:x',tinymceai_token_provider:()=>{}})`],
   ['premium-on-gpl', `tinymce.init({plugins:['powerpaste'],license_key:'gpl'})`],
   ['mixed-credentials', `tinymce.init({plugins:['lists'],api_key:'abc',license_key:'gpl'})`],
-  ['v7-license-key', `tinymce.init({plugins:['lists'],license_key:'T7LK:old'})`],
+  ['v7-license-key', `tinymce.init({plugins:['lists'],license_key:'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2'})`],
   ['placeholder-credential', `tinymce.init({plugins:['uploadcare'],license_key:'T8LK:x',uploadcare_public_key:'your-key-here'})`],
   ['credential-in-init', `<Editor init={{plugins:['lists'],license_key:'gpl'}} />`],
   ['deprecated-plugin', `tinymce.init({plugins:['ai'],license_key:'T8LK:x'})`],
-  ['plugin-not-installable', `tinymce.init({plugins:['rtc'],license_key:'T8LK:x'})`],
+  ['plugin-not-installable', `tinymce.init({plugins:['tinydrive'],license_key:'T8LK:x'})`],
   ['missing-license-key', `tinymce.init({selector:'textarea',plugins:['lists']})`],
   ['removed-plugin', `tinymce.init({plugins:['paste'],license_key:'gpl'})`],
   ['renamed-button', `tinymce.init({plugins:['lists'],toolbar:'styleselect',license_key:'gpl'})`]
@@ -120,12 +121,15 @@ const entries = fmDoc.split(/^## /m).slice(1).map((chunk) => {
 });
 entries.length >= 5 ? ok(`${entries.length} failure modes documented`) : bad(`only ${entries.length} failure modes (need at least 5)`);
 const FIELDS = ['Symptom', 'Root cause', 'Affected versions', 'Validator rule', 'Source'];
+const CLI_ONLY = new Set(['stale-self-hosted-copy']);
 for (const e of entries) {
   const missing = FIELDS.filter((f) => !e.field(f));
   if (missing.length) { bad(`${e.id}: missing ${missing.join(', ')}`); continue; }
   if (!e.wrong || !e.correct) { bad(`${e.id}: needs a Wrong and a Correct example`); continue; }
   const rules = [...e.field('Validator rule').matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]);
   if (!rules.length) { ok(`${e.id}: runtime-only, no validator rule`); continue; }
+  // rules the CLI reports from the project on disk, not from a config; covered by the CLI tests
+  if (rules.every((r) => CLI_ONLY.has(r))) { ok(`${e.id}: reported by the CLI (${rules.join(', ')})`); continue; }
   const caught = new Set(validate(e.wrong, `failure-modes#${e.id}:wrong`).map((f) => f.rule));
   const missed = rules.filter((r) => !caught.has(r));
   missed.length ? bad(`${e.id}: Wrong example not caught by ${missed.join(', ')}`) : ok(`${e.id}: Wrong example caught (${rules.join(', ')})`);
@@ -153,7 +157,10 @@ const edge = [
   ['"T8LK:..." licence key', `tinymce.init({selector:'#t',license_key:'T8LK:...'})`, 'placeholder-license-key'],
   ['GPL+T8LK key', `tinymce.init({selector:'#t',license_key:'GPL+T8LK:abc',plugins:['lists']})`, null],
   ['key from an environment variable', `tinymce.init({selector:'#t',license_key:import.meta.env.VITE_TINYMCE_LICENSE_KEY})`, null],
-  ['T7LK key on a TinyMCE 7 project', `tinymce.init({selector:'#t',license_key:'T7LK:abc'})`, null, { tinymceVersion: '7.9.1' }],
+  ['TinyMCE 7 key on a TinyMCE 7 project', `tinymce.init({selector:'#t',license_key:'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2'})`, null, { tinymceVersion: '7.9.1' }],
+  ['TinyMCE 8 commercial key is accepted', `tinymce.init({selector:'#t',plugins:['lists','licensekeymanager'],license_key:'T8LK:eyJh.eyJi.c2ln'})`, null],
+  ['GPL+T8LK key is accepted', `tinymce.init({selector:'#t',plugins:['lists'],license_key:'GPL+T8LK:eyJh.eyJi.c2ln'})`, null],
+  ['GPL in capitals is accepted', `tinymce.init({selector:'#t',plugins:['lists'],license_key:'GPL'})`, null],
   ['removed plugin on a project older than its removal', `tinymce.init({selector:'#t',plugins:'template'})`, null, { tinymceVersion: '6.8.3' }],
   ['no-api-key in the Tiny Cloud URL', '<script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/8/tinymce.min.js"></script>', 'placeholder-api-key'],
   ['script tag in another file', `tinymce.init({selector:'#t',plugins:['lists']})`, null, { related: CLOUD }],
@@ -185,6 +192,16 @@ const edge = [
   ['web component: licence-key attribute does nothing', `<tinymce-editor license-key="gpl" plugins="lists"></tinymce-editor>`, 'placeholder-api-key'],
   ['web component: self-hosted without config', `<tinymce-editor src="/tinymce/tinymce.min.js" plugins="lists"></tinymce-editor>`, 'missing-license-key'],
   ['web component: removed plugin in the attribute', `<tinymce-editor api-key="abc123" plugins="lists paste"></tinymce-editor>`, 'removed-plugin'],
+  ['custom plugin registered in the same file', `tinymce.PluginManager.add('snippets', (editor) => {});\ntinymce.init({selector:'#t',license_key:'gpl',plugins:['lists','snippets'],toolbar:'bullist snippets'})`, null],
+  ['custom plugin registered in another file', `tinymce.init({selector:'#t',license_key:'gpl',plugins:'lists snippets',toolbar:'bullist snippets'})`, null, { related: `tinymce.PluginManager.add("snippets", function (editor) { return {}; });` }],
+  ['custom plugin loaded through external_plugins', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists','snippets'],external_plugins:{ snippets: '/js/snippets/plugin.js', 'acme-toc': 'https://example.com/toc.js' }})`, null],
+  ['unregistered unknown plugin is still an error', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists','snipets']})`, 'unknown-plugin', { related: `tinymce.PluginManager.add('snippets', () => {});` }],
+  ['skin.js imported with skin: false', `import 'tinymce/skins/ui/oxide/skin.js';\ntinymce.init({selector:'#t',license_key:'gpl',skin:false})`, 'skin-disabled'],
+  ['CSS imports with skin: false (bundling-skins pattern)', `import contentUiSkinCss from 'tinymce/skins/ui/oxide/content.css';\nimport 'tinymce/skins/ui/oxide/skin.min.css';\ntinymce.init({selector:'#t',license_key:'gpl',skin:false,content_css:false,content_style:contentUiSkinCss.toString()})`, null],
+  ['content.js imported with content_css: false', `import 'tinymce/skins/ui/oxide/skin.js';\nimport 'tinymce/skins/content/default/content.js';\ntinymce.init({selector:'#t',license_key:'gpl',content_css:false})`, ['warn', 'content-css-disabled']],
+  ['Vite env variable in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/%VITE_TINYMCE_API_KEY%/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
+  ['Create React App env variable in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/%REACT_APP_TINYMCE_KEY%/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
+  ['other %…% stand-in in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/%API_KEY%/tinymce/8/tinymce.min.js"></script>`, 'placeholder-api-key'],
   ['renamed menu item', `tinymce.init({selector:'#t',license_key:'gpl',menu:{format:{title:'Format',items:'bold formats'}}})`, 'renamed-menu-item'],
   ['renamed item in contextmenu', `tinymce.init({selector:'#t',license_key:'gpl',contextmenu:'link fontsizes'})`, 'renamed-menu-item'],
   ['renamed button in a quick toolbar', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['quickbars'],quickbars_selection_toolbar:'bold styleselect'})`, 'renamed-button'],
@@ -195,6 +212,56 @@ const edge = [
   ['template placeholder in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/{{your-api-key}}/tinymce/8/tinymce.min.js"></script>`, 'placeholder-api-key'],
   ['commented-out removed plugin', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists' /* , 'paste' */]\n  // plugins: 'paste'\n})`, null],
   ['toolbar: false with tinymceai', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:false,tinymceai_token_provider:()=>{}})`, null],
+  // Options, APIs and commands changed across versions. Each expectation is a changelog line or
+  // the source at the final release of each major (see `changes` in catalogue.json).
+  ['renamed option on TinyMCE 8', `tinymce.init({selector:'#t',license_key:'gpl',font_formats:'Arial=arial'})`, 'renamed-option'],
+  ['renamed option is fine on TinyMCE 5', `tinymce.init({selector:'#t',font_formats:'Arial=arial'})`, null, { tinymceVersion: '5.10.9' }],
+  ['removed option on TinyMCE 8', `tinymce.init({selector:'#t',license_key:'gpl',toolbar_drawer:'sliding'})`, 'removed-option'],
+  ['deprecated-then-removed option reported once, as removed', `tinymce.init({selector:'#t',license_key:'gpl',templates:[]})`, 'removed-option'],
+  ['forced_root_block: false', `tinymce.init({selector:'#t',license_key:'gpl',forced_root_block:false})`, 'removed-option'],
+  ['forced_root_block: p is fine', `tinymce.init({selector:'#t',license_key:'gpl',forced_root_block:'p'})`, null],
+  ['mode: textareas', `tinymce.init({mode:'textareas',license_key:'gpl'})`, 'removed-option'],
+  ['tinycomments_mode is not the removed mode option', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinycomments'],tinycomments_mode:'embedded'})`, null],
+  ['the mobile option is still supported', `tinymce.init({selector:'#t',license_key:'gpl',mobile:{menubar:true}})`, null],
+  ['theme: mobile', `tinymce.init({selector:'#t',license_key:'gpl',mobile:{theme:'mobile'}})`, 'removed-option'],
+  ['editor.settings in a setup callback', `tinymce.init({selector:'#t',license_key:'gpl',setup:(editor)=>{const p=editor.settings.plugins;}})`, 'removed-api'],
+  ['this.settings in other code is not editor.settings', `class A{run(){return this.settings.x}}`, null],
+  ['tinymce.editors in a separate file', `function all(){ return tinymce.editors.length; }`, 'removed-api'],
+  ['tinymce.get() is fine', `function all(){ return tinymce.get().length; }`, null],
+  ['editor.setMode', `tinymce.activeEditor.setMode('readonly')`, 'removed-api'],
+  ['Ace session.setMode is not TinyMCE', `aceEditor.getSession().setMode('ace/mode/js')`, null],
+  ['images_upload_handler with callbacks', `tinymce.init({selector:'#t',license_key:'gpl',images_upload_handler:function(blobInfo,success,failure){}})`, 'removed-api'],
+  ['images_upload_handler with progress is TinyMCE 6+', `tinymce.init({selector:'#t',license_key:'gpl',images_upload_handler:(blobInfo,progress)=>Promise.resolve('/x.png')})`, null],
+  ['jQuery integration file from TinyMCE 5', `<script src="/js/tinymce/jquery.tinymce.min.js"></script>`, 'removed-api'],
+  ['editor.fire is deprecated', `tinymce.init({selector:'#t',license_key:'gpl',setup:(editor)=>{editor.on('init',()=>editor.fire('Ready'))}})`, ['warn', 'deprecated-api']],
+  ['emitter.fire in other code is not TinyMCE', `emitter.fire('x')`, null],
+  ['documentBaseUrl removed in 8', `const base = tinymce.activeEditor.documentBaseUrl;`, 'removed-api'],
+  ['documentBaseUrl is fine on 7', `const base = tinymce.activeEditor.documentBaseUrl;`, null, { tinymceVersion: '7.9.3' }],
+  ['removed command', `editor.execCommand('mceInsertTemplate')`, 'removed-api'],
+  ['dialog primary button', `editor.windowManager.open({title:'x',body:{type:'panel',items:[]},buttons:[{type:'submit',text:'OK',primary:true}]})`, ['warn', 'deprecated-api']],
+  ['renamed toolbar button template', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['advtemplate'],toolbar:'template',advtemplate_list:()=>[]})`, 'renamed-button'],
+  ['deprecated export plugin', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['export']})`, 'deprecated-plugin'],
+  // Corrections from a check against the 8.10.1 source: these must stay quiet or stay caught.
+  ['InsertOrderedList is a core command on TinyMCE 8', `editor.execCommand('InsertOrderedList')`, null],
+  ['remove_trailing_brs is still an option on TinyMCE 8', `tinymce.init({selector:'#t',license_key:'gpl',remove_trailing_brs:false})`, null],
+  ['valid_elements with the old : forced value', `tinymce.init({selector:'#t',license_key:'gpl',extended_valid_elements:'a[href|target:_blank]'})`, 'removed-api'],
+  ['valid_elements with ~ is TinyMCE 6+', `tinymce.init({selector:'#t',license_key:'gpl',extended_valid_elements:'a[href|target~_blank]'})`, null],
+  ['images_upload_handler method shorthand on TinyMCE 6+', `tinymce.init({selector:'#t',license_key:'gpl',images_upload_handler(blobInfo, progress){ return Promise.resolve('/x.png'); }})`, null],
+  ['images_upload_handler method shorthand with callbacks', `tinymce.init({selector:'#t',license_key:'gpl',images_upload_handler(blobInfo, success, failure){ success('/x.png'); }})`, 'removed-api'],
+  ['the tinyMCE alias is TinyMCE too', `const n = tinyMCE.editors.length;`, 'removed-api'],
+  ['mentions getUsers exists again on TinyMCE 8', `editor.plugins.mentions.getUsers('a', (u) => u)`, null],
+  ['spellchecker_select_languages is removed, not renamed', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymcespellchecker'],spellchecker_select_languages:'en,de'})`, 'removed-option'],
+  ['plugins array entry with spaces', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists link','table']})`, 'removed-option'],
+  ['mode: exact with elements', `tinymce.init({mode:'exact',elements:'body',license_key:'gpl'})`, 'removed-option'],
+  // A file that configures two editors: each is checked, and one editor's key is not the other's.
+  ['the second editor in a file is checked', `tinymce.init({selector:'#a',license_key:'gpl',plugins:'lists'});\n$('#b').tinymce({license_key:'gpl',plugins:'paste lists'});`, 'removed-plugin'],
+  ['one editor\'s key does not license another', `tinymce.init({selector:'#a',license_key:'gpl',plugins:'lists'});\ntinymce.init({selector:'#b',plugins:'lists'});`, 'missing-license-key'],
+  ['two clean editors are clean', `tinymce.init({selector:'#a',license_key:'gpl',plugins:'lists'});\ntinymce.init({selector:'#b',license_key:'gpl',plugins:'link'});`, null],
+  // Upgrade mode: a TinyMCE 5 config judged as TinyMCE 8.
+  ['upgrade: a v5 config gets its v8 worklist', `tinymce.init({selector:'#t',plugins:'paste lists',toolbar:'formatselect',fontsize_formats:'8pt 10pt'})`, 'renamed-option', { tinymceVersion: '5.10.9', upgrade: true }],
+  ['upgrade: the missing key is part of the worklist', `tinymce.init({selector:'#t',plugins:'lists'})`, 'missing-license-key', { tinymceVersion: '6.8.6', upgrade: true }],
+  ['upgrade: an unknown toolbar button is worth a look', `tinymce.init({selector:'#t',license_key:'gpl',toolbar:'bold notabutton'})`, ['warn', 'unknown-button'], { upgrade: true }],
+  ['upgrade: a button the project registers is not unknown', `tinymce.init({selector:'#t',license_key:'gpl',toolbar:'bold kbnote',setup:(editor)=>{editor.ui.registry.addButton('kbnote',{text:'N',onAction(){}})}})`, null, { upgrade: true }],
 ];
 for (const [name, src, want, ctx] of edge) {
   const got = validate(src, `edge:${name}`, ctx).filter((f) => f.level !== 'info');
@@ -221,18 +288,152 @@ const viaLink = (file) => {
   catch (e) { return { code: e.status, out: e.stdout ?? '' }; }
 };
 try {
+  // Upgrade mode on the command line: --from, the grouped worklist, the licence change, and the
+  // defaults that changed on the way.
+  {
+    const up = mkdtempSync(join(tmpdir(), 'tinymce-upgrade-'));
+    writeFileSync(join(up, 'package.json'), JSON.stringify({ dependencies: { tinymce: '^6.8.6' } }));
+    writeFileSync(join(up, 'editor.js'), `tinymce.init({selector:'#t',plugins:'lists',toolbar:'styleselect',textpattern_patterns:[]});`);
+    const run = (...a) => { try { return { code: 0, out: execFileSync('node', [join(skillDir, 'scripts', 'validate-config.mjs'), ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: e.stdout ?? '' }; } };
+    const r = run('--upgrade', join(up, 'editor.js'));
+    /Upgrade from TinyMCE 6 to 8/.test(r.out) && /── Already ignored on TinyMCE 6 \(changed in 6\.0\) ──/.test(r.out) && /── License: decide this first ──/.test(r.out) && /license-terms/.test(r.out) && /changed-defaults/.test(r.out) && r.code === 1
+      ? ok('CLI --upgrade: grouped worklist, licence change and defaults from package.json') : bad(`CLI --upgrade output unexpected:\n${r.out}`);
+    const json = JSON.parse(run('--upgrade', '--from', '5', '--json', join(up, 'editor.js')).out);
+    json.upgrade?.from === 5 && json.findings.some((f) => f.rule === 'license-terms' && /LGPL/.test(f.message))
+      ? ok('CLI --upgrade --from 5 overrides the detected version') : bad('CLI --from 5 was not applied');
+    run('--upgrade', '--from', '9', join(up, 'editor.js')).code === 2 ? ok('CLI --from rejects a version outside 5–7') : bad('CLI --from 9 should be a usage error');
+    rmSync(up, { recursive: true, force: true });
+  }
+
   writeFileSync(join(tmp, 'index.html'), CLOUD);
   writeFileSync(join(tmp, 'main.js'), `tinymce.init({selector:'#t',plugins:['lists']});`);
   cli(join(tmp, 'main.js')) === 1 ? ok('CLI: main.js alone reports the missing key') : bad('CLI: main.js alone should fail');
   cli(join(tmp, 'main.js'), join(tmp, 'index.html')) === 0 ? ok('CLI: main.js with index.html is clean') : bad('CLI: main.js with index.html should pass');
+  // A custom plugin in its own file, after a file whose string holds an unclosed `<!--`.
+  writeFileSync(join(tmp, 'app.js'), `tinymce.init({selector:'#t',license_key:'gpl',plugins:'lists wordclean snippets'});`);
+  writeFileSync(join(tmp, 'wordclean.js'), `var MARKER = '<!--[if !supportLists]';\ntinymce.PluginManager.add('wordclean', function () {});`);
+  writeFileSync(join(tmp, 'snippets.js'), `tinymce.PluginManager.add('snippets', function () {});\nvar END = '<![endif]-->';`);
+  cli(join(tmp, 'app.js'), join(tmp, 'wordclean.js'), join(tmp, 'snippets.js')) === 0
+    ? ok('CLI: custom plugins in separate files are recognised')
+    : bad('CLI: custom plugins registered in separate files should pass');
   const linked = viaLink(join(tmp, 'main.js'));
   linked.code === 1 && /missing-license-key/.test(linked.out)
     ? ok('CLI: runs through a symlinked install')
     : bad(`CLI through a symlinked install exited ${linked.code} with ${linked.out.length} bytes of output`);
+  // Text output names the file each finding is about.
+  const text = (() => { try { return execFileSync('node', [join(skillDir, 'scripts', 'validate-config.mjs'), join(tmp, 'main.js'), join(tmp, 'app.js')], { encoding: 'utf8', cwd: tmp }); } catch (e) { return e.stdout ?? ''; } })();
+  /unknown-plugin {2}app\.js:\d+\n/.test(text) && /default-toolbar {2}main\.js:\d+\n/.test(text)
+    ? ok('CLI: text output names the file on each finding')
+    : bad('CLI: text output does not name the file on each finding');
+  // Angular component with a separate template: the class defines `init`, the template binds it.
+  writeFileSync(join(tmp, 'lesson-editor.ts'), `import { EditorComponent } from '@tinymce/tinymce-angular';\n@Component({ templateUrl: './lesson-editor.html' })\nexport class LessonEditor {\n  protected readonly init: EditorComponent['init'] = {\n    plugins: ['lists', 'paste'],\n    toolbar: 'bullist'\n  };\n}`);
+  writeFileSync(join(tmp, 'lesson-editor.html'), `<editor apiKey="abc123def456" [init]="init"></editor>`);
+  const ng = JSON.parse((() => { try { return execFileSync('node', [join(skillDir, 'scripts', 'validate-config.mjs'), '--json', join(tmp, 'lesson-editor.ts'), join(tmp, 'lesson-editor.html')], { encoding: 'utf8' }); } catch (e) { return e.stdout; } })());
+  ng.findings.some((f) => f.rule === 'removed-plugin' && f.file.endsWith('lesson-editor.ts')) && !ng.findings.some((f) => f.rule === 'unverifiable-config')
+    ? ok('CLI: an Angular templateUrl component is checked through its class')
+    : bad(`CLI: Angular templateUrl pair gave ${ng.findings.map((f) => f.rule).join(', ')}`);
+  // A self-hosted copy older than the installed package.
+  const proj = join(tmp, 'stale');
+  for (const d of ['node_modules/tinymce', 'public/tinymce', 'src']) mkdirSync(join(proj, d), { recursive: true });
+  writeFileSync(join(proj, 'package.json'), JSON.stringify({ dependencies: { tinymce: '^8.10.1' } }));
+  writeFileSync(join(proj, 'node_modules/tinymce/package.json'), JSON.stringify({ name: 'tinymce', version: '8.10.1' }));
+  writeFileSync(join(proj, 'public/tinymce/tinymce.min.js'), '/**\n * TinyMCE version 5.10.9 (2023-11-15)\n */');
+  writeFileSync(join(proj, 'src/App.jsx'), `import { Editor } from '@tinymce/tinymce-react';\n<Editor tinymceScriptSrc="/tinymce/tinymce.min.js" licenseKey="gpl" init={{plugins:['lists']}} />`);
+  cli(join(proj, 'src/App.jsx')) === 1 ? ok('CLI: reports a served copy older than the installed version') : bad('CLI: a stale public/tinymce should fail');
+  writeFileSync(join(proj, 'public/tinymce/tinymce.min.js'), '/**\n * TinyMCE version 8.10.1 (2026-10-28)\n */');
+  cli(join(proj, 'src/App.jsx')) === 0 ? ok('CLI: a served copy that matches is clean') : bad('CLI: a matching public/tinymce should pass');
   writeFileSync(join(tmp, 'package.json'), JSON.stringify({ dependencies: { tinymce: '^7.9.0' } }));
-  writeFileSync(join(tmp, 'v7.js'), `tinymce.init({selector:'#t',license_key:'T7LK:abc'});`);
-  cli(join(tmp, 'v7.js')) === 0 ? ok('CLI: reads the TinyMCE version from package.json') : bad('CLI: a T7LK key on a TinyMCE 7 project should pass');
+  writeFileSync(join(tmp, 'v7.js'), `tinymce.init({selector:'#t',license_key:'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2'});`);
+  cli(join(tmp, 'v7.js')) === 0 ? ok('CLI: reads the TinyMCE version from package.json') : bad('CLI: a TinyMCE 7 key on a TinyMCE 7 project should pass');
 } finally { rmSync(tmp, { recursive: true, force: true }); }
+
+// The runtime health check runs in the page. Evaluate it against editors shaped like
+// TinyMCE 8 (no `tinymce.editors`, no `editor.settings`) and TinyMCE 5.
+console.log('\nRuntime health check');
+const healthSrc = readFileSync(join(skillDir, 'scripts', 'health-check.js'), 'utf8');
+const runHealth = (tinymce) => runInNewContext(healthSrc, { tinymce, console: { log() {}, error() {} } });
+const v8Editor = (raw, registered = {}) => ({
+  id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: Object.fromEntries((raw.plugins || []).map((p) => [p, {}])),
+  options: {
+    get: (n) => (n in raw ? raw[n] : registered[n]),
+    isSet: (n) => n in raw,
+  },
+  getContent: () => '<p>x</p>',
+});
+const v8 = (ed) => ({ majorVersion: '8', minorVersion: '10.1', get: () => [ed], activeEditor: ed });
+const health = [
+  ['healthy TinyMCE 8 editor passes', v8(v8Editor({ plugins: ['lists', 'link'], license_key: 'gpl' }, { toolbar: true })), true],
+  ['TinyMCE 8 premium plugin without its required option fails', v8(v8Editor({ plugins: ['tinycomments'], license_key: 'T8LK:x' })), false],
+  ['TinyMCE 8 configured plugin that did not load fails', v8({ ...v8Editor({ plugins: ['lists', 'powerpaste'], license_key: 'gpl' }), plugins: { lists: {} } }), false],
+  ['every editor is checked, not only the active one', (() => {
+    const good = v8Editor({ plugins: ['lists'], license_key: 'gpl' });
+    const second = { ...v8Editor({ plugins: ['lists', 'powerpaste'], license_key: 'gpl' }), id: 'e2', plugins: { lists: {} } };
+    return { majorVersion: '8', minorVersion: '10.1', get: () => [good, second], activeEditor: good };
+  })(), false],
+  ['an editor the configuration makes read-only passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', readonly: true }), mode: { get: () => 'readonly' } }), true],
+  ['a read-only editor nobody asked for fails', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl' }), mode: { get: () => 'readonly' } }), false],
+  ['TinyMCE 5 editor still passes', (() => {
+    const ed = { id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: { lists: {} }, settings: { plugins: 'lists' }, getContent: () => '' };
+    return { majorVersion: '5', minorVersion: '10.9', editors: [ed], get: () => [ed], activeEditor: ed };
+  })(), true],
+];
+for (const [name, tinymce, want] of health) {
+  const r = runHealth(tinymce);
+  r.ok === want ? ok(name) : bad(`${name}: expected ok=${want}, got ok=${r.ok} (${r.problems.join('; ')})`);
+}
+
+// ---- 4a. the upgrade catalogue is well-formed ----
+// Every change the validator reports during an upgrade must say when it happened, what to do,
+// and where the fact comes from, and every detection pattern must compile.
+console.log('\nUpgrade catalogue');
+{
+  const cat = JSON.parse(readFileSync(join(skillDir, 'scripts', 'catalogue.json'), 'utf8'));
+  const ch = cat.changes ?? {};
+  let n = 0;
+  for (const [list, need] of [['options', ['id', 'version', 'type', 'fix', 'source']], ['apis', ['id', 'version', 'type', 'detect', 'what', 'fix', 'source']], ['defaults', ['id', 'version', 'was', 'now', 'effect', 'source']]]) {
+    for (const e of ch[list] ?? []) {
+      n++;
+      const missing = need.filter((k) => !e[k]);
+      if (missing.length) bad(`changes.${list} ${e.id}: missing ${missing.join(', ')}`);
+      if (!/^[5-8]\.\d+$/.test(e.version ?? '')) bad(`changes.${list} ${e.id}: version "${e.version}" is not major.minor`);
+      if (e.type === 'renamed' && list !== 'apis' && !e.now) bad(`changes.${list} ${e.id}: renamed without \`now\``);
+      if (e.detect) { try { new RegExp(e.detect); } catch (err) { bad(`changes.${list} ${e.id}: detect does not compile — ${err.message}`); } }
+    }
+  }
+  n >= 100 ? ok(`${n} upgrade entries well-formed`) : bad(`only ${n} upgrade entries — the catalogue's changes section is missing or truncated`);
+}
+
+// ---- 4b. every JavaScript example in the skill parses ----
+// An example that does not parse is copied into a project and breaks it. Each ```js block is
+// written to a module and checked with `node --check`.
+console.log('\nCode examples');
+{
+  const tmpJs = mkdtempSync(join(tmpdir(), 'tinymce-skill-js-'));
+  let blocks = 0;
+  try {
+    for (const doc of [join(skillDir, 'SKILL.md'), ...readdirSync(join(skillDir, 'references')).map((f) => join(skillDir, 'references', f))]) {
+      const md = readFileSync(doc, 'utf8');
+      for (const [i, m] of [...md.matchAll(/```(?:js|javascript|mjs)\n([\s\S]*?)```/g)].entries()) {
+        blocks++;
+        const f = join(tmpJs, `${doc.split('/').pop()}-${i}.mjs`);
+        writeFileSync(f, m[1]);
+        try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); }
+        catch (e) { bad(`${doc.split('/').pop()}: js example ${i + 1} does not parse — ${String(e.stderr).split('\n').find((l) => /Error/.test(l)) ?? ''}`); }
+      }
+    }
+  } finally { rmSync(tmpJs, { recursive: true, force: true }); }
+  ok(`${blocks} js examples checked`);
+}
+
+// ---- 4c. upgrades are in scope everywhere ----
+// The skill covers upgrades from TinyMCE 5, 6 and 7. A leftover "out of scope" line in any
+// file makes an agent refuse the job the skill exists to do.
+for (const doc of [join(skillDir, 'SKILL.md'), join(root, 'README.md'), ...readdirSync(join(skillDir, 'references')).map((f) => join(skillDir, 'references', f))]) {
+  const text = readFileSync(doc, 'utf8').replace(/\s+/g, ' ');
+  if (/(?:upgrad\w*|cross-major)[^.]{0,80}out of scope|NOT for[^.]{0,80}upgrad/i.test(text)) {
+    bad(`${doc.split('/').pop()} still says upgrades are out of scope`);
+  }
+}
 
 // ---- 5. cross-references resolve ----
 console.log('\nCross-references');
@@ -241,7 +442,7 @@ const known = new Set(readdirSync(refDir));
 for (const doc of docs) {
   const src = readFileSync(doc, 'utf8');
   for (const m of src.matchAll(/`(?:references\/)?([a-z-]+\.md)`/g)) {
-    if (m[1] === 'index.md') continue;              // the docs-site URL trick, not a file
+    if (m[1] === 'index.md' || m[1] === 'sitemap.md') continue;   // docs-site files, not skill files
     if (!known.has(m[1])) bad(`${doc.split('/').pop()} points at missing ${m[1]}`);
   }
 }
@@ -249,7 +450,7 @@ for (const doc of docs) {
 // directory: an install copies only skills/tinymce/, never the repository root.
 const scriptRefs = new Set();
 for (const doc of docs) {
-  for (const m of readFileSync(doc, 'utf8').matchAll(/scripts\/([a-z-]+\.(?:mjs|js|json))/g)) scriptRefs.add(m[1]);
+  for (const m of readFileSync(doc, 'utf8').matchAll(/scripts\/([a-z-]+\.(?:mjs|json|js))\b/g)) scriptRefs.add(m[1]);
 }
 for (const s of scriptRefs) {
   existsSync(join(skillDir, 'scripts', s))

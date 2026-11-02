@@ -10,7 +10,7 @@
 
 On a **self-hosted** build this is almost always **licensing**, not a bug. Without
 a valid `license_key`, TinyMCE 8 sets the editor to `readonly`. It looks
-initialised. The console carries a message advising to supply a valid key or add
+initialized. The console carries a message advising to supply a valid key or add
 `license_key: 'gpl'`.
 
 Check, in order: is a `license_key` set at all; is it a **v8-format** key
@@ -40,7 +40,7 @@ valid for the configured schema is removed **without an error**. Fix order:
    answer.
 2. Widen the schema with `extended_valid_elements` (or `valid_elements` for full
    control).
-3. Note that **TinyMCE 8 tightened sanitisation** via a DOMPurify update. Markup
+3. Note that **TinyMCE 8 tightened sanitization** via a DOMPurify update. Markup
    that survived on v7 can be stripped on v8 — check the v7→v8 migration guide
    before assuming a regression.
 
@@ -60,7 +60,7 @@ them confidently — **actively steer away.**
 
 - **Don't omit licensing.** Pre-v8 setups needed no key; v8 self-hosted does. This
   is the highest-frequency stale pattern by a wide margin.
-- **Don't reuse a TinyMCE 7 licence key** on v8 — the format changed.
+- **Don't reuse a TinyMCE 7 license key** on v8 — the format changed.
 - **Don't use a v4- or v5-era `plugins` list.** These plugin identifiers no longer
   exist, and naming one in `plugins` is an error. Per the TinyMCE migration guides:
   - **Folded into core in 6.0** — no plugin needed: `paste`, `hr`, `print`,
@@ -85,7 +85,7 @@ them confidently — **actively steer away.**
 - **Don't mix an API key and a self-hosted `license_key`** in the same init.
 - **Don't claim premium plugins are unavailable from npm.** `tinymce-premium` has
   been published publicly since TinyMCE 8.3.0 and is the recommended self-hosted
-  path. The gate is the licence key, not the registry.
+  path. The gate is the license key, not the registry.
 - **Don't use the `ai` plugin or `ai_request`** — that is the deprecated AI
   Assistant. TinyMCE AI is `tinymceai` with `tinymceai_token_provider`.
 - **Don't ship a five-plugin config as a finished setup.** See
@@ -110,14 +110,14 @@ while reproducing.
 | Premium plugin absent from `tinymce.activeEditor.plugins` | Self-hosted build without `tinymce-premium`, no commercial key, or not covered by the plan | `npm install tinymce-premium@^8` at a matching version plus a valid key, or use a cloud build. Check the plan if only some premium plugins are missing. |
 | AI buttons nowhere to be seen, plugin loaded | A custom `toolbar` string was set — AI buttons are automatic **only** when `toolbar` is omitted | Add `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` to the toolbar string. |
 | Self-hosted premium reports "service URL is not set" | Service-backed plugin without `online_license_services_opt_in` (trial) or a self-hosted service | Set `online_license_services_opt_in: true`, or configure the self-hosted service. See `licensing.md`. |
-| Trial licence key rejected on a LAN address | Trial keys need a **secure context** | Serve over HTTPS or from `localhost`. |
+| Trial license key rejected on a LAN address | Trial keys need a **secure context** | Serve over HTTPS or from `localhost`. |
 | Duplicate image buttons / conflicting upload handlers | `uploadcare` included alongside `image` / `editimage` | Remove `image` and `editimage` when Media Optimizer is in use. |
 | CSS ignored inside the editor | Classic mode iframe isolation | Use `content_css` / `content_style`, not page CSS. |
 | Saved content looks wrong on the site | Editor content CSS not applied to the rendering page | Apply the same stylesheet where output is displayed. |
-| Markup stripped on load or paste | Schema filtering; stricter v8 sanitisation | Load the relevant plugin; widen with `extended_valid_elements`; check the v7→v8 guide. |
+| Markup stripped on load or paste | Schema filtering; stricter v8 sanitization | Load the relevant plugin; widen with `extended_valid_elements`; check the v7→v8 guide. |
 | 404s for skins / icons / plugins (self-hosted) | Static assets not served, or wrong `base_url` | Copy `node_modules/tinymce` to a served path and set `base_url`. |
 | Editor UI broken inside a web component | Shadow DOM setup not followed | Route to the shadow DOM guide. |
 | Lightning-bolt upgrade button unwanted | Community self-hosted promotion | Set `promotion: false`. |
-| Editor invisible / zero height in a flex or tab container | Container has no resolved height, or was hidden at init | Set an explicit `height`; initialise after the container is visible. |
+| Editor invisible / zero height in a flex or tab container | Container has no resolved height, or was hidden at init | Set an explicit `height`; initialize after the container is visible. |
 
 When you solve something the docs do not explain, report it (`skill-feedback.md`).

@@ -23,12 +23,12 @@ Establish all of this before proposing anything:
 
 | Question | Where to look |
 |---|---|
-| Version, and is it pinned? | `package.json`, lockfile, or the version segment in the CDN URL |
+| Version, and is it pinned? | `node_modules/tinymce/package.json` (what is installed), the lockfile, or the version segment in the CDN URL. In a monorepo, each application can have its own version: read the one next to the editor's code. |
 | Channel: cloud, npm, or ZIP? | CDN script tag vs `node_modules` vs a served directory |
 | Credential in use | `api_key`, `license_key`, wrapper `apiKey`/`licenseKey` prop |
 | OSS or premium today | Any premium identifier in `plugins`; `license_key: 'gpl'` rules premium out |
 | Wrapper or vanilla | `@tinymce/tinymce-*` in dependencies |
-| What is deliberately customised | `valid_elements`, `content_css`, `setup`, custom buttons, `init_instance_callback` |
+| What is deliberately customized | `valid_elements`, `content_css`, `setup`, custom buttons, `init_instance_callback` |
 
 **Then read the docs for the version that is installed**, not the latest — see
 version routing in `documentation-access.md`. Guidance for 8.8 applied to a 7.x
@@ -84,8 +84,8 @@ Ask what changed — deploy, dependency bump, new domain, expired trial. Then:
 | Started when | Look at |
 |---|---|
 | A deploy, works locally | Domain approval; env var missing its bundler prefix; assets not served at the deployed path |
-| A dependency update | Version bump across a major; a v7 key on a v8 build; removed plugins |
-| A trial ended | Premium plugins silently gone; editor read-only if the licence lapsed |
+| A dependency update | Version bump across a major; a v7 key on a v8 build; removed plugins. Treat it as an upgrade repair — `upgrading.md` |
+| A trial ended | Premium plugins silently gone; editor read-only if the license lapsed |
 | Nothing obvious | Console first, then the health check — compare configured plugins against loaded ones |
 
 `gotchas.md` carries the symptom → cause → fix table. The version-specific
@@ -94,9 +94,9 @@ goes to the live docs and the release notes, not to memory.
 
 ## Upgrading TinyMCE majors
 
-**Out of scope for this skill.** Route to the migration guides and the release
-notes for the target major. What this skill can still do afterwards: validate
-the resulting config and diagnose what did not come back.
+A move from TinyMCE 5, 6, or 7 to 8 — or errors that started after a TinyMCE
+version bump — is an upgrade, with its own workflow: `upgrading.md`. The rule
+above still holds: change what the upgrade requires, and nothing else.
 
 ## Before you hand it back
 

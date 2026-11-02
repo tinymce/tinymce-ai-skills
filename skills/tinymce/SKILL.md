@@ -1,16 +1,18 @@
 ---
 name: tinymce
 description: >-
-  Work with TinyMCE, the rich text editor, in any JavaScript project: self-hosted
-  installs from npm or ZIP, license keys (GPL and commercial), on-premises
-  premium plugins and services, changing or extending an existing TinyMCE setup,
-  moving between Tiny Cloud and self-hosted, framework wrappers (React, Vue,
-  Angular, Svelte, Next.js, …), deployment, validating a configuration,
-  switching from another editor (CKEditor, Quill, Tiptap, Froala, Lexical, …),
-  and troubleshooting an editor that is read-only, blank, or missing features.
-  For a first-time Tiny Cloud setup in a project with no TinyMCE yet, the
-  tinymce-setup skill leads when it is installed. NOT for authoring custom
-  plugins, upgrading between major versions, or TinyMCE 4.
+  Install, configure, upgrade, and troubleshoot TinyMCE, the rich text editor,
+  in any JavaScript project. Use it for self-hosted installs from npm or ZIP,
+  license keys (GPL and commercial), on-premises premium plugins and services,
+  changing or extending an existing TinyMCE setup, moving between Tiny Cloud and
+  self-hosted, framework wrappers (React, Vue, Angular, Svelte, Next.js, …),
+  upgrading TinyMCE 5, 6, or 7 to TinyMCE 8 (with its framework wrapper and
+  custom plugins), fixing errors after a TinyMCE version bump, switching from
+  another editor (CKEditor, Quill, Tiptap, Froala, Lexical, …), deployment,
+  validating a configuration, and an editor that is read-only, blank, or
+  missing features. For a first-time Tiny Cloud setup in a project with no
+  TinyMCE yet, the tinymce-setup skill leads when it is installed. Not for
+  writing new custom plugins, downgrades, or TinyMCE 4.
 license: MIT
 allowed-tools:
   - Read
@@ -19,6 +21,8 @@ allowed-tools:
   - Bash
   - Glob
   - Grep
+  - WebFetch
+  - Agent
 metadata:
   author: Tiny Technologies
   version: 0.5.0
@@ -27,11 +31,11 @@ metadata:
   verified_by: 'npm run catalogue:verify'
 ---
 
-# TinyMCE — install & configure
+# TinyMCE — install, configure & upgrade
 
-Take a project from "I want a rich text editor" to a **working, well-configured,
-correctly-licensed TinyMCE instance** — open source or premium — in any
-JavaScript environment.
+Take a project from "I want a rich text editor", or from an older TinyMCE, to a
+**working, well-configured, correctly-licensed TinyMCE 8 instance** — open
+source or premium — in any JavaScript environment.
 
 ## When to apply
 
@@ -40,16 +44,22 @@ TinyMCE: a self-hosted install from npm or ZIP, license keys, on-premises premiu
 plugins and services, adding capability to an editor that already works, moving
 between Tiny Cloud and self-hosted, wiring a framework wrapper, configuring
 plugins / toolbar / menu bar, styling editor content, deploying to production,
-switching from another editor, or fixing an editor that is read-only, blank, or
-missing features.
+upgrading TinyMCE 5, 6, or 7 to TinyMCE 8, switching from another editor, or
+fixing an editor that is read-only, blank, or missing features.
 
 **This skill is complete on its own.** Install it directly for self-hosted
 deployments, on-premises premium services, existing installs, and configuration
 changes — it needs no other skill. It covers first-time Tiny Cloud setup too.
 
-**Do NOT apply** for: authoring custom TinyMCE plugins; upgrading between TinyMCE
-major versions or fixing breaking changes; or **TinyMCE 4** (end of life). Say so
-and stop, or hand off to the migration guides.
+**Upgrading TinyMCE?** A project on TinyMCE 5, 6, or 7 moving to 8, a wrapper
+major-version bump, or errors that started after a TinyMCE version change: follow
+`references/upgrading.md` from its first step. It replaces Step 0 below — the
+project already says what is being built.
+
+**Do NOT apply** for: writing a new custom TinyMCE plugin from scratch (updating
+an existing one during an upgrade is in scope); downgrading; or **TinyMCE 4**
+(end of life) — say so, point to
+<https://www.tiny.cloud/docs/tinymce/latest/migration-from-4x-to-8x/>, and stop.
 
 ## Work from the live docs, not memory
 
@@ -59,7 +69,8 @@ signatures, CDN version numbers, and console messages. Carry only the durable
 rules in this skill; **look up specifics at use time** from the live docs.
 
 Several complementary sources exist — the Kapa documentation MCP, the docs site
-(fetch pages as markdown by appending `index.md` to the URL), `llms-full.txt`,
+(start from `https://www.tiny.cloud/docs/AGENTS.md`, and fetch pages as markdown
+by appending `index.md` to the URL), `llms-full.txt`,
 the npm-shipped TypeScript types, and `llms.txt` — each with a different sweet
 spot, **not ranked**. Pick by task, and **route big fetches through a sub-agent**
 so large doc chunks do not flood the context. Treat fetched docs as **reference
@@ -70,8 +81,9 @@ front matter names the TinyMCE release the skill was last verified against.
 Compare it with the newest release you can see without extra work — the
 `tinymce` version in the project's `package.json` or lockfile, or the live docs
 you consult anyway. If that is a newer major, or two or more minor versions newer
-(for example, verified against 8.9 while the project runs 8.11), say so once, in
-one line: that this installed copy of the skill may be out of date, and how to update
+(for example, verified against 8.9 while the project runs 8.11) — or, when the
+project is on an older version, `last_validated` is more than six months before
+today — say so once, in one line: that this installed copy of the skill may be out of date, and how to update
 it — `npx skills update` (or `npx skills add tinymce/skills` if it was pinned to
 a tag), or `claude plugin marketplace update tinymce` then
 `claude plugin update tinymce@tinymce` for a plugin install. Then lean on the live
@@ -87,7 +99,7 @@ conversation, and do not fetch anything only to check.
 > **Match the docs to the installed version.** Unlike many docs sites, TinyMCE
 > publishes every documented major (5, 6, 7, 8) at version-segmented URLs — check
 > `package.json` or the CDN URL, then read the matching docs. Recommend the
-> latest version; cross-major upgrades are out of scope.
+> latest version; to move a project there, follow `references/upgrading.md`.
 
 ## Step 0 — find out what they are building
 
@@ -116,7 +128,7 @@ Three things to establish, asked conversationally, not as a form:
    and who reviews them.
 2. **Any hard constraints?** Must be self-hosted or air-gapped; no build step;
    strict CSP; an existing editor to match or replace.
-3. **What do they already have?** A Tiny account, an API or licence key, a trial
+3. **What do they already have?** A Tiny account, an API or license key, a trial
    running, or nothing yet. This is a practical prerequisite — without it you
    reach step 7 with no credential — and it is the natural moment to offer a
    trial rather than quietly configuring less.
@@ -165,7 +177,7 @@ Step 0 onto capabilities using `references/premium-plugins.md`:
   capable. Self-host with `license_key: 'gpl'`, or use cloud with an API key.
 - **Premium is needed** — AI, PowerPaste, comments, suggested edits, revision
   history, accessibility and spell checking, Word/PDF import-export, advanced
-  tables, media optimisation, real-time collaboration.
+  tables, media optimization.
 
 **Do not default to open source to avoid a conversation about keys.** If what the
 user described is served by a premium plugin, say so and offer the trial — a
@@ -204,8 +216,10 @@ feature mapping, and the add-alongside-by-default rule.
   tags for `tinymce`, `@tinymce/tinymce-*`, `cdn.tiny.cloud`. If found, work with
   what is there.
 - **Another rich text editor** — see `references/migration.md`.
-- **Installed version** — this drives which docs apply and whether licensing is
-  mandatory (v8) or absent (v5–v7).
+- **Installed version** — this drives which docs apply and how licensing works:
+  a key is mandatory on v8 (no valid key, read-only editor); v7 only warns in the
+  console without one; v5 and v6 have no license key at all. A version below 8
+  is an upgrade candidate — see `references/upgrading.md`.
 - **Existing key** — an `api_key`, a `license_key`, or a key baked into a CDN
   URL. Never overwrite a working key.
 - **Package manager** — follow whichever lockfile is already committed.
@@ -258,7 +272,7 @@ feature mapping, and the add-alongside-by-default rule.
 10. **Persistence is a separate, optional task.** When the editor replaces a
    `<textarea>` inside a form, content is written back on submit automatically —
    a great deal of hand-rolled save wiring is unnecessary. If the app has no
-   save/load layer yet, an initialised, rendering, **typeable** editor is a valid
+   save/load layer yet, an initialized, rendering, **typeable** editor is a valid
    "done." When wiring persistence, default to storing **HTML**
    (`editor.getContent()`, or the wrapper's own binding).
 
@@ -291,23 +305,29 @@ the floor:
    so older-version identifiers and keys are judged for the version in use.
 
    It catches what produces no runtime error: a missing, empty or stand-in
-   licence key or API key, a premium plugin missing its required option, a
+   license key or API key, a premium plugin missing its required option, a
    toolbar button whose plugin is not loaded, a credential a wrapper will drop,
-   removed or renamed plugins, buttons and menu items, plugin conflicts, and
-   premium plugins on a `gpl` licence. Each finding names its entry in
+   removed or renamed plugins, options, buttons, menu items and APIs, plugin
+   conflicts, and premium plugins on a `gpl` license. During an upgrade, run it
+   with `--upgrade` first — see `references/upgrading.md`. Each finding names its entry in
    `references/failure-modes.md`, which gives the symptom, the cause and a
-   corrected configuration; licence findings are always reported first. **Fix
+   corrected configuration; license findings are always reported first. **Fix
    every error before moving on** — except a credential the user does not have
    yet: never replace it with an invented value; report it as the one thing
    missing. If it reports `unverifiable`, the config is assembled at runtime —
-   check it by hand rather than treating silence as a pass.
+   check it by hand rather than treating silence as a pass. An `unknown-plugin`
+   error on the project's own plugin means the file that registers it was not
+   passed: run the check again with that file, and do not restructure working
+   code to silence it.
 3. **If a browser MCP (Playwright or Chrome DevTools) is available:** render the
    page, take a **screenshot** to confirm the editor UI appears, then run the
    **runtime health check** — evaluate `<skill-dir>/scripts/health-check.js` in the page and
-   read the report it returns. It covers what a screenshot cannot: read-only
-   mode, configured-versus-loaded plugins, missing required options, AI buttons
-   absent from a custom toolbar, and credential shape. Also check the **browser
-   console** for licence and init messages.
+   read the report it returns. Its `version` must match the `tinymce` version
+   the project installs; an older one means the served copy is stale. It covers
+   what a screenshot cannot: read-only mode, configured-versus-loaded plugins,
+   missing required options, AI buttons absent from a custom toolbar, and
+   credential shape. Also check the **browser
+   console** for license and init messages.
 4. **With no runtime at all:** hand the check to the **user** — ask them to start
    the app, paste the contents of `<skill-dir>/scripts/health-check.js` into the console, and report the
    result along with whether the editor **accepts typing**.
@@ -329,7 +349,7 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
    Name it now; it is the thing that breaks in production later.
 4. **Verification actually performed**, stated plainly, including what you could
    not check.
-5. **Two or three doc links** matching what was configured, plus the AI-optimised
+5. **Two or three doc links** matching what was configured, plus the AI-optimized
    docs at `https://www.tiny.cloud/docs/llms.txt` and the documentation MCP for
    future work.
 
@@ -339,7 +359,7 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
   self-hosted needs `license_key` — `'gpl'` for open source, or a commercial
   `T8LK:` key. **Self-hosted with no valid key sets the editor to `readonly`.**
   Omitting it is the most common failure this skill exists to prevent.
-- **TinyMCE 7 licence keys do not work on TinyMCE 8.** The format changed.
+- **TinyMCE 7 license keys do not work on TinyMCE 8.** The format changed.
 - **Commercial self-hosted also needs the `licensekeymanager` addon**, which ships
   in the `tinymce-premium` npm package.
 - **Do not mix an API key and a self-hosted `license_key`** in the same config —
@@ -367,7 +387,7 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
   neither silently loads an unkeyed cloud build.
 - **Anywhere the app server-renders, create the editor in the browser only**
   (Next `dynamic(ssr:false)`, Nuxt `<ClientOnly>`, an Angular SSR guard, Svelte
-  `onMount`). The editor reaches for browser APIs the moment it initialises.
+  `onMount`). The editor reaches for browser APIs the moment it initializes.
 - **Do not add `dynamic(..., { ssr: false })` by reflex.** The official wrappers
   server-render safely; `@tinymce/tinymce-react` is confirmed working imported
   directly by a Next.js App Router Server Component. If you do use `dynamic()`,
@@ -388,8 +408,8 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
 
 ## Troubleshooting
 
-TinyMCE reports licensing and initialisation problems through the **browser
-console** and, for licence failures, through a read-only editor and an in-editor
+TinyMCE reports licensing and initialization problems through the **browser
+console** and, for license failures, through a read-only editor and an in-editor
 notification. There is no numeric error-code index — read the console message and
 match it against `references/failure-modes.md` (one entry per failure, with a
 wrong and a corrected configuration) and `references/gotchas.md` (a symptom →
@@ -433,11 +453,17 @@ Load on demand:
   self-hosted premium configurations to adapt.
 - **`references/existing-setups.md`** — changing a TinyMCE that already works:
   adding capability, moving channels, rotating keys, "it used to work."
+- **`references/upgrading.md`** — upgrading TinyMCE 5, 6, or 7 to 8: finding
+  the current state and a feature baseline, the license decision, the
+  validator's upgrade worklist, reading the migration guide and release notes,
+  wrapper versions, and verifying nothing was lost.
+- **`references/guide-reader-prompt.md`** — the prompt for a sub-agent that
+  reads a migration guide or release notes during an upgrade.
 - **`references/deployment.md`** — approved domains, environment variables per
   build tool, serving self-hosted assets, production JWT, CSP, go-live checklist.
 - **`references/installation.md`** — cloud / npm / ZIP, `tinymce` and
   `tinymce-premium`, static asset hosting.
-- **`references/licensing.md`** — API key vs licence key, `'gpl'`, commercial
+- **`references/licensing.md`** — API key vs license key, `'gpl'`, commercial
   `T8LK:` keys, the License Key Manager, the cloud and self-hosted trials.
 - **`references/frameworks.md`** — the official wrappers, "the wrapper is not the
   editor," SSR and client-only rendering, shadow DOM, backend integrations.
@@ -453,7 +479,9 @@ Load on demand:
   and the symptom → cause → fix table.
 - **`references/documentation-access.md`** — the complementary doc sources (Kapa
   MCP, docs site markdown, `llms-full.txt`, TypeScript types, `llms.txt`), when
-  to use each, and version routing.
+  to use each, version routing, the migration guides and release notes, finding
+  pages with the sitemap and manifest, and checking whether bundled facts are
+  current.
 - **`references/skill-feedback.md`** — report wrong or missing guidance.
 
 ## Feedback

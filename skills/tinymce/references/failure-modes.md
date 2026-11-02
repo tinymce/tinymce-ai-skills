@@ -15,13 +15,13 @@ it — see `documentation-access.md`.
 
 ## license-key-missing
 
-**Self-hosted editor with no licence key**
+**Self-hosted editor with no license key**
 
 | Field | Value |
 |---|---|
-| Symptom | The editor renders and looks initialised, but will not accept typing. A notification and the console say: *The editor is disabled because a TinyMCE license key has not been provided.* |
+| Symptom | The editor renders and looks initialized, but will not accept typing. A notification and the console say: *The editor is disabled because a TinyMCE license key has not been provided.* |
 | Root cause | TinyMCE 8 requires a credential. A self-hosted build without a valid `license_key` is set to read-only. Models trained on TinyMCE 5, 6 or 7 omit it, because those versions needed none. |
-| Affected versions | 8.x (self-hosted: npm, ZIP, or a public CDN such as jsDelivr). On 7.x the editor still works and the console reports evaluation mode; the validator reports a warning there, and nothing on 5.x or 6.x, which had no licence key. |
+| Affected versions | 8.x (self-hosted: npm, ZIP, or a public CDN such as jsDelivr). On 7.x the editor still works and the console reports evaluation mode; the validator reports a warning there, and nothing on 5.x or 6.x, which had no license key. |
 | Validator rule | `missing-license-key` |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
 
@@ -48,7 +48,7 @@ tinymce.init({
 
 ## license-key-placeholder
 
-**A stand-in where the licence key should be**
+**A stand-in where the license key should be**
 
 | Field | Value |
 |---|---|
@@ -118,13 +118,13 @@ thing missing rather than presenting the setup as finished.
 
 ## v7-license-key
 
-**A TinyMCE 7 licence key on TinyMCE 8**
+**A TinyMCE 7 license key on TinyMCE 8**
 
 | Field | Value |
 |---|---|
-| Symptom | The editor is read-only even though a `license_key` is set. |
-| Root cause | The key format changed in TinyMCE 8. v8 keys start `T8LK:` (commercial) or `GPL+T8LK:`; a `T7LK:` key is not accepted. |
-| Affected versions | 8.x, after an upgrade from 7.x. On a TinyMCE 7 project a `T7LK:` key is correct; the validator stays quiet when the script URL or `package.json` shows version 7. |
+| Symptom | The editor is read-only and disabled even though a `license_key` is set. The console reports that the license key is invalid. |
+| Root cause | The key format changed in TinyMCE 8. A TinyMCE 8 key starts `T8LK:` (or `GPL+T8LK:`, for GPL use with premium plugins). A TinyMCE 7 key is a plain string of 64 to 255 characters with no prefix, and TinyMCE 8 does not accept it. |
+| Affected versions | 8.x, after an upgrade from 7.x. On a TinyMCE 7 project the old key is correct; the validator stays quiet when the script URL or `package.json` shows version 7. |
 | Validator rule | `v7-license-key` |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
 
@@ -133,7 +133,7 @@ thing missing rather than presenting the setup as finished.
 ```js
 tinymce.init({
   selector: 'textarea',
-  license_key: 'T7LK:your-old-key',
+  license_key: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2',
   plugins: ['lists'],
   toolbar: 'bullist numlist'
 });
@@ -152,7 +152,7 @@ tinymce.init({
 
 ## credential-in-wrapper-init
 
-**Licence key inside a framework wrapper's config**
+**License key inside a framework wrapper's config**
 
 | Field | Value |
 |---|---|
@@ -183,11 +183,11 @@ tinymce.init({
 
 ## cloud-and-self-hosted-mixed
 
-**An API key and a self-hosted licence key in one config**
+**An API key and a self-hosted license key in one config**
 
 | Field | Value |
 |---|---|
-| Symptom | Licence warnings or an unexpected read-only editor after moving between Tiny Cloud and self-hosting. |
+| Symptom | License warnings or an unexpected read-only editor after moving between Tiny Cloud and self-hosting. |
 | Root cause | Tiny Cloud (CDN) uses an API key; self-hosted builds use `license_key`. Setting both mixes two channels, and an API key makes the editor validate online. |
 | Affected versions | 8.x |
 | Validator rule | `mixed-credentials` |
@@ -219,7 +219,7 @@ tinymce.init({
 For Tiny Cloud, drop `license_key` instead and load the editor from
 `https://cdn.tiny.cloud/1/<api-key>/tinymce/8/tinymce.min.js`.
 
-## premium-on-gpl-licence
+## premium-on-gpl-license
 
 **Premium plugins with `license_key: 'gpl'`**
 
@@ -432,6 +432,91 @@ tinymce.init({
 });
 ```
 
+## bundled-skin-disabled
+
+**Bundled skin imported, then turned off**
+
+| Field | Value |
+|---|---|
+| Symptom | The editor appears as a narrow unstyled strip: the toolbar collapses to one or two controls, the editing area is a small unstyled box, and typing may not reach it. The console shows nothing, and the build and type check pass. |
+| Root cause | Two bundling patterns were mixed. Importing `skins/ui/<skin>/skin.js` and `content.js` only registers their CSS for TinyMCE to use when it loads that skin. `skin: false` and `content_css: false` stop it loading, so the registered CSS is never applied. `skin: false` belongs to the other pattern, where the `.css` files are imported and passed through `content_style`. |
+| Affected versions | 6.8 and later (the release that added `skin.js` and `content.js`), self-hosted with a bundler (npm or ZIP) |
+| Validator rule | `skin-disabled`, `content-css-disabled` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/bundling-guide/ |
+
+**Wrong**
+
+```js
+import tinymce from 'tinymce';
+import 'tinymce/models/dom';
+import 'tinymce/themes/silver';
+import 'tinymce/icons/default';
+import 'tinymce/skins/ui/oxide/skin.js';
+import 'tinymce/skins/ui/oxide/content.js';
+import 'tinymce/skins/content/default/content.js';
+import 'tinymce/plugins/lists';
+
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  plugins: ['lists'],
+  toolbar: 'bullist numlist',
+  skin: false,
+  content_css: false
+});
+```
+
+**Correct**
+
+```js
+import tinymce from 'tinymce';
+import 'tinymce/models/dom';
+import 'tinymce/themes/silver';
+import 'tinymce/icons/default';
+import 'tinymce/skins/ui/oxide/skin.js';
+import 'tinymce/skins/ui/oxide/content.js';
+import 'tinymce/skins/content/default/content.js';
+import 'tinymce/plugins/lists';
+
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  plugins: ['lists'],
+  toolbar: 'bullist numlist'
+});
+```
+
+## stale-self-hosted-copy
+
+**The served copy of TinyMCE is older than the installed one**
+
+| Field | Value |
+|---|---|
+| Symptom | After an upgrade the build and type check pass, but the browser still runs the old version (`tinymce.majorVersion` shows it). Options and APIs from the new version do nothing or throw, and license behavior is the old version's. |
+| Root cause | The project copies `node_modules/tinymce` into a served folder (`public/tinymce`, `static/tinymce`, …) from a `postinstall` script. `npm install tinymce@<version>` and `pnpm add` do not run the project's own `postinstall`; only a bare `npm install` does. The new version lands in `node_modules` and the served copy keeps the old one. |
+| Affected versions | All, self-hosted with a copy step |
+| Validator rule | `stale-self-hosted-copy` (reported when the validator runs inside the project, where it can compare the served copy with `node_modules/tinymce`) |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/react-pm-host/ |
+
+**Wrong**
+
+```js
+// The project's copy script, run only from "postinstall".
+// `npm install tinymce@^8` does not run it, so public/tinymce keeps the old version.
+import { cpSync } from 'node:fs';
+cpSync('node_modules/tinymce', 'public/tinymce', { recursive: true });
+```
+
+**Correct**
+
+```js
+// The same copy script, run from "postinstall" and again from "predev" and "prebuild",
+// so every dev server and build serves the installed version.
+import { cpSync, rmSync } from 'node:fs';
+rmSync('public/tinymce', { recursive: true, force: true });
+cpSync('node_modules/tinymce', 'public/tinymce', { recursive: true });
+```
+
 ## server-rendering
 
 **The editor created during server-side rendering**
@@ -439,7 +524,7 @@ tinymce.init({
 | Field | Value |
 |---|---|
 | Symptom | `window is not defined` or a hydration error; with Next.js, `ssr: false is not allowed with next/dynamic in Server Components`. |
-| Root cause | The editor uses browser APIs the moment it initialises. The official wrappers create it in a client-side lifecycle hook and server-render safely; the failures come from calling `tinymce.init` on the server, or from `dynamic(..., { ssr: false })` placed in a Next.js Server Component. |
+| Root cause | The editor uses browser APIs the moment it initializes. The official wrappers create it in a client-side lifecycle hook and server-render safely; the failures come from calling `tinymce.init` on the server, or from `dynamic(..., { ssr: false })` placed in a Next.js Server Component. |
 | Affected versions | All, in any server-rendering framework |
 | Validator rule | none — found at build or run time |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/react-cloud/ |

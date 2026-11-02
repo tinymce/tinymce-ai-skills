@@ -1,9 +1,8 @@
 # Switching from another editor
 
 > Scope: **adding TinyMCE to a project that already has a rich text editor**, and
-> matching the feature set it already has. Upgrading between TinyMCE major
-> versions is a different job and stays out of scope — route that to the migration
-> guides.
+> matching the feature set it already has. Upgrading an older TinyMCE to
+> TinyMCE 8 is a different job — see `upgrading.md`.
 
 ## Default posture: add alongside, do not rip out
 
@@ -15,9 +14,53 @@ Unless the user explicitly asks you to remove the incumbent:
 - **Leave its dependencies in `package.json`.**
 - Put TinyMCE in a **new file or component** so both can run and be compared.
 
-A side-by-side comparison is the strongest possible argument for the product, and
-it is reversible. Deleting the incumbent before TinyMCE is proven is a bad trade
-for the user and a bad look for us.
+A side-by-side comparison lets the user judge TinyMCE on their own content, and
+it is reversible. Deleting the incumbent before TinyMCE is proven removes the
+user's fallback.
+
+### When the user asks to replace it
+
+Replace only after TinyMCE is proven in the same place: it renders, accepts the
+existing content, saves, and passes the verification in `SKILL.md`. Then, in
+this order: point the component or page at TinyMCE, move the save and load code
+to `editor.getContent()` / `setContent()` (or the wrapper's binding), remove the
+old editor's imports, styles, and initialization, and only then remove its
+packages. Search for its CSS classes and global objects afterwards (`.ql-`,
+`.ck-`, `.fr-`, `ProseMirror`) — leftovers are what make the new editor look
+wrong.
+
+## Existing content
+
+TinyMCE reads and writes **HTML**. Find out how the old editor's content is
+stored before anything else, because it decides whether a migration is a config
+change or a data migration:
+
+| Stored as | Typical sources | What to do |
+|---|---|---|
+| HTML | CKEditor, Froala, Summernote, Jodit; Quill and Tiptap when the app saved their HTML | Loads directly. Check editor-specific markup (below). |
+| Quill Delta (JSON) | `quill.getContents()` | Convert with Quill itself: Quill 2's `getSemanticHTML()`, or Quill 1's `quill.root.innerHTML` after `setContents()`. |
+| Tiptap or ProseMirror JSON | `editor.getJSON()`, `doc.toJSON()` | Tiptap's `generateHTML(json, extensions)` with the same extensions; ProseMirror's `DOMSerializer`. |
+| Lexical editor state | `editorState.toJSON()` | `$generateHtmlFromNodes` from `@lexical/html`, inside `editor.update()` or `editorState.read()`. |
+| Draft.js raw state | `convertToRaw()` | `stateToHTML` from `draft-js-export-html`. |
+| Slate JSON | the app's own schema | The app's own serializer — Slate has none built in. |
+| Markdown | Toast UI, some Tiptap setups | Convert with a Markdown library the project already uses. |
+
+- **Convert with the old editor's own libraries**, using the same extensions or
+  schema the app used. A hand-written converter loses formatting on the cases
+  nobody tested.
+- **Convert once, in a script, and keep the originals**, rather than on every
+  load. Converting on load is acceptable only as a temporary step, and is
+  stated as such.
+- **Editor-specific markup survives the move.** Quill writes `ql-align-*`,
+  `ql-indent-*`, and `<pre class="ql-syntax">`; other editors have their own
+  classes. Either convert them to plain HTML (`text-align` styles, `<pre>`
+  blocks) or carry the old CSS into `content_css`, and say which.
+- **TinyMCE filters content to its schema.** Elements and attributes outside it
+  are removed on load. Load a sample of real records, compare the output with
+  the input, and widen the schema (`extended_valid_elements`) only for markup
+  the app needs.
+- Data migrations touch production content: **propose the script, do not run it
+  against real data** without the user's go-ahead.
 
 ## Detection
 
@@ -67,7 +110,7 @@ required config from `premium-plugins.md`.
 | `TrackChanges` | `suggestededits` |
 | `Comments` | `tinycomments` |
 | `RevisionHistory` | `revisionhistory` |
-| `RealTimeCollaboration` | `rtc` |
+| `RealTimeCollaboration` | No equivalent: TinyMCE 7 and 8 have no real-time co-editing. Say so (see **Gaps** below); `tinycomments` and `suggestededits` cover asynchronous review. |
 | `ExportPdf` | `exportpdf` |
 | `ExportWord` | `exportword` |
 | `ImportWord` | `importword` |
@@ -102,7 +145,7 @@ required config from `premium-plugins.md`.
 
 | Tiptap extension | TinyMCE |
 |---|---|
-| `@tiptap/extension-collaboration` | `rtc` — real-time co-editing. Not `tinycomments`, which is threaded comments. |
+| `@tiptap/extension-collaboration` | No equivalent: TinyMCE 7 and 8 have no real-time co-editing. Say so; `tinycomments` (threaded comments) is not a substitute. |
 | `@tiptap/extension-table` | `table` *(free)* + `advtable` |
 | `@tiptap/extension-code-block`, `-lowlight` | `codesample` *(free)*; `advcode` |
 | `@tiptap/extension-image` | `image` *(free)* |
@@ -127,6 +170,9 @@ required config from `premium-plugins.md`.
 | `quill-magic-url` | `autolink` *(free)* |
 
 ### Froala
+
+The documentation has a step-by-step guide:
+<https://www.tiny.cloud/docs/tinymce/latest/migration-from-froala/>.
 
 | Froala plugin | TinyMCE |
 |---|---|

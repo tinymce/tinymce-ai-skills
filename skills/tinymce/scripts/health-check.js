@@ -3,15 +3,34 @@
  *
  * Paste into the browser console on a page where the editor should be running,
  * or evaluate it through a browser MCP (Playwright / Chrome DevTools). Returns a
- * structured report; also logs a readable summary.
+ * structured report; also logs a readable summary. It only reads: it changes no
+ * content, option, or editor state, and makes no network requests.
  *
  * Answers the questions a screenshot cannot: is it read-only, did every
- * configured plugin actually load, and is the licence healthy.
+ * configured plugin actually load, and is the license healthy. It checks every
+ * editor on the page, and runs on TinyMCE 5 to 8, so the same report can be taken
+ * before and after an upgrade and compared plugin by plugin.
  */
 (() => {
-  const report = { ok: false, checks: {}, problems: [], notes: [] };
+  const report = { ok: false, checks: {}, editors: [], problems: [], notes: [] };
   const fail = (m) => report.problems.push(m);
   const note = (m) => report.notes.push(m);
+  const summary = () => {
+    const lines = [
+      '  version'.padEnd(26) + report.checks.version,
+      '  editors'.padEnd(26) + report.checks.editorCount,
+    ];
+    for (const e of report.editors) {
+      lines.push('  [' + e.id + '] mode ' + e.mode + ', plugins ' + e.pluginsLoaded.length + ' loaded'
+        + (e.pluginsMissing.length ? ', missing: ' + e.pluginsMissing.join(', ') : '')
+        + ', toolbar buttons ' + e.toolbarButtons.length + ', credential ' + e.credential);
+    }
+    console.log(
+      'TinyMCE health check: ' + (report.ok ? 'PASS' : 'FAIL') + '\n' + lines.join('\n')
+      + (report.problems.length ? '\nProblems:\n- ' + report.problems.join('\n- ') : '')
+      + (report.notes.length ? '\nNotes:\n- ' + report.notes.join('\n- ') : '')
+    );
+  };
 
   if (typeof tinymce === 'undefined') {
     fail('`tinymce` is not defined — the script did not load. Check the CDN URL or the self-hosted path.');
@@ -19,40 +38,18 @@
     return report;
   }
 
+  // The full running version, for example 8.10.1. During an upgrade, compare it with
+  // the version the project installs: an older one means a stale copy is being served.
   report.checks.version = tinymce.majorVersion + '.' + tinymce.minorVersion;
 
-  const editors = tinymce.editors || [];
+  // `tinymce.get()` with no argument returns every editor on 5.x to 8.x;
+  // `tinymce.editors` was removed in 6.0, so it is only a fallback.
+  const editors = (typeof tinymce.get === 'function' ? tinymce.get() : tinymce.editors) || [];
   report.checks.editorCount = editors.length;
   if (!editors.length) {
     fail('No editor instances. `tinymce.init()` did not resolve — check the `selector` matches an element that exists at init time.');
     console.error('TinyMCE health check: FAILED\n- ' + report.problems.join('\n- '));
     return report;
-  }
-
-  const ed = tinymce.activeEditor || editors[0];
-  report.checks.id = ed.id;
-  report.checks.initialised = !!ed.initialized;
-  if (!ed.initialized) fail('Editor exists but has not finished initialising.');
-
-  // Read-only is the signature of a licensing failure and looks fine in a screenshot.
-  const mode = ed.mode && ed.mode.get ? ed.mode.get() : 'unknown';
-  report.checks.mode = mode;
-  if (mode === 'readonly') {
-    fail('Editor is READ-ONLY. On a self-hosted build this is almost always licensing: '
-      + 'missing `license_key`, a v7-format key on v8, or a missing `licensekeymanager` addon.');
-  }
-
-  // Configured vs actually loaded — catches premium plugins that failed silently.
-  const raw = ed.settings && ed.settings.plugins;
-  const configured = (Array.isArray(raw) ? raw : String(raw || '').split(/[\s,]+/)).filter(Boolean);
-  const loaded = Object.keys(ed.plugins || {});
-  report.checks.pluginsConfigured = configured.length;
-  report.checks.pluginsLoaded = loaded.length;
-  const missing = configured.filter((p) => !loaded.includes(p));
-  report.checks.pluginsMissing = missing;
-  if (missing.length) {
-    fail('Configured but NOT loaded: ' + missing.join(', ')
-      + ' — a missing required option, a plan that does not cover it, a self-hosted build without tinymce-premium, or a wrong identifier.');
   }
 
   // Required options for the premium plugins that fail silently without them.
@@ -64,39 +61,111 @@
     advtemplate: 'advtemplate_list',
     uploadcare: 'uploadcare_public_key'
   };
-  const missingOpts = [];
-  for (const [plugin, opt] of Object.entries(required)) {
-    if (loaded.includes(plugin) && (ed.settings || {})[opt] === undefined) missingOpts.push(plugin + ' → ' + opt);
-  }
-  report.checks.missingRequiredOptions = missingOpts;
-  if (missingOpts.length) fail('Loaded without required option: ' + missingOpts.join('; '));
 
-  // AI loaded but not reachable from a custom toolbar.
-  if (loaded.includes('tinymceai')) {
-    const tb = ed.settings && ed.settings.toolbar;
-    if (typeof tb === 'string' && tb && !/tinymceai-(chat|quickactions|review)/.test(tb)) {
-      fail('`tinymceai` is loaded but no AI button is in the custom toolbar — the AI features are invisible.');
+  // A short, stable fingerprint of the content, so a before-and-after comparison does
+  // not need the content itself.
+  const hash = (s) => {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(16);
+  };
+
+  for (const ed of editors) {
+    const many = editors.length > 1;
+    const problem = (m) => fail((many ? '[' + ed.id + '] ' : '') + m);
+    const e = { id: ed.id };
+    report.editors.push(e);
+
+    // Options come from `editor.options` on 6.x and later; `editor.settings` was removed
+    // in 6.0 and is read only on 5.x.
+    const legacy = ed.settings || {};
+    const opt = (name) => (ed.options ? ed.options.get(name) : legacy[name]);
+    const isSet = (name) => (ed.options ? ed.options.isSet(name) : legacy[name] !== undefined);
+
+    e.initialized = !!ed.initialized;
+    if (!ed.initialized) problem('Editor exists but has not finished initializing.');
+
+    // Read-only is the signature of a licensing failure and looks fine in a screenshot.
+    // TinyMCE 8 with no valid license sets both read-only mode and the `disabled` option.
+    e.mode = ed.mode && ed.mode.get ? ed.mode.get() : 'unknown';
+    e.disabled = ed.options && ed.options.get ? ed.options.get('disabled') === true : false;
+    if (e.mode === 'readonly' && !isSet('readonly')) {
+      problem('Editor is READ-ONLY' + (e.disabled ? ' and disabled' : '') + ' although the configuration does not ask for it. '
+        + 'On TinyMCE 8 this is almost always licensing: a missing `license_key`, a key that is not a TinyMCE 8 key, '
+        + 'or a commercial key without the `licensekeymanager` addon. The console names the cause.');
+    } else if (e.mode === 'readonly') {
+      note('[' + ed.id + '] is read-only because the configuration sets `readonly`.');
+    }
+
+    // Configured vs actually loaded — catches premium plugins that failed silently.
+    const raw = opt('plugins');
+    const configured = (Array.isArray(raw) ? raw : String(raw || '').split(/[\s,]+/)).filter(Boolean);
+    e.pluginsConfigured = configured;
+    e.pluginsLoaded = Object.keys(ed.plugins || {}).sort();
+    e.pluginsMissing = configured.filter((p) => !e.pluginsLoaded.includes(p));
+    if (e.pluginsMissing.length) {
+      problem('Configured but NOT loaded: ' + e.pluginsMissing.join(', ')
+        + ' — a missing required option, a plan that does not cover it, a self-hosted build without tinymce-premium, '
+        + 'a plugin removed in this version, or a wrong identifier.');
+    }
+
+    e.missingRequiredOptions = [];
+    for (const [plugin, option] of Object.entries(required)) {
+      if (e.pluginsLoaded.includes(plugin) && !isSet(option)) e.missingRequiredOptions.push(plugin + ' → ' + option);
+    }
+    if (e.missingRequiredOptions.length) problem('Loaded without required option: ' + e.missingRequiredOptions.join('; '));
+
+    // The toolbar as configured, by identifier: compare this first across an upgrade.
+    const tbOpt = opt('toolbar');
+    e.toolbarConfigured = isSet('toolbar') ? (Array.isArray(tbOpt) ? tbOpt.join(' | ') : tbOpt) : '(default)';
+
+    // The buttons actually rendered, by their accessible label. Unlike the toolbar
+    // option, this shows what the user sees, including buttons a removed plugin dropped.
+    const container = typeof ed.getContainer === 'function' ? ed.getContainer() : null;
+    e.toolbarButtons = container && container.querySelectorAll
+      ? Array.prototype.map.call(
+        container.querySelectorAll('.tox-toolbar__group .tox-tbtn, .tox-toolbar__group .tox-split-button'),
+        (b) => b.getAttribute('aria-label') || b.getAttribute('title') || '?')
+      : [];
+
+    // AI loaded but not reachable from a custom toolbar.
+    if (e.pluginsLoaded.includes('tinymceai')) {
+      const tbRaw = opt('toolbar');
+      const tb = Array.isArray(tbRaw) ? tbRaw.join(' ') : tbRaw;
+      if (isSet('toolbar') && typeof tb === 'string' && tb && !/tinymceai-(chat|quickactions|review)/.test(tb)) {
+        problem('`tinymceai` is loaded but no AI button is in the custom toolbar — the AI features are invisible.');
+      }
+    }
+
+    // Credential shape. The key itself is never reported, only its kind and prefix.
+    const apiKey = opt('api_key');
+    const licenseKey = opt('license_key');
+    e.credential = apiKey ? 'api_key' : licenseKey
+      ? 'license_key ' + (String(licenseKey) === 'gpl' ? 'gpl' : String(licenseKey).slice(0, 5) + '…')
+      : 'none in the editor options';
+    if (apiKey && licenseKey) problem('Both `api_key` and `license_key` are set — pick one channel.');
+    if (!apiKey && !licenseKey) {
+      note((many ? '[' + ed.id + '] ' : '') + 'No credential in the editor options — fine if it comes from the Tiny Cloud script URL'
+        + (Number(tinymce.majorVersion) < 7 ? ' or the version has no license key (5.x and 6.x).' : '.'));
+    }
+
+    const content = ed.getContent();
+    if (typeof content !== 'string') {
+      problem('`getContent()` did not return a string.');
+    } else {
+      e.contentLength = content.length;
+      e.contentHash = hash(content);
     }
   }
 
-  // Credential shape
-  const s = ed.settings || {};
-  report.checks.credential = s.api_key ? 'api_key' : s.license_key ? 'license_key: ' + String(s.license_key).slice(0, 8) + '…' : 'none found in settings';
-  if (s.api_key && s.license_key) fail('Both `api_key` and `license_key` are set — pick one channel.');
-  if (!s.api_key && !s.license_key) note('No credential in settings — fine if it comes from the CDN URL or a wrapper prop.');
-
-  const content = ed.getContent();
-  report.checks.contentReadable = typeof content === 'string';
-  if (typeof content !== 'string') fail('`getContent()` did not return a string.');
+  // Kept at the top level for a single-editor page, as in earlier versions of this report.
+  const first = report.editors[0];
+  report.checks.id = first.id;
+  report.checks.mode = first.mode;
+  report.checks.pluginsLoaded = first.pluginsLoaded.length;
+  report.checks.pluginsMissing = first.pluginsMissing;
 
   report.ok = report.problems.length === 0;
-
-  const lines = Object.entries(report.checks).map(([k, v]) =>
-    '  ' + k.padEnd(24) + (Array.isArray(v) ? (v.length ? v.join(', ') : '(none)') : String(v)));
-  console.log(
-    'TinyMCE health check: ' + (report.ok ? 'PASS' : 'FAIL') + '\n' + lines.join('\n')
-    + (report.problems.length ? '\nProblems:\n- ' + report.problems.join('\n- ') : '')
-    + (report.notes.length ? '\nNotes:\n- ' + report.notes.join('\n- ') : '')
-  );
+  summary();
   return report;
 })();

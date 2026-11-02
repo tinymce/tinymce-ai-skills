@@ -120,7 +120,7 @@ tinymce.init({
     + 'addcomment showcomments | spellchecker a11ycheck | '
     + 'searchreplace visualblocks preview fullscreen code | removeformat help',
 
-  // Required by tinycomments — the plugin will not initialise without it.
+  // Required by tinycomments — the plugin will not initialize without it.
   tinycomments_mode: 'embedded',
 
   // Required by tinymceai — must resolve to { token: string }.

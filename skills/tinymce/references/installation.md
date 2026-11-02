@@ -12,7 +12,7 @@ TinyMCE ships as **two npm packages**:
 | Package | Contains | Needs |
 |---|---|---|
 | `tinymce` | editor core + all 29 open source plugins | nothing, or `license_key: 'gpl'` |
-| `tinymce-premium` | all premium plugins, premium skins, icon packs, premium language packs, and `licensekeymanager` | a commercial or trial licence key |
+| `tinymce-premium` | all premium plugins, premium skins, icon packs, premium language packs, and `licensekeymanager` | a commercial or trial license key |
 
 `tinymce-premium` is **published publicly on npm** and has been since TinyMCE
 8.3.0. It is the **recommended** way to obtain premium plugins for a self-hosted
@@ -22,7 +22,7 @@ build — the addon ZIPs from the Tiny Account remain available as the alternati
 npm install tinymce@^8 tinymce-premium@^8
 ```
 
-The gate on `tinymce-premium` is the **licence key**, not registry access:
+The gate on `tinymce-premium` is the **license key**, not registry access:
 anyone can install it, but the plugins only operate under a valid commercial or
 trial key. Do not tell a user the package does not exist or is unavailable to
 them.
@@ -31,7 +31,7 @@ Rules that do not change between versions:
 
 - **Package versions must match.** Keep `tinymce` and `tinymce-premium` on the
   same version — mismatched pairs are unsupported.
-- **Dictionaries are not in the package.** Spell Checker Pro dictionaries remain a
+- **Dictionaries are not in the package.** Spell Checker dictionaries remain a
   separate download.
 - **Framework wrappers do not contain the editor.** `@tinymce/tinymce-react` and
   friends are thin components; they still load `tinymce` itself from either the
@@ -86,6 +86,20 @@ two shapes the docs treat separately:
 Pick by whether the project already copies static vendor assets. Look up the
 current per-bundler guidance rather than improvising a webpack config.
 
+When bundling, load the skin in **one** of the two documented ways, never a mix:
+
+- **JS resources** (Vite and most modern bundlers): import
+  `tinymce/skins/ui/oxide/skin.js`, `tinymce/skins/ui/oxide/content.js` and
+  `tinymce/skins/content/default/content.js`, and leave `skin` and
+  `content_css` at their defaults.
+- **CSS imports** (bundlers set up to import CSS as strings): import the `.css`
+  files, set `skin: false` and `content_css: false`, and pass the CSS through
+  `content_style`.
+
+Importing `skin.js` and also setting `skin: false` renders an unstyled,
+collapsed editor with no console error. See `failure-modes.md` →
+`bundled-skin-disabled`.
+
 **Premium plugins on the npm path** (TinyMCE 8.3+):
 
 ```bash
@@ -132,5 +146,4 @@ branch and does not change the install method above. See `frameworks.md`.
 Install the **latest** release. The docs publish every major line (5, 6, 7, 8)
 at version-segmented URLs, so a project pinned to an older major still has
 first-class documentation — see **Version routing** in `documentation-access.md`.
-Cross-major upgrades and breaking-change fixes are **out of scope** for this
-skill; route those to the migration guides.
+To move a project from TinyMCE 5, 6, or 7 to 8, follow `upgrading.md`.

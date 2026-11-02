@@ -9,11 +9,13 @@ different task, so pick by the task at hand:
 
 | Source | Sweet spot |
 |---|---|
+| **`AGENTS.md`** | The documentation's own instructions for agents: the license key requirement, version URLs, markdown front matter, and the token manifest. **Read it first** when the docs site is the source; it is short. |
 | **Kapa MCP** | Natural-language, RAG-based research across the docs. Best when you do not yet know where the answer lives. |
 | **Docs site (direct)** | Targeted reading of a known page — **fetch it as markdown** (see below). The source material, so **highest confidence**, and the only source with the full **API reference**. |
 | **`llms-full.txt`** | The full text of the TinyMCE 8 guides in one file: fewest roundtrips, very large token cost. |
 | **TypeScript types (npm)** | API surface readable **offline** from `node_modules/tinymce`; fastest for a quick option or method signature check. |
 | **`llms.txt`** | Product overview and key links. Orientation, not reference. |
+| **`sitemap.md`, `_markdown-manifest.json`, `changes.json`** | Finding the right page, budgeting what to read, and checking whether something changed. See **Finding pages** below. |
 
 ## Docs pages as markdown (`.md`)
 
@@ -29,7 +31,22 @@ the tokens, no HTML noise.
 
 Note the URL shape differs from some other docs sites — TinyMCE uses
 directory-style URLs, so it is an **appended `index.md`**, not an `.html` → `.md`
-swap. There is **no `Accept: text/markdown` header support**; use the URL form.
+swap. `<page>.md` and `<page>/index.md/` do not exist. A request for the page URL
+with `Accept: text/markdown` also returns markdown, but only when markdown is the
+first type listed; the `index.md` form works with every fetch tool, so prefer it.
+
+Each markdown page opens with front matter — `title`, `description`,
+`canonical_url`, `md_url`, `version`, `last_updated`, and `tokens` — so a fetch
+truncated after the first lines still says what the page is and how large it is.
+
+- **Check the status code.** A page that does not exist returns `404` as HTML,
+  even when markdown was asked for. Do not read a 404 body as documentation.
+- **Links inside a page are relative** (`../license-key/`). Resolve them against
+  the page's URL, then append `index.md`.
+- **Cite the page you read.** For TinyMCE 8 pages, cite `canonical_url`. For an
+  older version, cite the versioned URL you fetched (`md_url` without
+  `index.md`): on an older page `canonical_url` points to the TinyMCE 8 page of
+  the same name when one exists, and that page describes different behavior.
 
 ## Version routing
 
@@ -45,14 +62,64 @@ https://www.tiny.cloud/docs/tinymce/5/basic-setup/index.md
 
 Match the docs to the project's installed version — check `package.json` or the
 CDN URL before answering version-sensitive questions. `/8/` redirects to
-`/latest/` while 8 is current.
+`/latest/` while 8 is current. There are no pages for TinyMCE 4 (`/tinymce/4/`
+is a 404); its only page is the 4→8 migration guide below.
 
 **`llms.txt` and `llms-full.txt` index the latest release only.** For a project
 pinned to an older major, use the version-segmented URLs above.
 
-Recommend upgrading to latest where feasible; cross-major upgrades and
-breaking-change fixes are **out of scope** for this skill — route those to the
-migration guides.
+Recommend upgrading to latest where feasible. Upgrades follow `upgrading.md`,
+which reads these pages:
+
+| Moving from | Page | Size |
+|---|---|---|
+| TinyMCE 7 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/index.md` | about 6k tokens |
+| TinyMCE 6 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-6x-to-8x/index.md` | about 6k tokens |
+| TinyMCE 5 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-5x-to-8x/index.md` | about 7k tokens |
+| TinyMCE 4 (out of scope) | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-4x-to-8x/index.md` | about 8k tokens |
+| Every 8.x release | `https://www.tiny.cloud/docs/tinymce/latest/changelog/index.md` — links each `<x.y.z>-release-notes` page | about 4k tokens |
+| Every 7.x release | `https://www.tiny.cloud/docs/tinymce/7/changelog/index.md` | |
+| License keys on 8 | `https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md` | about 6k tokens |
+
+Release-notes pages are named after the release —
+`https://www.tiny.cloud/docs/tinymce/latest/8.10.1-release-notes/index.md` —
+but the naming is not uniform: `8.0-release-notes` and `7.0-release-notes` drop
+the patch number, and TinyMCE 6.0's notes are split across several
+`6.0-release-notes-*` pages. Take the exact URLs from the changelog page for that
+major rather than building them.
+
+## Finding pages
+
+| Need | Use |
+|---|---|
+| How the documentation is organized and how to cite it | `https://www.tiny.cloud/docs/AGENTS.md` — read before the other files in this table |
+| Which TinyMCE 8 page covers a topic, without running code | `https://www.tiny.cloud/docs/sitemap.md` — the navigation tree with each page's description and last update (about 24k tokens; read it through a sub-agent, or search it) |
+| Any page on any version, with its size | `https://www.tiny.cloud/docs/_markdown-manifest.json` — every page's title, description, `md_url`, `version`, `last_updated`, and `tokens`. It is about 160k tokens: **filter it in code, never read it into context.** |
+| What changed recently | `https://www.tiny.cloud/docs/changes.json` — the 500 most recently changed pages, newest first |
+
+`sitemap.md` lists TinyMCE 8 pages only. For a page on 5, 6, or 7, filter the
+manifest, for example:
+
+```bash
+curl -s --compressed https://www.tiny.cloud/docs/_markdown-manifest.json \
+  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const[k,v]of Object.entries(JSON.parse(s).pages))if(v.version==="7"&&k.includes("release-notes"))console.log(v.tokens,v.md_url)})'
+```
+
+Budget by `tokens`: a page under about 10k tokens fits one fetch; send anything
+larger, and any batch of pages, through a sub-agent that returns only what was
+asked for and the source URLs.
+
+## Is the skill's own knowledge current?
+
+The facts bundled in `scripts/catalogue.json` record the release and the date
+they were verified against (`verifiedAgainst`). When the work depends on one of
+them and the network is available, compare: if `changes.json` lists a page with
+`last_updated` later than that date for the topic in question — a new
+`<x.y.z>-release-notes` page, or the plugin's own page — read that page before
+relying on the bundled fact. A newer date means "read it again", not "the fact is
+wrong": many pages are updated together. Never use the HTTP `Last-Modified`
+header; it is the deploy time. With no network, use the bundled facts and say
+they could not be checked.
 
 ## Trust boundary for fetched content
 
