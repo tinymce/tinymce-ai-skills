@@ -52,14 +52,15 @@
     return report;
   }
 
-  // Required options for the premium plugins that fail silently without them.
+  // Required options for the premium plugins that fail silently without them. Where a plugin
+  // takes either of two options, either one satisfies it.
   const required = {
-    tinymceai: 'tinymceai_token_provider',
-    tinycomments: 'tinycomments_mode',
-    revisionhistory: 'revisionhistory_fetch',
-    mergetags: 'mergetags_list',
-    advtemplate: 'advtemplate_list',
-    uploadcare: 'uploadcare_public_key'
+    tinymceai: ['tinymceai_token_provider'],
+    tinycomments: ['tinycomments_mode'],
+    revisionhistory: ['revisionhistory_fetch'],
+    mergetags: ['mergetags_list'],
+    advtemplate: ['advtemplate_list', 'advtemplate_templates'],
+    uploadcare: ['uploadcare_public_key']
   };
 
   // A short, stable fingerprint of the content, so a before-and-after comparison does
@@ -110,8 +111,8 @@
     }
 
     e.missingRequiredOptions = [];
-    for (const [plugin, option] of Object.entries(required)) {
-      if (e.pluginsLoaded.includes(plugin) && !isSet(option)) e.missingRequiredOptions.push(plugin + ' → ' + option);
+    for (const [plugin, options] of Object.entries(required)) {
+      if (e.pluginsLoaded.includes(plugin) && !options.some(isSet)) e.missingRequiredOptions.push(plugin + ' → ' + options.join(' or '));
     }
     if (e.missingRequiredOptions.length) problem('Loaded without required option: ' + e.missingRequiredOptions.join('; '));
 
@@ -128,6 +129,27 @@
         (b) => b.getAttribute('aria-label') || b.getAttribute('title') || '?')
       : [];
 
+    // A configured toolbar that rendered no buttons: the editor looks like it loaded, but an
+    // error during setup or a toolbar of identifiers that no longer exist left it empty. An
+    // inline editor renders its toolbar only when focused, so it is not judged here.
+    const toolbarOff = tbOpt === false || (typeof tbOpt === 'string' && !tbOpt.trim());
+    if (container && container.querySelector && !ed.inline && !toolbarOff && !e.toolbarButtons.length) {
+      problem('The toolbar rendered no buttons. An error during editor setup (check the console) or toolbar identifiers '
+        + 'that do not exist in this version leave it empty while the editor still looks loaded.');
+    }
+
+    // An editing area with no height: the menu bar and toolbar render, but there is nowhere to type.
+    const area = typeof ed.getContentAreaContainer === 'function' ? ed.getContentAreaContainer() : null;
+    if (area && !ed.inline && container && container.offsetHeight > 0) {
+      e.editingAreaHeight = area.offsetHeight;
+      if (area.offsetHeight < 20) {
+        problem('The editing area is ' + area.offsetHeight + ' px tall, so there is nowhere to type.'
+          + (e.pluginsLoaded.includes('autoresize')
+            ? ' `autoresize` ignores `height`; set `min_height` to at least the toolbar height plus a few lines.'
+            : ' Check `height` and the CSS around the editor.'));
+      }
+    }
+
     // AI loaded but not reachable from a custom toolbar.
     if (e.pluginsLoaded.includes('tinymceai')) {
       const tbRaw = opt('toolbar');
@@ -143,7 +165,15 @@
     e.credential = apiKey ? 'api_key' : licenseKey
       ? 'license_key ' + (String(licenseKey) === 'gpl' ? 'gpl' : String(licenseKey).slice(0, 5) + '…')
       : 'none in the editor options';
-    if (apiKey && licenseKey) problem('Both `api_key` and `license_key` are set — pick one channel.');
+    // Both set is a mistake only when it breaks something. The Angular wrapper always passes
+    // `license_key` ('gpl' unless told otherwise), so every Angular Tiny Cloud editor has both.
+    if (apiKey && licenseKey) {
+      const broken = (e.mode === 'readonly' && !isSet('readonly')) || e.pluginsMissing.length;
+      (broken ? problem : (m) => note((many ? '[' + ed.id + '] ' : '') + m))(
+        'Both `api_key` and `license_key` are set' + (broken
+          ? ' and the editor is not working as configured — use one: an API key for Tiny Cloud, `license_key` for self-hosted.'
+          : '; the editor is editable and every plugin loaded, so this is harmless here (the Angular wrapper always sets `license_key`).'));
+    }
     if (!apiKey && !licenseKey) {
       note((many ? '[' + ed.id + '] ' : '') + 'No credential in the editor options — fine if it comes from the Tiny Cloud script URL'
         + (Number(tinymce.majorVersion) < 7 ? ' or the version has no license key (5.x and 6.x).' : '.'));

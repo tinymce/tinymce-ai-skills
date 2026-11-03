@@ -219,6 +219,11 @@ tinymce.init({
 For Tiny Cloud, drop `license_key` instead and load the editor from
 `https://cdn.tiny.cloud/1/<api-key>/tinymce/8/tinymce.min.js`.
 
+A hybrid deployment is not this mistake: a self-hosted editor that loads premium
+plugins from `https://cdn.tiny.cloud/1/<api-key>/tinymce/8/plugins.min.js` has the
+API key in that URL and `license_key` in the configuration, and the validator
+reports it as `hybrid-deployment`. See `deployment.md` → Hybrid.
+
 ## premium-on-gpl-license
 
 **Premium plugins with `license_key: 'gpl'`**
@@ -298,7 +303,7 @@ tinymce.init({
 | Field | Value |
 |---|---|
 | Symptom | The plugin loads, its button may even appear, but it does nothing. No error. |
-| Root cause | Several premium plugins need an option to work: `tinycomments` needs `tinycomments_mode`, `revisionhistory` needs `revisionhistory_fetch`, `mergetags` needs `mergetags_list`, `advtemplate` needs `advtemplate_list`, `tinymceai` needs `tinymceai_token_provider`, and `uploadcare` needs a real `uploadcare_public_key`. |
+| Root cause | Several premium plugins need an option to work: `tinycomments` needs `tinycomments_mode`, `revisionhistory` needs `revisionhistory_fetch`, `mergetags` needs `mergetags_list`, `advtemplate` needs `advtemplate_list` (or `advtemplate_templates` for a fixed list), `tinymceai` needs `tinymceai_token_provider`, and `uploadcare` needs a real `uploadcare_public_key`. |
 | Affected versions | 8.x |
 | Validator rule | `missing-required-option` |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/plugins/ |
@@ -323,6 +328,50 @@ tinymce.init({
   plugins: ['mergetags'],
   toolbar: 'mergetags',
   mergetags_list: [{ value: 'Client.Name', title: 'Client name' }]
+});
+```
+
+## template-without-id
+
+**Templates data without an `id` on every category and template**
+
+| Field | Value |
+|---|---|
+| Symptom | The Templates button does nothing. The console logs `AdvTemplateError: advtemplate_list response contains invalid data`. |
+| Root cause | Every category and template that `advtemplate_list` returns needs a unique, non-empty `id`. One missing `id` makes the plugin reject the whole list. A fixed list in `advtemplate_templates` is exempt: the plugin assigns ids itself. |
+| Affected versions | 8.x |
+| Validator rule | `template-without-id` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/advanced-templates/ |
+
+**Wrong**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'T8LK:your-commercial-key',
+  plugins: ['advtemplate'],
+  toolbar: 'inserttemplate',
+  advtemplate_list: () => Promise.resolve([
+    { title: 'Letters', items: [
+      { title: 'Offer letter', content: '<p>Dear candidate,</p>' }
+    ]}
+  ])
+});
+```
+
+**Correct**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'T8LK:your-commercial-key',
+  plugins: ['advtemplate'],
+  toolbar: 'inserttemplate',
+  advtemplate_list: () => Promise.resolve([
+    { id: 'letters', title: 'Letters', items: [
+      { id: 'offer-letter', title: 'Offer letter', content: '<p>Dear candidate,</p>' }
+    ]}
+  ])
 });
 ```
 
@@ -483,6 +532,43 @@ tinymce.init({
   license_key: 'gpl',
   plugins: ['lists'],
   toolbar: 'bullist numlist'
+});
+```
+
+## autoresize-height-ignored
+
+**`autoresize` with a fixed `height`**
+
+| Field | Value |
+|---|---|
+| Symptom | The editor is not the height `height` asks for. It opens at the height of its content, so an empty editor is only a few lines tall below the menu bar and toolbar. |
+| Root cause | `autoresize` sizes the editor to its content and ignores `height`. The smallest it goes is `min_height`, which is 100 px by default and includes the menu bar and toolbar. |
+| Affected versions | 6.x–8.x |
+| Validator rule | `autoresize-height-ignored` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/autoresize/ |
+
+**Wrong**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  plugins: ['autoresize', 'lists'],
+  toolbar: 'bullist numlist',
+  height: 600
+});
+```
+
+**Correct**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  plugins: ['autoresize', 'lists'],
+  toolbar: 'bullist numlist',
+  min_height: 300,
+  max_height: 800
 });
 ```
 

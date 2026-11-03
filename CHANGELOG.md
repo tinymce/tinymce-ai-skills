@@ -12,7 +12,7 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
-## Unreleased
+## 0.6.0
 
 ### New: upgrades from TinyMCE 5, 6 and 7 to TinyMCE 8
 
@@ -65,6 +65,15 @@ follow this rule of thumb:
   `editor.settings` no longer exists.
 * **A read-only editor the configuration asked for is no longer reported as a
   license failure.**
+* **A toolbar that rendered no buttons fails the check.** An error during editor
+  setup leaves the editor looking loaded with an empty toolbar. Inline editors,
+  which render their toolbar only when focused, are not judged on it.
+* **An editing area with no height fails the check.**
+* **An API key and a license key together are reported only when the editor is
+  not working.** The Angular wrapper always passes `license_key`, so every
+  Angular Tiny Cloud editor has both; that is no longer a failure.
+* **Templates is satisfied by `advtemplate_templates`** as well as
+  `advtemplate_list`.
 
 ### Corrections
 
@@ -82,6 +91,13 @@ follow this rule of thumb:
   removed in TinyMCE 7.0; switching from an editor with real-time co-editing now
   names the gap instead of mapping it to `rtc`.
 * **US English throughout**, matching the TinyMCE documentation.
+* **Export to PDF, Export to Word and Import from Word need a JWT on Tiny Cloud**
+  (`exportpdf_token_provider`, `exportword_token_provider`,
+  `importword_token_provider`), as their documentation says. The plugin table
+  said they need nothing.
+* **Templates can take a fixed list in `advtemplate_templates`** instead of
+  `advtemplate_list`, and every category and template that `advtemplate_list`
+  returns needs a unique `id`.
 
 ### Validator
 
@@ -102,6 +118,24 @@ follow this rule of thumb:
 * **A bundled skin turned off is caught** (`bundled-skin-disabled`).
 * **The installed version is read from `node_modules/tinymce`** before the
   range in `package.json`.
+* **Enhanced Code Editor provides the `code` button**, so `code` with `advcode`
+  and without the free `code` plugin is no longer reported as a button with no
+  plugin. The `typography` button is checked against its plugin.
+* **`quicklink` is attributed to the `link` plugin**, which registers it; with
+  Quick Toolbars alone it renders nothing. `lists` and `spellchecker_dialog`,
+  which are not toolbar buttons, and a misspelled `typopgraphy` entry are gone.
+* **Templates without ids are caught** (`template-without-id`), and
+  `advtemplate_templates` satisfies the plugin's required option.
+* **`autoresize` with `height` is caught** (`autoresize-height-ignored`): the
+  plugin ignores `height`, so the editor opens at its content height.
+* **Hybrid deployments are recognized** (`hybrid-deployment`). A self-hosted
+  editor that loads premium plugins from Tiny Cloud is no longer reported as
+  mixing credentials; it still needs `license_key`, and a wrapper with no
+  self-hosted copy is still reported as loading the editor from Tiny Cloud.
+* **A variable is not a prop.** `const apiKey = …` or a comparison such as
+  `apiKey === ''` no longer counts as the wrapper's `apiKey` prop.
+* **A premium plugin loaded through `external_plugins` is checked as that
+  plugin**, not reported as one the project defines.
 
 ### Other
 
@@ -109,12 +143,17 @@ follow this rule of thumb:
   stores it, how to convert it with that editor's own libraries, and what to do
   when the user asks to replace the old editor.
 * **On-premises services** have a page map in `licensing.md`.
+* **Hybrid deployments** — a self-hosted editor with premium plugins from Tiny
+  Cloud — have a section in `deployment.md`.
 * **The README has a section for organizations** — pinning, updating, and what
   the scripts read — and tells projects to exclude the installed skill from
   linting.
 * **The feedback form asks for the task and the versions involved.**
 * **The self-test checks that every JavaScript example parses**, that no file
   calls upgrades out of scope, and that the upgrade data is well formed.
+* **`npm run catalogue:verify` checks toolbar buttons** against what each
+  plugin registers in the published packages, so a plugin that provides another
+  plugin's button is caught before the validator misreports it.
 
 ### The validator checks what breaks the editor, in every integration
 

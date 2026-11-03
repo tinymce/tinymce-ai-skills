@@ -68,6 +68,8 @@ const FAILURE_MODE = {
   'skin-disabled': 'bundled-skin-disabled',
   'content-css-disabled': 'bundled-skin-disabled',
   'stale-self-hosted-copy': 'stale-self-hosted-copy',
+  'template-without-id': 'template-without-id',
+  'autoresize-height-ignored': 'autoresize-height-ignored',
 };
 
 /** License problems are the most frequent and most damaging failure, so they are reported first. */
@@ -196,7 +198,9 @@ const customPlugins = (text) => {
   const ids = new Set();
   for (const m of text.matchAll(/PluginManager\.add\s*\(\s*(['"`])([\w-]+)\1/g)) ids.add(m[2]);
   for (const m of text.matchAll(/\bexternal_plugins\s*:\s*\{([^}]*)\}/g)) {
-    for (const k of m[1].matchAll(/(?:^|[,\s])(['"]?)([\w-]+)\1\s*:/g)) ids.add(k[2]);
+    // A catalogue plugin loaded from another URL (a premium plugin from Tiny Cloud on a
+    // self-hosted editor, for example) is still that plugin, and is checked as one.
+    for (const k of m[1].matchAll(/(?:^|[,\s])(['"]?)([\w-]+)\1\s*:/g)) if (!known.has(k[2])) ids.add(k[2]);
   }
   return ids;
 };
@@ -212,6 +216,10 @@ const configReferences = (text) => new Set([
 /** Whether `text` defines `name` as an object literal: `name = {`, `name: Type = {`, `const name = {`, `name: {`. */
 const definesObject = (text, name) =>
   new RegExp(`(?:^|[^\\w$.])${name.replace(/\$/g, '\\$')}\\s*(?::[^=;\\n{]*)?(?:=|:)\\s*\\{`).test(text);
+
+/** A Tiny Cloud URL for premium plugins only, and one for the editor itself. */
+const CLOUD_PLUGINS_URL = /cdn\.tiny\.cloud\/1\/[^\n]{0,200}?\/tinymce\/\d+\/(?:(?:cloud-)?plugins\.min\.js|plugins\/)/;
+const CLOUD_CORE_URL = /cdn\.tiny\.cloud\/1\/[^\n]{0,200}?\/tinymce\/\d+\/tinymce(?:\.min)?\.js/;
 
 /** Tiny Cloud script URLs and the API key in each. */
 const cloudScripts = (text) =>
@@ -252,6 +260,14 @@ const wrapperKind = (src) => {
 const WRAPPERS = new Set(['react', 'vue', 'angular', 'svelte', 'blazor']);
 
 const majorOf = (v) => parseInt(String(v), 10);
+
+/**
+ * A wrapper prop or attribute being given a value: `apiKey="…"`, `:license-key="…"`,
+ * `[licenseKey]="…"`, `LicenseKey="@…"`. A variable or class field with the same name
+ * (`const apiKey = …`, `protected licenseKey = …`) is not a prop, and neither is a comparison.
+ */
+const propSet = (names) => new RegExp(
+  `(?:^|[\\s:[])(?<!\\b(?:const|let|var|public|private|protected|readonly|static)\\s+)(?:${names})\\]?\\s*=(?![=>])`, 'm');
 
 /**
  * @param {string} src      the file to check
@@ -402,15 +418,53 @@ const validateOne = (src, file, context) => {
     }
   }
 
-  // 2. premium plugins missing required options — the silent-failure class
+  // 2. premium plugins missing required options — the silent-failure class.
+  // `a|b` in the catalogue means either option satisfies the requirement.
   for (const [plugin, opts] of Object.entries(cat.requiredOptions)) {
     if (!loaded.has(plugin)) continue;
-    for (const opt of opts) {
-      if (new RegExp(`\\b${opt}\\s*:`).test(code)) continue;
+    for (const req of opts) {
+      const either = req.split('|');
+      if (either.some((opt) => new RegExp(`\\b${opt}\\s*:`).test(code))) continue;
+      const named = either.map((o) => `\`${o}\``).join(' or ');
       add('error', 'missing-required-option',
-        `\`${plugin}\` is loaded but \`${opt}\` is not set — it will fail silently.`,
-        `Add \`${opt}\`. See references/premium-plugins.md.`);
+        `\`${plugin}\` is loaded but ${either.length > 1 ? `neither ${either.map((o) => `\`${o}\``).join(' nor ')} is set` : `${named} is not set`} — it will fail silently.`,
+        `Add ${named}. See references/premium-plugins.md.`);
     }
+  }
+
+  // 2b. Templates data: every category and template `advtemplate_list` returns needs a unique `id`.
+  // Without one the plugin rejects the list ("advtemplate_list response contains invalid data")
+  // and the dialog never opens. `advtemplate_templates` is exempt: the plugin assigns ids to a
+  // fixed list itself. Checked where the data is a literal, whether or not the plugin list is.
+  if (loaded.has('advtemplate') || /\badvtemplate_list\s*:/.test(code)) {
+    for (const opt of ['advtemplate_list']) {
+      const at = code.search(new RegExp(`\\b${opt}\\s*:`));
+      if (at < 0) continue;
+      const open = code.indexOf('[', at);
+      // the literal must start within the option itself, not in code further down
+      if (open < 0 || /[;}]\s*$/.test(code.slice(at, open)) || open - at > 120) continue;
+      let depth = 0, end = open;
+      for (; end < code.length; end++) {
+        if (code[end] === '[') depth++;
+        else if (code[end] === ']' && --depth === 0) break;
+      }
+      const data = code.slice(open, end);
+      const titles = (data.match(/\btitle\s*:/g) ?? []).length;
+      const ids = (data.match(/\bid\s*:/g) ?? []).length;
+      if (titles > ids) add('warn', 'template-without-id',
+        `\`${opt}\` has ${titles} categor${titles === 1 ? 'y or template' : 'ies and templates'} but ${ids} \`id\` value${ids === 1 ? '' : 's'}. Every category and template needs a unique \`id\`; without one the Templates button opens nothing and the console reports invalid data.`,
+        'Give every category and every template a unique, non-empty `id` string.');
+    }
+  }
+
+  // 2c. `autoresize` sizes the editor to its content, starting from `min_height` (100 px by default
+  // since 6.0), and ignores `height`: the editor is never the height the configuration asks for.
+  // CSS inside strings (`content_style: 'body { height: 100% }'`) is not the option.
+  const outsideStrings = code.replace(/`(?:\\.|[^\\`])*`/g, '``').replace(/(['"])(?:\\.|(?!\1)[^\\\n])*\1/g, "''");
+  if (major >= 6 && loaded.has('autoresize') && /(?:^|[\s,{])['"]?height['"]?\s*:/.test(outsideStrings) && !/\bmin_height\s*:/.test(outsideStrings)) {
+    add('warn', 'autoresize-height-ignored',
+      '`autoresize` is loaded with `height` but no `min_height`: the plugin ignores `height`, so the editor opens at its content height (at least `min_height`, 100 px by default) — an empty editor is only a few lines tall.',
+      'Replace `height` with `min_height` (and `max_height` to cap the growth), or remove `autoresize`.');
   }
 
   // 3. placeholder credentials that produce a broken editor
@@ -529,13 +583,26 @@ const validateOne = (src, file, context) => {
   const inInit = /\blicense_key\s*:/.test(code);
   const apiInInit = /\bapi_key\s*:/.test(code);
   // the web component has no license-key attribute, so one written there does nothing
-  const licenseProp = kind !== 'webcomponent' && /(?:^|[\s:[])(?:licenseKey|license-key|LicenseKey)\]?\s*=/m.test(code);
-  const apiProp = /(?:^|[\s:[])(?:apiKey|api-key|ApiKey)\]?\s*=/m.test(code);
+  const licenseProp = kind !== 'webcomponent' && propSet('licenseKey|license-key|LicenseKey').test(code);
+  const apiProp = propSet('apiKey|api-key|ApiKey').test(code);
   const licenseLits = credentialLiterals(code, 'license');
   // Cloud: a script URL here or in a related file, an API key prop or option, or jQuery's api_key setting.
   const cloud = ownCloud.length > 0 || cloudScripts(related).length > 0 || apiProp || apiInInit
-    || /\bapi_key\s*:|(?:^|[\s:[])(?:apiKey|ApiKey)\]?\s*=/m.test(related)
+    || /\bapi_key\s*:/.test(related) || propSet('apiKey|ApiKey').test(related)
     || (kind === 'webcomponent' && /\sapi-key\s*=/.test(code));
+  // Hybrid: a self-hosted editor that loads premium plugins from Tiny Cloud (`plugins.min.js`,
+  // `cloud-plugins.min.js`, or one plugin's URL). The editor itself does not come from Tiny Cloud,
+  // so it needs `license_key` like any self-hosted editor, and the API key in the plugins URL is
+  // not a second channel. A wrapper given an `apiKey`, or jQuery's `api_key`, loads the editor
+  // from Tiny Cloud, so that is not hybrid.
+  const scripts = `${code}\n${related}`;
+  const hybrid = CLOUD_PLUGINS_URL.test(scripts) && !CLOUD_CORE_URL.test(scripts) && !apiProp
+    && !(kind === 'jquery' && apiInInit) && !(kind === 'webcomponent' && /\sapi-key\s*=/.test(code));
+  if (hybrid) {
+    add('info', 'hybrid-deployment',
+      'Self-hosted TinyMCE with premium plugins from Tiny Cloud (a hybrid deployment): the API key belongs in the Tiny Cloud plugins URL, and the editor needs `license_key` as a self-hosted editor does.',
+      'See references/deployment.md → Hybrid: self-hosted editor, premium plugins from Tiny Cloud.');
+  }
 
   if (major >= 7) {
     for (const l of licenseLits) {
@@ -571,7 +638,7 @@ const validateOne = (src, file, context) => {
     }
   }
 
-  if ((apiInInit || apiProp) && (kind === 'angular' ? licenseProp : inInit || licenseProp)) {
+  if (!hybrid && (apiInInit || apiProp) && (kind === 'angular' ? licenseProp : inInit || licenseProp)) {
     add('error', 'mixed-credentials', 'Both an API key and a license key are set — pick one channel.',
       'Cloud uses an API key; self-hosted uses `license_key`.');
   }
@@ -601,10 +668,10 @@ const validateOne = (src, file, context) => {
   // `import Editor from './editor.js'` — a project's own component, which usually bundles TinyMCE itself
   const localEditor = /import\s+\{?\s*Editor\s*\}?\s+from\s+['"`]\.{1,2}\//.test(code)
     && !/from\s+['"`]@tinymce\/tinymce-/.test(code);
-  if (localEditor && WRAPPERS.has(kind) && !apiProp && !cloud && !selfHostedTinymce.test(`${code}\n${related}`)) {
+  if (localEditor && WRAPPERS.has(kind) && !apiProp && (!cloud || hybrid) && !selfHostedTinymce.test(`${code}\n${related}`)) {
     add('info', 'unverifiable-source', '`Editor` comes from a local module, so where TinyMCE loads from is decided there.', 'Pass that module as well.');
   }
-  const unkeyedCloud = WRAPPERS.has(kind) && !localEditor && !apiProp && !cloud && !selfHostedTinymce.test(`${code}\n${related}`);
+  const unkeyedCloud = WRAPPERS.has(kind) && !localEditor && !apiProp && (!cloud || hybrid) && !selfHostedTinymce.test(`${code}\n${related}`);
   if (unkeyedCloud) {
     add('error', 'unkeyed-cloud',
       'No `apiKey` and no self-hosted TinyMCE, so the wrapper loads Tiny Cloud with `no-api-key` — the editor loads, then is disabled. A license key does not change where TinyMCE is loaded from.',
@@ -612,8 +679,13 @@ const validateOne = (src, file, context) => {
   }
 
   const hasLicense = unkeyedCloud || inInit || licenseProp || kind === 'angular'
-    || /\blicense_key\s*:|(?:^|[\s:[])(?:licenseKey|license-key|LicenseKey)\]?\s*=/m.test(related);
-  if (major >= 7 && !cloud && !hasLicense) {
+    || /\blicense_key\s*:/.test(related) || propSet('licenseKey|license-key|LicenseKey').test(related);
+  if (hybrid && major >= 8 && !hasLicense) {
+    // The license-key documentation lists hybrid deployments as needing both keys.
+    add('warn', 'missing-license-key',
+      'No license key. In a hybrid deployment the self-hosted editor needs `license_key` as well as the API key in the Tiny Cloud plugins URL.',
+      'Ask the user for their TinyMCE 8 license key (`T8LK:`), or whether they use the editor under the GPL (`gpl`). See references/deployment.md → Hybrid: self-hosted editor, premium plugins from Tiny Cloud.');
+  } else if (major >= 7 && !cloud && !hasLicense) {
     const how = kind === 'webcomponent'
       ? 'The web component has no license-key attribute: put `license_key` in a global config object and name it with the `config` attribute — or load from Tiny Cloud with the `api-key` attribute.'
       : WRAPPERS.has(kind)

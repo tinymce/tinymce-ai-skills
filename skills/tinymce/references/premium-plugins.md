@@ -36,7 +36,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 |---|---|---|---|
 | TinyMCE AI | `tinymceai` | `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` | **`tinymceai_token_provider`** — async, must resolve to `{ token: string }` |
 | Merge Tags | `mergetags` | `mergetags` | **`mergetags_list`** — array of tags; without it the button and menu item are hidden |
-| Templates | `advtemplate` | `inserttemplate`, `addtemplate` | **`advtemplate_list`** — callback returning template categories |
+| Templates | `advtemplate` | `inserttemplate`, `addtemplate` | **`advtemplate_list`** — callback returning template categories; every category and template needs a unique `id`. Or **`advtemplate_templates`** for a fixed list, which needs no ids |
 | Markdown | `markdown` | — | none |
 | Autocorrect | `autocorrect` | — | none |
 | Typography | `typography` | — | none |
@@ -67,9 +67,9 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 
 | Plugin | Identifier | Toolbar ids | Required config |
 |---|---|---|---|
-| Export to PDF | `exportpdf` | `exportpdf` | none on cloud; self-hosted needs a service (see below) |
-| Export to Word | `exportword` | `exportword` | none on cloud; self-hosted needs a service |
-| Import from Word | `importword` | `importword` | none on cloud; self-hosted needs a service |
+| Export to PDF | `exportpdf` | `exportpdf` | **`exportpdf_token_provider`** on Tiny Cloud — returns a JWT from the project's server; without it a trial exports with a watermark. Self-hosted needs a service (see below) |
+| Export to Word | `exportword` | `exportword` | **`exportword_token_provider`** on Tiny Cloud, as for Export to PDF. Self-hosted needs a service |
+| Import from Word | `importword` | `importword` | **`importword_token_provider`** on Tiny Cloud; without it a trial imports with a watermark and a page limit. Self-hosted needs a service |
 | PowerPaste | `powerpaste` | — | none. Loading it is enough — it replaces paste handling wholesale. |
 | Full Page HTML | `fullpagehtml` | — | none |
 | Inline CSS | `inlinecss` | — | none |
@@ -158,7 +158,8 @@ tinymce.init({
     ]}
   ],
 
-  // Templates (advtemplate) — return the categories and items to offer.
+  // Templates (advtemplate) — return the categories and items to offer. Every category
+  // and template needs a unique `id`; one missing id and the plugin rejects the whole list.
   advtemplate_list: async () => [
     { id: '1', title: 'Templates', items: [
       { id: '1-1', title: 'Meeting notes', content: '<h1>Meeting notes</h1><p></p>' }

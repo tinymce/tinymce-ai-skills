@@ -78,6 +78,40 @@ at runtime. Local dev often works by accident and production 404s.
   page. A SPA catch-all route returning `index.html` with a 200 is the classic
   false pass here.
 
+## Hybrid: self-hosted editor, premium plugins from Tiny Cloud
+
+A hybrid deployment self-hosts TinyMCE and loads the premium plugins from Tiny
+Cloud. It is a supported setup, not a mix-up of the two channels, and the
+validator reports it as `hybrid-deployment`.
+
+Load the self-hosted editor first, then the Tiny Cloud plugins script with the
+API key in its URL:
+
+```html
+<script src="/tinymce/tinymce.min.js"></script>
+<script src="https://cdn.tiny.cloud/1/<api-key>/tinymce/8/plugins.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
+```
+
+- **`plugins.min.js` loads every premium plugin the API key is entitled to.**
+  `cloud-plugins.min.js?<plugin>&<plugin>` loads only the ones named, and
+  `plugins.min.js?<plugin>=sdk` leaves out a plugin the project self-hosts. See
+  https://www.tiny.cloud/docs/tinymce/latest/editor-plugin-version/.
+- **Name the premium plugins in `plugins` as usual.** The API key goes only in
+  the script URL — not in `api_key`, and not in a wrapper's `apiKey` prop, which
+  would load the editor itself from Tiny Cloud.
+- **Set `license_key` as for any self-hosted editor.** The license-key
+  documentation lists hybrid deployments as needing both keys: the API key for
+  the Tiny Cloud plugins, the license key for the self-hosted editor. Ask the
+  user which key applies. If they do not have it yet, say that it is the one
+  thing missing; do not add code that stops the editor from loading without it.
+- **Approve the domains** for the API key, as for any Tiny Cloud key.
+- **In a bundled application,** TinyMCE must be loaded before the plugins script
+  runs; the documentation shows only the script-tag form above. Confirm in the
+  browser that every premium plugin is in `Object.keys(editor.plugins)`.
+
+Sources: https://www.tiny.cloud/docs/tinymce/latest/features-only/ and
+https://www.tiny.cloud/docs/tinymce/latest/license-key/.
+
 ## TinyMCE AI: trial vs production
 
 The demo identity service at `demo.api.tiny.cloud` exists **for trials**. It

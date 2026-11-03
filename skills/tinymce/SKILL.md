@@ -25,7 +25,7 @@ allowed-tools:
   - Agent
 metadata:
   author: Tiny Technologies
-  version: 0.5.0
+  version: 0.6.0
   last_validated: '2026-10-28'
   verified_against: 'tinymce@8.10.1, tinymce-premium@8.10.1'
   verified_by: 'npm run catalogue:verify'
@@ -363,11 +363,13 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
 - **Commercial self-hosted also needs the `licensekeymanager` addon**, which ships
   in the `tinymce-premium` npm package.
 - **Do not mix an API key and a self-hosted `license_key`** in the same config —
-  pick the channel.
+  pick the channel. The exception is a hybrid deployment, a self-hosted editor
+  that loads premium plugins from Tiny Cloud: see `references/deployment.md`.
 - **Never emit a premium plugin without its required config.** `tinymceai` needs
   `tinymceai_token_provider`; `tinycomments` needs `tinycomments_mode`;
   `revisionhistory` needs `revisionhistory_fetch`; `mergetags` needs
-  `mergetags_list`; `advtemplate` needs `advtemplate_list`; `uploadcare` needs a
+  `mergetags_list`; `advtemplate` needs `advtemplate_list` (or a fixed
+  `advtemplate_templates` list); `uploadcare` needs a
   real `uploadcare_public_key`. Without these they fail **silently**.
   `references/premium-plugins.md`.
 - **A custom `toolbar` string hides the AI buttons.** They are automatic only when

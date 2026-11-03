@@ -262,6 +262,25 @@ const edge = [
   ['upgrade: the missing key is part of the worklist', `tinymce.init({selector:'#t',plugins:'lists'})`, 'missing-license-key', { tinymceVersion: '6.8.6', upgrade: true }],
   ['upgrade: an unknown toolbar button is worth a look', `tinymce.init({selector:'#t',license_key:'gpl',toolbar:'bold notabutton'})`, ['warn', 'unknown-button'], { upgrade: true }],
   ['upgrade: a button the project registers is not unknown', `tinymce.init({selector:'#t',license_key:'gpl',toolbar:'bold kbnote',setup:(editor)=>{editor.ui.registry.addButton('kbnote',{text:'N',onAction(){}})}})`, null, { upgrade: true }],
+  // Premium plugins that provide a button with a free plugin's name (checked in tinymce-premium source).
+  ['advcode provides the code button', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['advcode'],toolbar:'code'})`, null],
+  ['typography button without its plugin', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['lists'],toolbar:'typography'})`, 'button-without-plugin'],
+  // Templates: either option satisfies the plugin; only `advtemplate_list` data needs ids.
+  ['advtemplate with a fixed advtemplate_templates list', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['advtemplate'],toolbar:'inserttemplate',advtemplate_templates:[{title:'Letters',items:[{title:'Offer',content:'<p>x</p>'}]}]})`, null],
+  ['advtemplate with neither option', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['advtemplate'],toolbar:'inserttemplate'})`, 'missing-required-option'],
+  ['advtemplate_list data without ids', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['advtemplate'],toolbar:'inserttemplate',advtemplate_list:async()=>[{title:'Contracts',items:[{id:'nda',title:'NDA',content:'<p>x</p>'}]}]})`, ['warn', 'template-without-id']],
+  ['advtemplate_list data from a variable is not judged', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['advtemplate'],toolbar:'inserttemplate',advtemplate_list:()=>fetch('/templates').then((r)=>r.json())})`, null],
+  // autoresize ignores height; CSS inside a string is not the option.
+  ['autoresize with height', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['autoresize'],height:600})`, ['warn', 'autoresize-height-ignored']],
+  ['autoresize with height in content_style only', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['autoresize'],content_style:'body { height: 100% }'})`, null],
+  ['autoresize with height on TinyMCE 5', `tinymce.init({selector:'#t',plugins:['autoresize'],height:600})`, null, { tinymceVersion: '5.10.9' }],
+  // Hybrid: self-hosted editor, premium plugins from Tiny Cloud. The license-key page lists both keys.
+  ['hybrid: plugins.min.js with a license key', `<script src="/tinymce/tinymce.min.js"></script>\n<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js" referrerpolicy="origin"></script>\n<script>tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['lists','powerpaste']})</script>`, null],
+  ['hybrid: per-plugin URLs in external_plugins with a licenseKey prop', `<script setup lang="ts">\nimport Editor from '@tinymce/tinymce-vue';\nimport 'tinymce/tinymce';\nconst apiKey = import.meta.env.VITE_TINYMCE_API_KEY;\nconst licenseKey = import.meta.env.VITE_TINYMCE_LICENSE_KEY;\nconst cloud = (name: string) => 'https://cdn.tiny.cloud/1/' + apiKey + '/tinymce/8/plugins/' + name + '/plugin.min.js';\nconst init = { plugins: ['lists', 'advcode'], external_plugins: { advcode: cloud('advcode') }, toolbar: 'bullist code' };\n</script>\n<template><Editor :init="init" :license-key="licenseKey" /></template>`, null],
+  ['hybrid: no license key', `<script src="/tinymce/tinymce.min.js"></script>\n<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js"></script>\n<script>tinymce.init({selector:'#t',plugins:['lists','powerpaste']})</script>`, ['warn', 'missing-license-key']],
+  ['hybrid with a wrapper that has no self-hosted source loads unkeyed Tiny Cloud', `<Editor licenseKey="T8LK:x" init={{plugins:['powerpaste']}} />`, 'unkeyed-cloud', { related: '<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js"></script>' }],
+  // A variable or comparison named like a prop is not the prop.
+  ['a variable named apiKey is not the apiKey prop', `import { Editor } from '@tinymce/tinymce-react';\nimport 'tinymce/tinymce';\nconst apiKey = 'abc';\nif (apiKey === '') throw new Error('x');\n<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, null],
 ];
 for (const [name, src, want, ctx] of edge) {
   const got = validate(src, `edge:${name}`, ctx).filter((f) => f.level !== 'info');
@@ -360,6 +379,8 @@ const v8Editor = (raw, registered = {}) => ({
   },
   getContent: () => '<p>x</p>',
 });
+// A rendered editor container with `buttons` toolbar buttons and the given height.
+const dom = (buttons, height) => ({ offsetHeight: height, querySelector: () => null, querySelectorAll: () => Array.from({ length: buttons }, () => ({ getAttribute: () => 'B' })) });
 const v8 = (ed) => ({ majorVersion: '8', minorVersion: '10.1', get: () => [ed], activeEditor: ed });
 const health = [
   ['healthy TinyMCE 8 editor passes', v8(v8Editor({ plugins: ['lists', 'link'], license_key: 'gpl' }, { toolbar: true })), true],
@@ -372,6 +393,14 @@ const health = [
   })(), false],
   ['an editor the configuration makes read-only passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', readonly: true }), mode: { get: () => 'readonly' } }), true],
   ['a read-only editor nobody asked for fails', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl' }), mode: { get: () => 'readonly' } }), false],
+  ['advtemplate with advtemplate_templates passes', v8(v8Editor({ plugins: ['advtemplate'], license_key: 'T8LK:x', advtemplate_templates: [] })), true],
+  ['Angular Tiny Cloud editor (api_key and the wrapper\'s gpl license_key) passes', v8(v8Editor({ plugins: ['lists'], api_key: 'abc', license_key: 'gpl' })), true],
+  ['both keys on a read-only editor fail', v8({ ...v8Editor({ plugins: ['lists'], api_key: 'abc', license_key: 'T8LK:x' }), mode: { get: () => 'readonly' } }), false],
+  ['a configured toolbar that rendered no buttons fails', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold bullist' }), getContainer: () => dom(0, 300) }), false],
+  ['a toolbar with buttons passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold bullist' }), getContainer: () => dom(2, 300), getContentAreaContainer: () => ({ offsetHeight: 200 }) }), true],
+  ['an inline editor is not judged on its toolbar', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => dom(0, 0) }), true],
+  ['toolbar: false renders no buttons and passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: false }), getContainer: () => dom(0, 300), getContentAreaContainer: () => ({ offsetHeight: 200 }) }), true],
+  ['an editing area with no height fails', v8({ ...v8Editor({ plugins: ['autoresize'], license_key: 'gpl' }), getContainer: () => dom(3, 100), getContentAreaContainer: () => ({ offsetHeight: 0 }) }), false],
   ['TinyMCE 5 editor still passes', (() => {
     const ed = { id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: { lists: {} }, settings: { plugins: 'lists' }, getContent: () => '' };
     return { majorVersion: '5', minorVersion: '10.9', editors: [ed], get: () => [ed], activeEditor: ed };

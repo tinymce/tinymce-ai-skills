@@ -15,7 +15,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +51,10 @@ const pin = vArg !== -1 ? args[vArg + 1] : null;
 const sh = (cmd, cmdArgs, cwd) =>
   execFileSync(cmd, cmdArgs, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-/** Plugin directory names inside a published package tarball. */
+/**
+ * Plugin directory names inside a published package tarball, and the toolbar buttons each
+ * plugin registers (read from its plugin.js: `addButton("id"`, `addToggleButton("id"`, …).
+ */
 const pluginsInPackage = (pkg, version, dir) => {
   const spec = `${pkg}@${version}`;
   let file;
@@ -66,7 +69,19 @@ const pluginsInPackage = (pkg, version, dir) => {
     const m = line.match(/^package\/plugins\/([A-Za-z0-9_-]+)\//);
     if (m) names.add(m[1]);
   }
-  return [...names].sort();
+  const out = join(dir, pkg);
+  mkdirSync(out, { recursive: true });
+  sh('tar', ['-xzf', join(dir, file), '-C', out, 'package/plugins']);
+  const buttons = {};
+  for (const p of names) {
+    let js = '';
+    for (const f of ['plugin.js', 'plugin.min.js']) {
+      try { js = readFileSync(join(out, 'package', 'plugins', p, f), 'utf8'); break; } catch { /* try the next */ }
+    }
+    // a sidebar gets a toggle button of the same name, and a context form a launch button
+    buttons[p] = new Set([...js.matchAll(/\.add(?:(?:Toggle|Menu|Split|GroupToolbar)?Button|Sidebar|ContextForm)\(\s*["'`]([\w-]+)["'`]/g)].map((m) => m[1]));
+  }
+  return { names: [...names].sort(), buttons };
 };
 
 let tmp;
@@ -77,8 +92,11 @@ try {
 
   console.log(`Verifying catalogue against tinymce@${version} and tinymce-premium@${version}\n`);
 
-  const free = pluginsInPackage('tinymce', version, tmp);
-  const prem = pluginsInPackage('tinymce-premium', version, tmp);
+  const freePkg = pluginsInPackage('tinymce', version, tmp);
+  const premPkg = pluginsInPackage('tinymce-premium', version, tmp);
+  const free = freePkg.names;
+  const prem = premPkg.names;
+  const registered = { ...freePkg.buttons, ...premPkg.buttons };
 
   const problems = [];
   const compare = (label, actual, recorded) => {
@@ -109,6 +127,34 @@ try {
     }
   }
   console.log(`  ${'internal refs'.padEnd(16)} ${problems.length ? '✗' : '✓'}`);
+
+  // Toolbar buttons against what each plugin registers in the package. A plugin that registers
+  // a button under another plugin's name (advcode's `code`) and is not listed makes the validator
+  // report a working toolbar as broken, so that fails. Some plugins register their buttons from
+  // a list or a constant, which this cannot read, so a provider with no literal registration is
+  // listed for review rather than failed.
+  const before = problems.length;
+  const core = new Set(cat.coreToolbarButtons);
+  const unseen = [];
+  for (const [btn, provs] of Object.entries(cat.toolbarButtonProviders)) {
+    for (const p of provs) {
+      if (registered[p] && !registered[p].has(btn)) unseen.push(`${p}:${btn}`);
+    }
+  }
+  const unlisted = [];
+  for (const [p, btns] of Object.entries(registered)) {
+    for (const b of btns) {
+      if (core.has(b)) continue;
+      const provs = cat.toolbarButtonProviders[b];
+      if (!provs) unlisted.push(`${p}:${b}`);
+      else if (!provs.includes(p)) problems.push(`${p} registers the \`${b}\` button, but toolbarButtonProviders["${b}"] does not list it`);
+    }
+  }
+  console.log(`  ${'toolbar buttons'.padEnd(16)} ${problems.length > before ? '✗' : '✓'}`);
+  // Buttons used only in context toolbars are left out of the catalogue on purpose; list them
+  // so a new main-toolbar button is noticed.
+  if (unlisted.length) console.log(`     note: ${unlisted.length} registered button(s) not in toolbarButtonProviders (${unlisted.join(', ')})`);
+  if (unseen.length) console.log(`     note: ${unseen.length} provider(s) with no literal registration to confirm by hand (${unseen.join(', ')})`);
 
   // the prose catalogue must not document plugins that no longer exist
   const doc = readFileSync(docPath, 'utf8');
