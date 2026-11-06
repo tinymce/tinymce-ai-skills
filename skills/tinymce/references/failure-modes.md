@@ -296,6 +296,46 @@ tinymce.init({
 });
 ```
 
+## invented-api
+
+**An API member that does not exist in TinyMCE 8**
+
+| Field | Value |
+|---|---|
+| Symptom | The editor renders, then a feature does nothing, or the console shows `TypeError: Cannot read properties of undefined`. When the call is in `setup` or an `init` handler, the toolbar or the whole editor can be missing. |
+| Root cause | The code uses a member TinyMCE does not have: usually an invented replacement for a removed API, or a misspelling. `editor.documentBaseUrl` was removed in 8.0 and its replacement is `editor.documentBaseURI.getURI()`; `editor.editorManager.documentBaseURI.getURI()` looks plausible but `EditorManager` has no `documentBaseURI`, so it throws. The validator checks member chains from `tinymce` and from an editor against the type definitions published in the `tinymce` package. |
+| Affected versions | 8.x |
+| Validator rule | `unknown-api` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/apis/tinymce.editor/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
+
+**Wrong**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  setup: (editor) => {
+    editor.on('init', () => {
+      console.log('Base URL:', editor.editorManager.documentBaseURI.getURI());
+    });
+  }
+});
+```
+
+**Correct**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  setup: (editor) => {
+    editor.on('init', () => {
+      console.log('Base URL:', editor.documentBaseURI.getURI());
+    });
+  }
+});
+```
+
 ## premium-required-option-missing
 
 **A premium plugin without its required option**

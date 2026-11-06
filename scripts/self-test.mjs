@@ -253,6 +253,18 @@ const edge = [
   ['spellchecker_select_languages is removed, not renamed', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymcespellchecker'],spellchecker_select_languages:'en,de'})`, 'removed-option'],
   ['plugins array entry with spaces', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists link','table']})`, 'removed-option'],
   ['mode: exact with elements', `tinymce.init({mode:'exact',elements:'body',license_key:'gpl'})`, 'removed-option'],
+  // Members that do not exist: an invented replacement for a removed API stays caught, and
+  // other things a project calls `editor` stay quiet.
+  ['unknown-api: an invented hop (R2 7 to 8 run)', `const u = editor.editorManager.documentBaseURI.getURI();`, 'unknown-api'],
+  ['unknown-api: a misspelt method', `tinymce.activeEditor.selection.getNdoe();`, 'unknown-api'],
+  ['unknown-api: editorRef.current is the editor', `editorRef.current.getContnet();`, 'unknown-api'],
+  ['unknown-api: real chains are clean', `editor.ui.registry.addButton('x',{text:'x',onAction:()=>editor.insertContent('x')});\ntinymce.activeEditor.windowManager.alert('a');\neditor.options.get('height');\neditor.on('init',()=>{});\neditor.plugins.mentions.getUsers;\neditor.mode.set('readonly');\nconst b = editor.documentBaseURI.getURI();`, null],
+  ['unknown-api: a Vue ref named editor', `const editor = ref(null);\neditor.value.getContent();`, null],
+  ['unknown-api: a React ref named editor', `const editor = useRef(null);\neditor.current.getContent();`, null],
+  ['unknown-api: another editor named editor', `const editor = new Quill('#q');\neditor.getSemanticHTML();`, null],
+  ['unknown-api: import paths and strings are not chains', `import 'tinymce/tinymce.min.js';\nconst s = "tinymce.custom";`, null],
+  ['unknown-api: a property the project adds', `editor.myState = {};\nconsole.log(editor.myState.count);`, null],
+  ['unknown-api: not judged on TinyMCE 7', `editor.editorManager.documentBaseURI.getURI();`, null, { tinymceVersion: '7.9.3' }],
   // A file that configures two editors: each is checked, and one editor's key is not the other's.
   ['the second editor in a file is checked', `tinymce.init({selector:'#a',license_key:'gpl',plugins:'lists'});\n$('#b').tinymce({license_key:'gpl',plugins:'paste lists'});`, 'removed-plugin'],
   ['one editor\'s key does not license another', `tinymce.init({selector:'#a',license_key:'gpl',plugins:'lists'});\ntinymce.init({selector:'#b',plugins:'lists'});`, 'missing-license-key'],
@@ -396,7 +408,7 @@ try {
 // TinyMCE 8 (no `tinymce.editors`, no `editor.settings`) and TinyMCE 5.
 console.log('\nRuntime health check');
 const healthSrc = readFileSync(join(skillDir, 'scripts', 'health-check.js'), 'utf8');
-const runHealth = (tinymce) => runInNewContext(healthSrc, { tinymce, console: { log() {}, error() {} } });
+const runHealth = (tinymce, expected) => runInNewContext(healthSrc, { tinymce, console: { log() {}, error() {} }, ...(expected === undefined ? {} : { TINYMCE_EXPECTED_CONTENT: expected }) });
 const v8Editor = (raw, registered = {}) => ({
   id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: Object.fromEntries((raw.plugins || []).map((p) => [p, {}])),
   options: {
@@ -439,13 +451,27 @@ const health = [
   ['self-hosted tinymceai with the Tiny Cloud AI URL passes', v8(v8Editor({ plugins: ['tinymceai'], license_key: 'T8LK:x', tinymceai_token_provider: () => {}, tinymceai_service_url: 'https://tinymceai.api.tiny.cloud' })), true],
   ['trial key with the opt-in needs no service URL', v8(v8Editor({ plugins: ['tinymceai'], license_key: 'ONLINE+T8LK:x', online_license_services_opt_in: true, tinymceai_token_provider: () => {} })), true],
   ['trial key with an API key fails', v8(v8Editor({ plugins: ['lists'], license_key: 'ONLINE+T8LK:x', api_key: 'abc', online_license_services_opt_in: true })), false],
+  // Content check: the editor's content against the expected HTML, by text and structure.
+  ...(() => {
+    const quill = '<h2>Refund&nbsp;policy</h2><p>See&nbsp;<a href="https://e.com/t" target="_blank">our&nbsp;terms</a> <b>now</b>.</p><ul><li>Items<ul><li>Unopened</li></ul></li></ul><p class="ql-align-center">Excluded</p>';
+    const tiny = '<h2>Refund policy</h2>\n<p>See <a href="https://e.com/t" target="_blank" rel="noopener">our terms</a> <strong>now</strong>.</p>\n<ul>\n<li>Items\n<ul>\n<li>Unopened</li>\n</ul>\n</li>\n</ul>\n<p class="ql-align-center">Excluded</p>';
+    const flat = '<h2>Refund policy</h2><p>See our terms <strong>now</strong>.</p><ul><li>Items</li><li>Unopened</li></ul><p>Excluded</p>';
+    const withContent = (html) => v8({ ...v8Editor({ plugins: ['lists', 'link'], license_key: 'gpl' }), getContent: () => html });
+    return [
+      ['content that matches the expected HTML passes, however it is serialized', withContent(tiny), true, quill],
+      ['content that lost a link, the nesting and the alignment fails', withContent(flat), false, quill],
+      ['expected content keyed by editor id is compared', withContent(flat), false, { e1: quill }],
+      ['expected content for an editor that does not exist fails', withContent(tiny), false, { e1: quill, sidebar: '<p>x</p>' }],
+      ['no expected content: nothing is compared', withContent(flat), true],
+    ];
+  })(),
   ['TinyMCE 5 editor still passes', (() => {
     const ed = { id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: { lists: {} }, settings: { plugins: 'lists' }, getContent: () => '' };
     return { majorVersion: '5', minorVersion: '10.9', editors: [ed], get: () => [ed], activeEditor: ed };
   })(), true],
 ];
-for (const [name, tinymce, want] of health) {
-  const r = runHealth(tinymce);
+for (const [name, tinymce, want, expected] of health) {
+  const r = runHealth(tinymce, expected);
   r.ok === want ? ok(name) : bad(`${name}: expected ok=${want}, got ok=${r.ok} (${r.problems.join('; ')})`);
 }
 

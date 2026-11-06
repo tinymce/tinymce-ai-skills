@@ -46,8 +46,10 @@ change or a data migration:
 | Markdown | Toast UI, some Tiptap setups | Convert with a Markdown library the project already uses. |
 
 - **Convert with the old editor's own libraries**, using the same extensions or
-  schema the app used. A hand-written converter loses formatting on the cases
-  nobody tested.
+  schema the app used. Do not write a converter of your own: it loses formatting
+  on the cases nobody tested (a link, a nested list, an alignment). Write one only
+  when no library can render the format, say so, and prove it with the check
+  below on real records.
 - **Convert once, in a script, and keep the originals**, rather than on every
   load. Converting on load is acceptable only as a temporary step, and is
   stated as such.
@@ -61,6 +63,33 @@ change or a data migration:
   the app needs.
 - Data migrations touch production content: **propose the script, do not run it
   against real data** without the user's go-ahead.
+
+### Check that nothing was lost
+
+Compare what TinyMCE holds with the old editor's own rendering of the same
+record. Do not judge by eye: a dropped link or a flattened list looks fine on
+screen.
+
+1. Render a sample of real records with the old editor's library (the table
+   above) and save each as an HTML file. For Quill 2:
+   `quill.setContents(delta); quill.getSemanticHTML()`. Pick records that use
+   the features the app relies on: nested lists, links, tables, images, code
+   blocks, alignment.
+2. Load the same record into TinyMCE the way the app will.
+3. Run the health check with that file as the expected content:
+
+   ```bash
+   node <skill-dir>/scripts/health-check.mjs http://localhost:5173/edit/42 --expect-content record-42.html
+   ```
+
+   Without the headless runner, set `window.TINYMCE_EXPECTED_CONTENT` to the
+   HTML in the browser console, then paste `<skill-dir>/scripts/health-check.js`.
+
+It compares text and structure (headings, lists and their nesting, links,
+images, tables, bold, italic, underline, strikethrough, alignment, coloured text)
+and ignores how the HTML is written (`<b>` or `<strong>`, `&nbsp;`, whitespace).
+Each difference names what was lost. Fix the conversion, never the expected
+file, and report the result per record.
 
 ## Detection
 

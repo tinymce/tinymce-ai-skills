@@ -78,6 +78,7 @@ const FAILURE_MODE = {
   'ai-jwt-hs256-cloud': 'tinymceai-token',
   'online-plus-not-self-hosted': 'trial-key-on-cloud',
   'plugin-requires': 'plugin-dependency-missing',
+  'unknown-api': 'invented-api',
 };
 
 /** License problems are the most frequent and most damaging failure, so they are reported first. */
@@ -98,6 +99,65 @@ const lineOf = (src, text) => {
   const i = src.indexOf(text);
   return i < 0 ? null : src.slice(0, i).split('\n').length;
 };
+/**
+ * Member chains that leave TinyMCE's public API, followed from the `tinymce` global or an editor
+ * through `catalogue.apiSurface`: `editor.editorManager.documentBaseURI` fails at `documentBaseURI`,
+ * because `EditorManager` has no such member. A chain stops, unjudged, wherever its type is not
+ * known (a primitive, a function's result, a plugin's API), at private `_` members, and at names
+ * the project assigns itself. A variable named `editor` that holds something else — `new Quill()`,
+ * a framework ref, a Tiptap `useEditor()` — is skipped.
+ */
+const apiTypes = cat.apiSurface && Object.fromEntries(Object.entries(cat.apiSurface.types)
+  .map(([t, ms]) => [t, Object.fromEntries(ms.split(' ').map((m) => [m.split(':')[0], m.split(':')[1] || '']))]));
+const API_ROOTS = /(?<![\w$.\/@-])(window\.tinymce|tinymce|tinyMCE|editorRef\.current|activeEditor|editor|ed)((?:\??\.[A-Za-z_$][\w$]*)+)/g;
+const distance = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return d[a.length][b.length];
+};
+const unknownApis = (code, all, surface) => {
+  const out = [];
+  const seen = new Set();
+  const assigned = new Set([...all.matchAll(/\.([A-Za-z_$][\w$]*)\s*(?:=(?![=>])|\?\?=|\|\|=)/g)].map((m) => m[1]));
+  const otherThing = (name) => new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=;]+)?=\\s*(?:await\\s+)?(?:new\\s|ref\\(|shallowRef\\(|useRef\\(|reactive\\(|document\\.|\\$\\(|[\\w$.]*[cC]reate\\w*\\(|useEditor\\()`).test(all);
+  for (const line of code.split('\n')) {
+    for (const m of line.matchAll(API_ROOTS)) {
+      // Inside a string on this line: an import path, a file name, an HTML attribute.
+      const before = line.slice(0, m.index);
+      if ([`'`, '"', '`'].some((q) => (before.split(q).length - 1) % 2 === 1)) continue;
+      const root = m[1];
+      const global = /tinymce$/i.test(root);
+      if (!global && root !== 'editorRef.current' && otherThing(root)) continue;
+      let type = global ? 'TinyMCE' : 'Editor';
+      const segs = m[2].split(/\??\./).filter(Boolean);
+      const path = [root];
+      for (const seg of segs) {
+        const members = surface[type];
+        if (!members || seg.startsWith('_')) break;
+        if (!(seg in members)) {
+          if (assigned.has(seg)) break;
+          const text = `${path.join('.')}.${seg}`;
+          if (seen.has(text)) break;
+          seen.add(text);
+          const near = Object.keys(members).find((k) => k.toLowerCase() === seg.toLowerCase())
+            ?? Object.keys(members).filter((k) => k.length > 3 && distance(k, seg) <= 2).sort((a, b) => distance(a, seg) - distance(b, seg))[0];
+          // The member exists one step back up the chain: an extra hop, as in `editor.editorManager.documentBaseURI`.
+          const shorter = path.length > 1 && surface[global ? 'TinyMCE' : 'Editor']?.[seg] !== undefined ? `${root}.${seg}` : null;
+          out.push({ text, owner: type, member: seg, near, shorter });
+          break;
+        }
+        type = members[seg];
+        path.push(seg);
+        if (!type) break;
+      }
+    }
+  }
+  return out;
+};
+
 /** Toolbar buttons and menu items the project registers itself. */
 const customUi = (text) => new Set(
   [...text.matchAll(/\.(?:ui\.registry\.)?add(?:Button|ToggleButton|MenuButton|SplitButton|GroupToolbarButton|MenuItem|ToggleMenuItem|NestedMenuItem|ContextToolbar|ContextForm)\s*\(\s*(['"`])([\w-]+)\1/g)]
@@ -363,6 +423,21 @@ const validateOne = (src, file, context) => {
     }
     add(c.type === 'deprecated' ? 'warn' : 'error', c.type === 'deprecated' ? 'deprecated-api' : 'removed-api',
       `\`${shown}\`: ${c.what}`, c.fix, { ...changed(c.version), line: line ? line + m[0].trim().split('\n').length - 1 : undefined });
+  }
+
+  // Members that do not exist in TinyMCE 8 at all — usually an invented replacement for a removed
+  // API. Checked in every file, like the removed APIs above.
+  const surface = apiTypes;
+  if (surface && major >= 8 && !context.segment) {
+    for (const u of unknownApis(code, `${code}\n${related}`, surface)) {
+      const line = lineOf(src, u.text);
+      if (findings.some((f) => f.rule.endsWith('-api') && f.line === line)) continue;   // already reported as removed
+      add('error', 'unknown-api',
+        `\`${u.text}\` does not exist in TinyMCE ${cat.apiSurface.version}: \`${u.owner}\` has no member \`${u.member}\`.`
+          + (u.shorter ? ` \`${u.shorter}\` does.` : u.near ? ` Did you mean \`${u.near}\`?` : ''),
+        'Use a member that exists: look the replacement up in the API reference rather than guessing one. If the project adds this property itself (a custom plugin), this is a false alarm; say so rather than changing working code.',
+        { line });
+    }
   }
 
   // Tiny Cloud script URLs in this file: a placeholder key is broken wherever it appears,

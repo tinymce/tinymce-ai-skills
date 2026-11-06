@@ -7,6 +7,7 @@
  *
  *   node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>]
  *        [--channel chrome] [--screenshot <file.png>]
+ *        [--expect-content <file.html> [--editor <id>]]
  *
  * It uses the Playwright the project already has (`playwright`, `playwright-core` or
  * `@playwright/test`, resolved from the current directory) and installs nothing. Without
@@ -17,6 +18,11 @@
  * from this directory in the page, and prints the report. It types nothing and changes no
  * content; the page itself loads whatever it normally loads, Tiny Cloud included.
  *
+ * --expect-content compares the editor's content with an HTML file, by text and structure
+ * (headings, lists and nesting, links, images, tables, formatting): the old editor's own rendering
+ * after a migration, or `getContent()` saved before an upgrade. It applies to the first editor, or
+ * to the one --editor names. A difference is a problem.
+ *
  * Exit codes: 0 healthy, 1 problems found (including an error the page threw), 2 could not run.
  */
 import { readFileSync } from 'node:fs';
@@ -24,17 +30,19 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>]';
+const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>] [--expect-content <file.html> [--editor <id>]]';
 const args = process.argv.slice(2);
 const value = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] ?? ''; };
 const flags = new Set(['--json']);
-const withValue = new Set(['--timeout', '--channel', '--screenshot']);
+const withValue = new Set(['--timeout', '--channel', '--screenshot', '--expect-content', '--editor']);
 const positional = args.filter((a, i) => !flags.has(a) && !withValue.has(a) && !withValue.has(args[i - 1]));
 const url = positional[0];
 const json = args.includes('--json');
 const timeout = Number(value('--timeout') ?? 20000);
 const channel = value('--channel');
 const screenshot = value('--screenshot');
+const expectFile = value('--expect-content');
+const editorId = value('--editor');
 
 const stop = (message) => {
   if (json) console.log(JSON.stringify({ ok: false, ran: false, error: message }, null, 2));
@@ -43,6 +51,15 @@ const stop = (message) => {
 };
 if (!url || args.includes('--help') || !Number.isFinite(timeout)) stop(usage);
 if (!/^https?:\/\//.test(url)) stop(`The URL must start with http:// or https:// — got "${url}".\n${usage}`);
+// The expected content: a fragment, or the body of a full HTML document.
+let expected;
+if (expectFile !== null) {
+  let html;
+  try { html = readFileSync(resolve(expectFile), 'utf8'); } catch (e) { stop(`Could not read --expect-content ${expectFile}: ${e.code ?? e.message}`); }
+  const body = html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i);
+  html = body ? body[1] : html;
+  expected = editorId ? { [editorId]: html } : html;
+} else if (editorId !== null) stop(`--editor needs --expect-content.\n${usage}`);
 
 // Playwright from the project, never installed by this script.
 const projectRequire = createRequire(join(process.cwd(), 'package.json'));
@@ -101,6 +118,7 @@ try {
     }
     // Premium plugins, skins and autoresize settle just after init.
     await page.waitForTimeout(1000);
+    if (expected !== undefined) await page.evaluate((exp) => { window.TINYMCE_EXPECTED_CONTENT = exp; }, expected);
     report = await page.evaluate((src) => (0, eval)(src), healthSrc);
     if (screenshot) await page.screenshot({ path: resolve(screenshot), fullPage: true });
   }
@@ -130,7 +148,8 @@ if (json) {
     out.push(`  [${e.id}] mode ${e.mode}, plugins ${e.pluginsLoaded?.length ?? 0} loaded`
       + (e.pluginsMissing?.length ? `, missing: ${e.pluginsMissing.join(', ')}` : '')
       + `, toolbar buttons ${e.toolbarButtons?.length ?? 0}`
-      + (e.editingAreaHeight !== undefined ? `, editing area ${e.editingAreaHeight} px` : ''));
+      + (e.editingAreaHeight !== undefined ? `, editing area ${e.editingAreaHeight} px` : '')
+      + (e.contentMatches !== undefined ? `, content ${e.contentMatches ? 'matches' : 'DIFFERS'}` : ''));
   }
   const section = (title, items) => { if (items.length) out.push(`${title}:`, ...items.map((m) => `  - ${m}`)); };
   section('Problems', problems);

@@ -10,6 +10,14 @@
  * configured plugin actually load, and is the license healthy. It checks every
  * editor on the page, and runs on TinyMCE 5 to 8, so the same report can be taken
  * before and after an upgrade and compared plugin by plugin.
+ *
+ * Content check: set `window.TINYMCE_EXPECTED_CONTENT` first (an HTML string for the
+ * first editor, or `{ editorId: html }`) and each editor's `getContent()` is compared
+ * with it by text and structure — headings, lists and their nesting, links, images,
+ * tables, formatting, alignment. Use it after converting content from another editor
+ * (the old editor's own rendering is the expected HTML) and after an upgrade (the
+ * content saved before it). Markup TinyMCE normalizes (`<b>` → `<strong>`, `&nbsp;`,
+ * whitespace) is not counted as a difference.
  */
 (() => {
   const report = { ok: false, checks: {}, editors: [], problems: [], notes: [] };
@@ -71,7 +79,64 @@
     return (h >>> 0).toString(16);
   };
 
-  for (const ed of editors) {
+  // What the content says, independent of how it is serialized: its text and how many of
+  // each structure it has. Two serializations of the same document give the same signature.
+  const decode = (str) => str
+    .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, '&');
+  const signature = (html) => {
+    html = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+    const count = (re) => (html.match(re) || []).length;
+    const text = decode(html
+      .replace(/<\/?(?:p|div|h[1-6]|li|ul|ol|blockquote|pre|table|thead|tbody|tfoot|tr|td|th|caption|br|hr|figure|figcaption|section|article)\b[^>]*>/gi, ' ')
+      .replace(/<[^>]+>/g, '')).replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+    let depth = 0, nesting = 0;
+    (html.match(/<\/?(?:ul|ol)\b/gi) || []).forEach((t) => { depth += t[1] === '/' ? -1 : 1; nesting = Math.max(nesting, depth); });
+    const attr = (tag, name) => (html.match(new RegExp('<' + tag + '\\b[^>]*>', 'gi')) || [])
+      .map((t) => (t.match(new RegExp('\\b' + name + '\\s*=\\s*(["\'])(.*?)\\1', 'i')) || [])[2]).filter(Boolean).map(decode);
+    return {
+      text: text,
+      links: attr('a', 'href').sort(),
+      images: attr('img', 'src').sort(),
+      counts: {
+        'level 1 headings': count(/<h1\b/gi), 'level 2 headings': count(/<h2\b/gi), 'level 3 headings': count(/<h3\b/gi),
+        'level 4-6 headings': count(/<h[4-6]\b/gi), paragraphs: count(/<p\b/gi),
+        'bulleted lists': count(/<ul\b/gi), 'numbered lists': count(/<ol\b/gi), 'list items': count(/<li\b/gi), 'list nesting depth': nesting,
+        bold: count(/<(?:strong|b)\b/gi) + count(/font-weight:\s*(?:bold|[6-9]00)/gi), italic: count(/<(?:em|i)\b/gi) + count(/font-style:\s*italic/gi),
+        underline: count(/<u\b/gi) + count(/text-decoration[^;"']*underline/gi), strikethrough: count(/<(?:s|strike|del)\b/gi) + count(/text-decoration[^;"']*line-through/gi),
+        superscript: count(/<sup\b/gi), subscript: count(/<sub\b/gi), 'block quotes': count(/<blockquote\b/gi),
+        'code blocks': count(/<pre\b/gi), tables: count(/<table\b/gi), 'table cells': count(/<t[dh]\b/gi), 'horizontal rules': count(/<hr\b/gi),
+        'aligned blocks': count(/text-align:\s*(?:center|right|justify)|\balign-(?:center|right|justify)\b/gi),
+        'coloured text': count(/(?:^|[\s;"'])(?:background-)?color\s*:/gi),
+      },
+    };
+  };
+  const missingFrom = (want, got) => { const left = got.slice(); return want.filter((x) => { const i = left.indexOf(x); if (i < 0) return true; left.splice(i, 1); return false; }); };
+  const compareContent = (expectedHtml, actualHtml) => {
+    const want = signature(expectedHtml), got = signature(actualHtml), out = [];
+    if (want.text !== got.text) {
+      let i = 0;
+      while (i < want.text.length && want.text[i] === got.text[i]) i++;
+      const around = (t) => '"' + (i > 30 ? '…' : '') + t.slice(Math.max(0, i - 30), i + 40) + (t.length > i + 40 ? '…' : '') + '"';
+      out.push('text differs at character ' + i + ': expected ' + around(want.text) + ', editor has ' + around(got.text)
+        + ' (' + want.text.length + ' vs ' + got.text.length + ' characters)');
+    }
+    for (const k of Object.keys(want.counts)) {
+      if (want.counts[k] !== got.counts[k]) out.push(k + ': expected ' + want.counts[k] + ', editor has ' + got.counts[k]);
+    }
+    const lostLinks = missingFrom(want.links, got.links), lostImages = missingFrom(want.images, got.images);
+    if (lostLinks.length) out.push('links missing: ' + lostLinks.slice(0, 5).join(', ') + (lostLinks.length > 5 ? ' and ' + (lostLinks.length - 5) + ' more' : ''));
+    if (lostImages.length) out.push('images missing: ' + lostImages.slice(0, 5).join(', ') + (lostImages.length > 5 ? ' and ' + (lostImages.length - 5) + ' more' : ''));
+    return out;
+  };
+  // The expected content, set by the page (or by health-check.mjs --expect-content) before this runs.
+  const expected = typeof TINYMCE_EXPECTED_CONTENT !== 'undefined' ? TINYMCE_EXPECTED_CONTENT
+    : (typeof window !== 'undefined' ? window.TINYMCE_EXPECTED_CONTENT : undefined);
+  const expectedFor = (ed, index) => (expected == null ? undefined
+    : typeof expected === 'string' ? (index === 0 ? expected : undefined) : expected[ed.id]);
+
+  editors.forEach((ed, index) => {
     const many = editors.length > 1;
     const problem = (m) => fail((many ? '[' + ed.id + '] ' : '') + m);
     const e = { id: ed.id };
@@ -242,6 +307,18 @@
     } else {
       e.contentLength = content.length;
       e.contentHash = hash(content);
+      const want = expectedFor(ed, index);
+      if (typeof want === 'string') {
+        e.contentDifferences = compareContent(want, content);
+        e.contentMatches = e.contentDifferences.length === 0;
+        if (e.contentDifferences.length) problem('Content differs from the expected HTML: ' + e.contentDifferences.join('; ') + '.');
+        else note((many ? '[' + ed.id + '] ' : '') + 'Content matches the expected HTML (text and structure).');
+      }
+    }
+  });
+  if (expected != null && typeof expected === 'object') {
+    for (const id of Object.keys(expected)) {
+      if (!editors.some((ed) => ed.id === id)) fail('Expected content was given for editor `' + id + '`, but there is no editor with that id.');
     }
   }
 

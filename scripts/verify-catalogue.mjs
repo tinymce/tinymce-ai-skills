@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { apiSurface } from './api-surface.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const catPath = join(here, '..', 'skills', 'tinymce', 'scripts', 'catalogue.json');
@@ -72,6 +73,12 @@ const pluginsInPackage = (pkg, version, dir) => {
   const out = join(dir, pkg);
   mkdirSync(out, { recursive: true });
   sh('tar', ['-xzf', join(dir, file), '-C', out, 'package/plugins']);
+  // The core package's type definitions give the public API surface.
+  let types = null;
+  if (pkg === 'tinymce') {
+    sh('tar', ['-xzf', join(dir, file), '-C', out, 'package/tinymce.d.ts']);
+    types = readFileSync(join(out, 'package', 'tinymce.d.ts'), 'utf8');
+  }
   const buttons = {};
   for (const p of names) {
     let js = '';
@@ -81,7 +88,7 @@ const pluginsInPackage = (pkg, version, dir) => {
     // a sidebar gets a toggle button of the same name, and a context form a launch button
     buttons[p] = new Set([...js.matchAll(/\.add(?:(?:Toggle|Menu|Split|GroupToolbar)?Button|Sidebar|ContextForm)\(\s*["'`]([\w-]+)["'`]/g)].map((m) => m[1]));
   }
-  return { names: [...names].sort(), buttons };
+  return { names: [...names].sort(), buttons, types };
 };
 
 let tmp;
@@ -128,6 +135,17 @@ try {
   }
   console.log(`  ${'internal refs'.padEnd(16)} ${problems.length ? '✗' : '✓'}`);
 
+  // The public API surface the validator checks member chains against (`unknown-api`).
+  const surface = apiSurface(freePkg.types);
+  const flat = (types) => new Set(Object.entries(types ?? {}).flatMap(([t, ms]) => ms.split(' ').map((m) => `${t}.${m.split(':')[0]}`)));
+  const now = flat(surface), had = flat(cat.apiSurface?.types);
+  const added = [...now].filter((x) => !had.has(x)), gone = [...had].filter((x) => !now.has(x));
+  const retyped = JSON.stringify(surface) !== JSON.stringify(cat.apiSurface?.types ?? {}) && !added.length && !gone.length;
+  if (added.length) problems.push(`API surface: in tinymce.d.ts but NOT in catalogue.json → ${added.slice(0, 20).join(', ')}${added.length > 20 ? ` and ${added.length - 20} more` : ''}`);
+  if (gone.length) problems.push(`API surface: in catalogue.json but NOT in tinymce.d.ts → ${gone.slice(0, 20).join(', ')}${gone.length > 20 ? ` and ${gone.length - 20} more` : ''} (a removed member may need a changes.apis entry)`);
+  if (retyped) problems.push('API surface: member types changed in tinymce.d.ts');
+  console.log(`  ${'API surface'.padEnd(16)} d.ts ${String(now.size).padStart(4)}  catalogue ${String(had.size).padStart(4)}  ${added.length || gone.length || retyped ? '✗ DRIFT' : '✓'}`);
+
   // Toolbar buttons against what each plugin registers in the package. A plugin that registers
   // a button under another plugin's name (advcode's `code`) and is not listed makes the validator
   // report a working toolbar as broken, so that fails. Some plugins register their buttons from
@@ -171,6 +189,7 @@ try {
   if (update) {
     cat.freePlugins = free;
     cat.premiumPlugins = prem;
+    cat.apiSurface = { _comment: 'Written by scripts/verify-catalogue.mjs --update from the tinymce.d.ts in the tinymce npm package. Each type lists its members: member:Type where a chain continues, a bare member where it stops. Used by the validator rule unknown-api.', version, types: surface };
     cat.verifiedAgainst = { tinymce: version, 'tinymce-premium': version, date: new Date().toISOString().slice(0, 10) };
     writeFileSync(catPath, JSON.stringify(cat, null, 2) + '\n');
     console.log(`\nUpdated catalogue.json to ${version}. Review the diff, then update premium-plugins.md to match.`);

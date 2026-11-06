@@ -155,7 +155,8 @@ skills/tinymce/
     └── catalogue.json                machine-readable plugin catalogue
 
 scripts/                              maintainer tooling, not installed
-├── verify-catalogue.mjs              re-verify the catalogue against npm
+├── verify-catalogue.mjs              re-verify the catalogue (plugins, buttons, API surface) against npm
+├── api-surface.mjs                   read the public API surface from tinymce.d.ts
 ├── verify-upgrade-catalogue.mjs      re-verify the upgrade data against the TinyMCE source
 ├── verify-upgrade-changelog.mjs      list new releases' changelog entries to review (weekly in CI)
 ├── diff-public-api.mjs               list public API members removed between two releases
@@ -187,8 +188,9 @@ is read from the project's `package.json`.
 It reports the failures that produce no runtime error — a missing, empty or
 stand-in license key or API key, a premium plugin missing its required option, a
 toolbar button whose plugin is not loaded, a credential a framework wrapper will
-drop, removed or renamed plugins, options, buttons, menu items and APIs, and
-plugin conflicts.
+drop, removed or renamed plugins, options, buttons, menu items and APIs, API
+members that do not exist at all (checked against the type definitions in the
+`tinymce` package), and plugin conflicts.
 
 Before an upgrade, `--upgrade` lists everything between the installed version
 and TinyMCE 8 that the files are affected by, grouped by the release that changed
@@ -212,6 +214,15 @@ It uses the project's own Playwright (`playwright`, `playwright-core` or
 `@playwright/test`) and exits with code 2 if there is none; it never installs it.
 It adds the errors the page threw, console errors and failed requests to the
 report, and `--screenshot <file.png>` saves a picture of the page.
+
+To check that content survived a migration or an upgrade, pass the expected HTML:
+the old editor's own rendering of a record, or `getContent()` saved before the
+upgrade. Text and structure are compared (headings, lists and nesting, links,
+images, tables, formatting, alignment), and each difference is reported:
+
+```bash
+node .claude/skills/tinymce/scripts/health-check.mjs http://localhost:5173/edit/42 --expect-content record-42.html
+```
 
 The skill is installed inside the project (for example in `.claude/skills/` or
 `.agents/skills/`), so a linter that checks the whole project also checks these

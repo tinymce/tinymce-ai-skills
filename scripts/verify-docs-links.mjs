@@ -33,12 +33,13 @@ const walk = (dir) => {
 walk(skill);
 files.push(join(root, 'README.md'));
 
-const URL_RE = /https:\/\/www\.tiny\.cloud\/docs\/tinymce\/([a-z0-9]+)\/([a-z0-9][a-z0-9._-]*)\/?(?:index\.md)?/g;
+// A page path can have more than one segment (`apis/tinymce.editor`); `index.md` is the same page.
+const URL_RE = /https:\/\/www\.tiny\.cloud\/docs\/tinymce\/([a-z0-9]+)\/((?:(?!index\.md\b)[a-z0-9][a-z0-9._-]*\/?)+)/g;
 const links = new Map();   // manifest key → [where]
 for (const f of files) {
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     for (const m of line.matchAll(URL_RE)) {
-      const key = `/tinymce/${m[1]}/${m[2]}/`;
+      const key = `/tinymce/${m[1]}/${m[2].replace(/\/$/, '')}/`;
       if (!links.has(key)) links.set(key, []);
       links.get(key).push(`${relative(root, f)}:${i + 1}`);
     }

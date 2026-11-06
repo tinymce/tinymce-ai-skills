@@ -259,11 +259,18 @@ tied to this project, not "probably fine".
      when nothing was lost.
    - The **console** shows no errors, and none of TinyMCE's warnings about removed
      or deprecated options and plugins.
-   - **Content**: load the same content and compare `editor.getContent()` with
-     the content saved in step 1. Changed defaults can alter the saved HTML (for
-     example `<s>` instead of a styled `<span>` for strikethrough). These are expected when a
-     guide or the validator announced them; name each one, because they matter to
-     anything downstream that reads the HTML.
+   - **Content**: load the same content and check it against the baseline copy,
+     saved as one `.html` file per editor:
+     `node <skill-dir>/scripts/health-check.mjs <url> --expect-content before.html [--editor <id>]`,
+     or set `window.TINYMCE_EXPECTED_CONTENT` to that HTML before evaluating
+     `health-check.js`. It reports lost text, headings, lists and their nesting,
+     links, images, tables and formatting, and ignores serialization. Then diff
+     `editor.getContent()` against the saved HTML for what it does not judge:
+     changed defaults can alter the saved HTML (for example `<s>` instead of a
+     styled `<span>` for strikethrough). These are expected when a guide or the
+     validator announced them; name each one, because they matter to anything
+     downstream that reads the HTML. The check also ignores HTML comments, so look
+     for those in the diff.
    - **Real saved documents**, not only the sample: ask for a handful of stored
      documents that use the most features, load each into the upgraded editor,
      and diff `getContent()` against what was stored. Look for colors rewritten
