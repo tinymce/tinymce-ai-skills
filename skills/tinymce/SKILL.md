@@ -25,7 +25,7 @@ allowed-tools:
   - Agent
 metadata:
   author: Tiny Technologies
-  version: 0.6.0
+  version: 0.7.0
   last_validated: '2026-10-28'
   verified_against: 'tinymce@8.10.1, tinymce-premium@8.10.1'
   verified_by: 'npm run catalogue:verify'
@@ -328,6 +328,13 @@ the floor:
    missing required options, AI buttons absent from a custom toolbar, and
    credential shape. Also check the **browser
    console** for license and init messages.
+   **With no browser MCP,** start the app and run
+   `node <skill-dir>/scripts/health-check.mjs <url>` (Tiny Cloud: a `localhost`
+   URL, not `127.0.0.1`). It runs the same report in a headless browser and adds
+   the errors the page threw, console errors and failed requests;
+   `--screenshot <file.png>` saves a picture to look at. It uses the project's
+   own Playwright and never installs one: exit code 2 with "Playwright is not
+   installed" means ask the user before adding it, or fall through to step 4.
 4. **With no runtime at all:** hand the check to the **user** — ask them to start
    the app, paste the contents of `<skill-dir>/scripts/health-check.js` into the console, and report the
    result along with whether the editor **accepts typing**.

@@ -103,7 +103,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 |---|---|---|---|
 | Image Editing | `editimage` | `editimage`, `rotateleft`, `rotateright`, `fliph`, `flipv`, `imageoptions` | none — enhances the core `image` plugin |
 | Media Optimizer | `uploadcare` | `uploadcare`, `uploadcare-video` | **`uploadcare_public_key`** — no placeholder is acceptable |
-| Enhanced Media Embed | `mediaembed` | — | cloud-backed service |
+| Enhanced Media Embed | `mediaembed` | — (uses the core `media` button) | cloud-backed service; load the core `media` plugin as well. This is the plugin for "rich media embeds": it turns a URL into an audio, video or social media card preview. The core `media` plugin alone embeds video and audio from a URL or embed code, without those previews. |
 
 ### Infrastructure
 

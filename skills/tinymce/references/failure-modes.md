@@ -572,6 +572,46 @@ tinymce.init({
 });
 ```
 
+## export-without-token
+
+**Export to PDF, Export to Word or Import from Word on Tiny Cloud without a token provider**
+
+| Field | Value |
+|---|---|
+| Symptom | During a trial everything works, but exported files carry a watermark (and Import from Word stops after a page limit). After the trial the feature stops working. |
+| Root cause | On Tiny Cloud these plugins call Tiny's conversion service, which requires a JWT from `exportpdf_token_provider`, `exportword_token_provider` or `importword_token_provider`. The JWT is signed by the project's server with a key from the Tiny Customer Portal. A trial accepts requests without one and watermarks the result; after the trial the plugin needs its paid add-on and a JWT. A self-hosted conversion service set with `<plugin>_service_url` does not use this. |
+| Affected versions | 7.x–8.x |
+| Validator rule | `missing-token-provider` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/exportpdf/ |
+
+**Wrong**
+
+```jsx
+<Editor
+  apiKey={import.meta.env.VITE_TINYMCE_API_KEY}
+  init={{ plugins: ['exportpdf'], toolbar: 'exportpdf' }}
+/>
+```
+
+**Correct**
+
+```jsx
+<Editor
+  apiKey={import.meta.env.VITE_TINYMCE_API_KEY}
+  init={{
+    plugins: ['exportpdf'],
+    toolbar: 'exportpdf',
+    // The project's own endpoint: it signs a JWT with the key from the Tiny Customer Portal.
+    exportpdf_token_provider: () =>
+      fetch('/api/tinymce/jwt', { method: 'POST' }).then((response) => response.json())
+  }}
+/>
+```
+
+If the endpoint does not exist yet, say that it is the one thing missing rather
+than pointing the option at a URL that will fail: a token provider that fails
+breaks the export even during the trial.
+
 ## stale-self-hosted-copy
 
 **The served copy of TinyMCE is older than the installed one**

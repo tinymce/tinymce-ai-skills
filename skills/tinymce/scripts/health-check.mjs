@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+/**
+ * Run the TinyMCE runtime health check in a headless browser, for an agent that has
+ * no browser tool. It does what pasting health-check.js into the console does, and
+ * adds what the console would have shown: errors the page threw, console errors, and
+ * requests that failed.
+ *
+ *   node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>]
+ *        [--channel chrome] [--screenshot <file.png>]
+ *
+ * It uses the Playwright the project already has (`playwright`, `playwright-core` or
+ * `@playwright/test`, resolved from the current directory) and installs nothing. Without
+ * one it says so and exits 2, so the agent can ask the user before installing anything.
+ * `--channel chrome` uses an installed Google Chrome instead of Playwright's Chromium.
+ *
+ * It opens <url>, waits for every editor to finish initializing, evaluates health-check.js
+ * from this directory in the page, and prints the report. It types nothing and changes no
+ * content; the page itself loads whatever it normally loads, Tiny Cloud included.
+ *
+ * Exit codes: 0 healthy, 1 problems found (including an error the page threw), 2 could not run.
+ */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>]';
+const args = process.argv.slice(2);
+const value = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] ?? ''; };
+const flags = new Set(['--json']);
+const withValue = new Set(['--timeout', '--channel', '--screenshot']);
+const positional = args.filter((a, i) => !flags.has(a) && !withValue.has(a) && !withValue.has(args[i - 1]));
+const url = positional[0];
+const json = args.includes('--json');
+const timeout = Number(value('--timeout') ?? 20000);
+const channel = value('--channel');
+const screenshot = value('--screenshot');
+
+const stop = (message) => {
+  if (json) console.log(JSON.stringify({ ok: false, ran: false, error: message }, null, 2));
+  else console.error(message);
+  process.exit(2);
+};
+if (!url || args.includes('--help') || !Number.isFinite(timeout)) stop(usage);
+if (!/^https?:\/\//.test(url)) stop(`The URL must start with http:// or https:// — got "${url}".\n${usage}`);
+
+// Playwright from the project, never installed by this script.
+const projectRequire = createRequire(join(process.cwd(), 'package.json'));
+let playwright = null;
+for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
+  try { playwright = await import(pathToFileURL(projectRequire.resolve(name)).href); break; } catch { /* try the next */ }
+}
+if (!playwright) {
+  stop('Playwright is not installed in this project, so the health check cannot run headless.\n'
+    + 'Either ask the user to open the page and paste scripts/health-check.js into the browser console, '
+    + 'or, with the user\'s agreement, install it (for example `npm install --save-dev playwright` and '
+    + '`npx playwright install chromium`) and run this again.');
+}
+const chromium = playwright.chromium ?? playwright.default?.chromium;
+if (!chromium) stop('The installed Playwright package has no Chromium launcher.');
+
+const healthSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'health-check.js'), 'utf8');
+
+let browser;
+try {
+  browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
+} catch (e) {
+  stop(`Could not start the browser: ${String(e.message).split('\n')[0]}\n`
+    + (channel ? `Check that ${channel} is installed.` : 'Playwright is installed but its Chromium is not: ask before running `npx playwright install chromium`, or pass --channel chrome to use an installed Google Chrome.'));
+}
+
+const consoleErrors = [];
+const pageErrors = [];
+const failedRequests = [];
+let report = null;
+let initialized = true;
+let gotoError = null;
+try {
+  // bypassCSP so the report can be evaluated on a page whose Content-Security-Policy forbids eval.
+  const context = await browser.newContext({ bypassCSP: true });
+  const page = await context.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
+  page.on('requestfailed', (r) => failedRequests.push(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`));
+  page.on('response', (r) => { if (r.status() >= 400) failedRequests.push(`${r.status()} ${r.url()}`); });
+
+  try {
+    await page.goto(url, { waitUntil: 'load', timeout });
+  } catch (e) {
+    gotoError = String(e.message).split('\n')[0];
+  }
+  if (!gotoError) {
+    try {
+      await page.waitForFunction(() => {
+        const t = window.tinymce;
+        const eds = t && typeof t.get === 'function' ? t.get() : [];
+        return eds.length > 0 && eds.every((ed) => ed.initialized);
+      }, null, { timeout });
+    } catch {
+      initialized = false;   // the report says what is missing
+    }
+    // Premium plugins, skins and autoresize settle just after init.
+    await page.waitForTimeout(1000);
+    report = await page.evaluate((src) => (0, eval)(src), healthSrc);
+    if (screenshot) await page.screenshot({ path: resolve(screenshot), fullPage: true });
+  }
+} finally {
+  await browser.close();
+}
+
+if (gotoError) {
+  const message = `Could not open ${url}: ${gotoError}\nIs the app running? A Tiny Cloud key accepts only the domains approved for it, such as localhost (not 127.0.0.1).`;
+  if (json) console.log(JSON.stringify({ ok: false, ran: false, url, error: message }, null, 2));
+  else console.error(message);
+  process.exit(2);
+}
+
+// An error the page threw is a problem even when the editor looks healthy: an exception in
+// `setup` or an `init` handler can leave a feature, or the whole toolbar, missing.
+const problems = [...(report?.problems ?? []), ...pageErrors.map((m) => `The page threw an error: ${m}`)];
+if (!initialized && report?.editors?.length) problems.push(`Not every editor finished initializing within ${timeout} ms.`);
+const ok = problems.length === 0;
+
+if (json) {
+  console.log(JSON.stringify({ ok, ran: true, url, report, problems, consoleErrors, failedRequests }, null, 2));
+} else {
+  const out = [`TinyMCE health check: ${ok ? 'PASS' : 'FAIL'}  ${url}`];
+  if (report?.checks?.version) out.push(`  version ${report.checks.version}, editors ${report.checks.editorCount}`);
+  for (const e of report?.editors ?? []) {
+    out.push(`  [${e.id}] mode ${e.mode}, plugins ${e.pluginsLoaded?.length ?? 0} loaded`
+      + (e.pluginsMissing?.length ? `, missing: ${e.pluginsMissing.join(', ')}` : '')
+      + `, toolbar buttons ${e.toolbarButtons?.length ?? 0}`
+      + (e.editingAreaHeight !== undefined ? `, editing area ${e.editingAreaHeight} px` : ''));
+  }
+  const section = (title, items) => { if (items.length) out.push(`${title}:`, ...items.map((m) => `  - ${m}`)); };
+  section('Problems', problems);
+  section('Notes', report?.notes ?? []);
+  section('Console errors', consoleErrors);
+  section('Failed requests', failedRequests);
+  if (screenshot) out.push(`Screenshot: ${resolve(screenshot)}`);
+  console.log(out.join('\n'));
+}
+process.exit(ok ? 0 : 1);

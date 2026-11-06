@@ -1231,6 +1231,34 @@
         "source": "tinymce CHANGELOG.md@8.10.1:234"
       },
       {
+        "id": "tinycomments_author",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works, and takes precedence over `user_id` when both are set. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/). Then remove `tinycomments_author`, `tinycomments_author_name` and `tinycomments_author_avatar` together.",
+        "source": "tinymce-docs modules/ROOT/partials/configuration/tinycomments_author.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+      },
+      {
+        "id": "tinycomments_author_name",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
+        "source": "tinymce-docs modules/ROOT/partials/configuration/tinycomments_author_name.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+      },
+      {
+        "id": "tinycomments_author_avatar",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
+        "source": "tinymce-docs modules/ROOT/partials/configuration/tinycomments_author_avatar.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+      },
+      {
+        "id": "revisionhistory_author",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
+        "source": "tinymce-docs modules/ROOT/partials/configuration/revisionhistory_author.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+      },
+      {
         "id": "elements",
         "version": "6.0",
         "type": "removed",

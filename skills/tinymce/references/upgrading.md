@@ -69,7 +69,9 @@ Do not change anything in this step.
      `.mce-*` elements, or call removed APIs, change with the editor.
 8. **The feature baseline.** If a browser MCP (Playwright, Chrome DevTools) is
    available, you must record it in the browser: open every page with an editor,
-   evaluate `<skill-dir>/scripts/health-check.js`, and keep the report. Its
+   evaluate `<skill-dir>/scripts/health-check.js`, and keep the report. With no
+   browser MCP, `node <skill-dir>/scripts/health-check.mjs <url> --json` gives
+   the same report if the project has Playwright. Its
    `editors` list gives each editor's configured and loaded plugins, its
    configured toolbar and the buttons it renders, and its mode. **Also save each
    editor's content** to a file outside the project, for the comparison in

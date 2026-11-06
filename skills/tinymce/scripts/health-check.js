@@ -104,6 +104,13 @@
     e.pluginsConfigured = configured;
     e.pluginsLoaded = Object.keys(ed.plugins || {}).sort();
     e.pluginsMissing = configured.filter((p) => !e.pluginsLoaded.includes(p));
+    // `licensekeymanager` validates commercial keys only. Tiny Cloud's `plugins.min.js` adds it
+    // to `plugins` in a hybrid deployment, and with `license_key: 'gpl'` it does not load and is
+    // not needed, so its absence is not a failure there.
+    if (String(opt('license_key') || '').toLowerCase() === 'gpl' && e.pluginsMissing.includes('licensekeymanager')) {
+      e.pluginsMissing = e.pluginsMissing.filter((p) => p !== 'licensekeymanager');
+      note((many ? '[' + ed.id + '] ' : '') + '`licensekeymanager` is in `plugins` but did not load; with `license_key: \'gpl\'` it is not used.');
+    }
     if (e.pluginsMissing.length) {
       problem('Configured but NOT loaded: ' + e.pluginsMissing.join(', ')
         + ' — a missing required option, a plan that does not cover it, a self-hosted build without tinymce-premium, '
@@ -172,7 +179,7 @@
       (broken ? problem : (m) => note((many ? '[' + ed.id + '] ' : '') + m))(
         'Both `api_key` and `license_key` are set' + (broken
           ? ' and the editor is not working as configured — use one: an API key for Tiny Cloud, `license_key` for self-hosted.'
-          : '; the editor is editable and every plugin loaded, so this is harmless here (the Angular wrapper always sets `license_key`).'));
+          : '; the editor is editable and every plugin loaded, so this is harmless here (the Angular wrapper always sets `license_key`, and in a hybrid deployment Tiny Cloud\'s `plugins.min.js` supplies the API key).'));
     }
     if (!apiKey && !licenseKey) {
       note((many ? '[' + ed.id + '] ' : '') + 'No credential in the editor options — fine if it comes from the Tiny Cloud script URL'

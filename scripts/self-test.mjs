@@ -279,6 +279,15 @@ const edge = [
   ['hybrid: per-plugin URLs in external_plugins with a licenseKey prop', `<script setup lang="ts">\nimport Editor from '@tinymce/tinymce-vue';\nimport 'tinymce/tinymce';\nconst apiKey = import.meta.env.VITE_TINYMCE_API_KEY;\nconst licenseKey = import.meta.env.VITE_TINYMCE_LICENSE_KEY;\nconst cloud = (name: string) => 'https://cdn.tiny.cloud/1/' + apiKey + '/tinymce/8/plugins/' + name + '/plugin.min.js';\nconst init = { plugins: ['lists', 'advcode'], external_plugins: { advcode: cloud('advcode') }, toolbar: 'bullist code' };\n</script>\n<template><Editor :init="init" :license-key="licenseKey" /></template>`, null],
   ['hybrid: no license key', `<script src="/tinymce/tinymce.min.js"></script>\n<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js"></script>\n<script>tinymce.init({selector:'#t',plugins:['lists','powerpaste']})</script>`, ['warn', 'missing-license-key']],
   ['hybrid with a wrapper that has no self-hosted source loads unkeyed Tiny Cloud', `<Editor licenseKey="T8LK:x" init={{plugins:['powerpaste']}} />`, 'unkeyed-cloud', { related: '<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js"></script>' }],
+  // Export to PDF/Word and Import from Word on Tiny Cloud need a JWT; a self-hosted service does not.
+  ['Tiny Cloud exportpdf without a token provider', `<Editor apiKey="abc123def456" init={{plugins:['exportpdf'],toolbar:'exportpdf'}} />`, ['warn', 'missing-token-provider']],
+  ['Tiny Cloud importword without a token provider', `<Editor apiKey="abc123def456" init={{plugins:['importword'],toolbar:'importword'}} />`, ['warn', 'missing-token-provider']],
+  ['Tiny Cloud exportword with a token provider', `<Editor apiKey="abc123def456" init={{plugins:['exportword'],toolbar:'exportword',exportword_token_provider:()=>fetch('/jwt').then((r)=>r.json())}} />`, null],
+  ['exportpdf against a self-hosted service', `<Editor apiKey="abc123def456" init={{plugins:['exportpdf'],toolbar:'exportpdf',exportpdf_service_url:'https://convert.example.com/'}} />`, null],
+  ['hybrid exportpdf without a token provider', `<script src="/tinymce/tinymce.min.js"></script>\n<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js"></script>\n<script>tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['exportpdf'],toolbar:'exportpdf'})</script>`, ['warn', 'missing-token-provider']],
+  // The comment author options gave way to the User Lookup API in TinyMCE 8.
+  ['tinycomments_author is deprecated', `<Editor apiKey="abc123def456" init={{plugins:['tinycomments'],toolbar:'addcomment',tinycomments_mode:'embedded',tinycomments_author:'pat'}} />`, ['warn', 'deprecated-option']],
+  ['user_id and fetch_users are fine', `<Editor apiKey="abc123def456" init={{plugins:['tinycomments'],toolbar:'addcomment',tinycomments_mode:'embedded',user_id:'pat',fetch_users:(ids)=>Promise.resolve(ids.map((id)=>({id,name:id})))}} />`, null],
   // A variable or comparison named like a prop is not the prop.
   ['a variable named apiKey is not the apiKey prop', `import { Editor } from '@tinymce/tinymce-react';\nimport 'tinymce/tinymce';\nconst apiKey = 'abc';\nif (apiKey === '') throw new Error('x');\n<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, null],
 ];
@@ -401,6 +410,8 @@ const health = [
   ['an inline editor is not judged on its toolbar', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => dom(0, 0) }), true],
   ['toolbar: false renders no buttons and passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: false }), getContainer: () => dom(0, 300), getContentAreaContainer: () => ({ offsetHeight: 200 }) }), true],
   ['an editing area with no height fails', v8({ ...v8Editor({ plugins: ['autoresize'], license_key: 'gpl' }), getContainer: () => dom(3, 100), getContentAreaContainer: () => ({ offsetHeight: 0 }) }), false],
+  ['hybrid with gpl: licensekeymanager from plugins.min.js that did not load passes', v8({ ...v8Editor({ plugins: ['lists', 'powerpaste', 'licensekeymanager'], license_key: 'gpl' }), plugins: { lists: {}, powerpaste: {} } }), true],
+  ['commercial key: licensekeymanager that did not load fails', v8({ ...v8Editor({ plugins: ['lists', 'licensekeymanager'], license_key: 'T8LK:x' }), plugins: { lists: {} } }), false],
   ['TinyMCE 5 editor still passes', (() => {
     const ed = { id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: { lists: {} }, settings: { plugins: 'lists' }, getContent: () => '' };
     return { majorVersion: '5', minorVersion: '10.9', editors: [ed], get: () => [ed], activeEditor: ed };
@@ -409,6 +420,23 @@ const health = [
 for (const [name, tinymce, want] of health) {
   const r = runHealth(tinymce);
   r.ok === want ? ok(name) : bad(`${name}: expected ok=${want}, got ok=${r.ok} (${r.problems.join('; ')})`);
+}
+
+// The headless runner needs a URL, and never installs Playwright: from a directory with none
+// it must say so and exit 2 without opening anything.
+{
+  const runner = join(skillDir, 'scripts', 'health-check.mjs');
+  const run = (cwd, ...a) => {
+    try { return { code: 0, out: execFileSync('node', [runner, ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; }
+    catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; }
+  };
+  const empty = mkdtempSync(join(tmpdir(), 'tinymce-skill-nopw-'));
+  try {
+    const noUrl = run(empty);
+    noUrl.code === 2 && /usage:/.test(noUrl.out) ? ok('headless health check: no URL prints usage, exit 2') : bad(`headless health check without a URL: exit ${noUrl.code}`);
+    const noPw = run(empty, 'http://localhost:9/');
+    noPw.code === 2 && /Playwright is not installed/.test(noPw.out) ? ok('headless health check: no Playwright in the project, exit 2') : bad(`headless health check without Playwright: exit ${noPw.code} (${noPw.out.trim().split('\n')[0]})`);
+  } finally { rmSync(empty, { recursive: true, force: true }); }
 }
 
 // ---- 4a. the upgrade catalogue is well-formed ----

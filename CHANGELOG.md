@@ -12,6 +12,45 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## 0.7.0
+
+Fixes from the second round of end-to-end runs (13 agent conversations on
+TinyMCE 5, 6, 7 and 8 projects with 7 to 17 premium plugins each).
+
+### Health check
+
+* **The health check runs without a browser tool.**
+  `node <skill-dir>/scripts/health-check.mjs <url>` evaluates
+  `health-check.js` in a headless browser and adds the errors the page threw,
+  console errors and failed requests to the report. An uncaught page error fails
+  the check. `--json` and `--screenshot <file.png>` are available. It uses the
+  project's own Playwright and never installs it; without one it exits with code
+  2 and says what to do. Headless agents ran the health check in 2 of 13
+  conversations, and two broken editors went unnoticed.
+* **`licensekeymanager` that did not load is not a failure with
+  `license_key: 'gpl'`.** Tiny Cloud's `plugins.min.js` adds it to `plugins` in a
+  hybrid deployment, where it is not used with a `gpl` key; the check now reports
+  it as a note.
+
+### Validator
+
+* **Export to PDF, Export to Word and Import from Word without a token provider
+  are reported on Tiny Cloud** (`missing-token-provider`, a warning). The Tiny
+  Cloud service requires a JWT; a trial works without one but adds a watermark,
+  and after the trial the plugin needs its add-on and a JWT. A self-hosted
+  service set with `<plugin>_service_url` is not reported. New failure mode:
+  `export-without-token`.
+* **`tinycomments_author`, `tinycomments_author_name`,
+  `tinycomments_author_avatar` and `revisionhistory_author` are reported as
+  deprecated** in TinyMCE 8, with `user_id` and `fetch_users` (the User Lookup
+  API) as the replacement. They still work.
+
+### Other
+
+* **Enhanced Media Embed** is named as the plugin for rich media embeds in
+  `premium-plugins.md`, with the note that it needs the core `media` plugin as
+  well.
+
 ## 0.6.0
 
 ### New: upgrades from TinyMCE 5, 6 and 7 to TinyMCE 8

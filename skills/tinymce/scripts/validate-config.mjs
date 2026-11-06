@@ -70,6 +70,7 @@ const FAILURE_MODE = {
   'stale-self-hosted-copy': 'stale-self-hosted-copy',
   'template-without-id': 'template-without-id',
   'autoresize-height-ignored': 'autoresize-height-ignored',
+  'missing-token-provider': 'export-without-token',
 };
 
 /** License problems are the most frequent and most damaging failure, so they are reported first. */
@@ -602,6 +603,22 @@ const validateOne = (src, file, context) => {
     add('info', 'hybrid-deployment',
       'Self-hosted TinyMCE with premium plugins from Tiny Cloud (a hybrid deployment): the API key belongs in the Tiny Cloud plugins URL, and the editor needs `license_key` as a self-hosted editor does.',
       'See references/deployment.md → Hybrid: self-hosted editor, premium plugins from Tiny Cloud.');
+  }
+
+  // Export to PDF, Export to Word and Import from Word use the Tiny Cloud conversion service
+  // unless `<plugin>_service_url` points at a self-hosted one, and that service requires a JWT.
+  // Without `<plugin>_token_provider` a trial works with a watermark (and a page limit for
+  // Import from Word), so the gap only shows when the trial ends. A warning, not an error:
+  // the editor itself works.
+  if (cloud || hybrid) {
+    const names = { exportpdf: 'Export to PDF', exportword: 'Export to Word', importword: 'Import from Word' };
+    for (const [plugin, name] of Object.entries(names)) {
+      if (!loaded.has(plugin)) continue;
+      if (new RegExp(`\\b${plugin}_(?:token_provider|service_url)\\s*:`).test(code)) continue;
+      add('warn', 'missing-token-provider',
+        `\`${plugin}\` uses the Tiny Cloud service, which requires a JWT, but \`${plugin}_token_provider\` is not set. During a trial ${name} works with a watermark${plugin === 'importword' ? ' and a page limit' : ''}; after the trial it needs the ${name} add-on and a JWT.`,
+        `Add \`${plugin}_token_provider\`, a function that fetches a JWT from the project's server. If that endpoint does not exist yet, say so instead of pointing at a URL that will fail. See references/premium-plugins.md.`);
+    }
   }
 
   if (major >= 7) {

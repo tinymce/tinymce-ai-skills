@@ -139,6 +139,7 @@ skills/tinymce/
 └── scripts/                          installed with the skill
     ├── validate-config.mjs           static validation of a TinyMCE config
     ├── health-check.js               runtime report, run in the browser
+    ├── health-check.mjs              the same report in a headless browser
     └── catalogue.json                machine-readable plugin catalogue
 
 scripts/                              maintainer tooling, not installed
@@ -182,7 +183,17 @@ node .claude/skills/tinymce/scripts/validate-config.mjs --upgrade src/editor.js 
 For a running editor, evaluate `scripts/health-check.js` from the same directory
 in the browser console:
 it reports the running version, read-only mode, which configured plugins actually
-loaded, and missing required options.
+loaded, and missing required options. Without a browser at hand, run the same
+report headless against the running app:
+
+```bash
+node .claude/skills/tinymce/scripts/health-check.mjs http://localhost:5173/
+```
+
+It uses the project's own Playwright (`playwright`, `playwright-core` or
+`@playwright/test`) and exits with code 2 if there is none; it never installs it.
+It adds the errors the page threw, console errors and failed requests to the
+report, and `--screenshot <file.png>` saves a picture of the page.
 
 The skill is installed inside the project (for example in `.claude/skills/` or
 `.agents/skills/`), so a linter that checks the whole project also checks these
@@ -198,7 +209,7 @@ part of the application.
   `npx skills update`, or install a newer tag, when you choose to. The skill
   tells the agent to mention it once when it notices it is older than the
   TinyMCE in the project.
-* **What runs on your machines.** The skill is Markdown plus three files in
+* **What runs on your machines.** The skill is Markdown plus four files in
   `skills/tinymce/scripts/`:
   * `validate-config.mjs` reads only the files passed to it, the nearest
     `package.json`, and the TinyMCE version files under `node_modules/tinymce`
@@ -206,6 +217,10 @@ part of the application.
     requests.
   * `health-check.js` runs in the browser page, reads the editors' state, and
     changes nothing.
+  * `health-check.mjs` opens the URL it is given in a headless browser from the
+    project's own Playwright and evaluates `health-check.js` there. It installs
+    nothing, types nothing, and writes only a screenshot when asked for one; the
+    page loads whatever it normally loads.
   * `catalogue.json` is data.
 * **Network use is by the agent, not the scripts:** it reads pages of the
   public documentation at `www.tiny.cloud/docs`, and the documentation MCP
