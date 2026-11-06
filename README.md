@@ -157,9 +157,9 @@ skills/tinymce/
 scripts/                              maintainer tooling, not installed
 ├── verify-catalogue.mjs              re-verify the catalogue against npm
 ├── verify-upgrade-catalogue.mjs      re-verify the upgrade data against the TinyMCE source
-├── verify-upgrade-changelog.mjs      list new releases' changelog entries to review (daily in CI)
+├── verify-upgrade-changelog.mjs      list new releases' changelog entries to review (weekly in CI)
 ├── diff-public-api.mjs               list public API members removed between two releases
-├── verify-docs-links.mjs             check every linked docs page still exists (daily in CI)
+├── verify-docs-links.mjs             check every linked docs page still exists (weekly in CI)
 ├── docs-tracking.mjs                 tag the skill's docs links and keep the tagging rules in sync
 ├── changelog.mjs                     changelog entries as one file per change
 ├── release.mjs                       check and prepare a release; verify a release tag
@@ -263,8 +263,8 @@ npm run docs:verify-links  # check every documentation page the skill links to s
 ```
 
 `catalogue:verify` fails on drift, so a plugin renamed or removed upstream breaks
-the build rather than quietly becoming wrong advice. The daily drift workflow
-also runs `catalogue:review-changelog` and `docs:verify-links`, and keeps one
+the build rather than quietly becoming wrong advice. The weekly drift workflow
+(Thursdays, after TinyMCE's usual Wednesday release) also runs `catalogue:review-changelog` and `docs:verify-links`, and keeps one
 issue open for each while it has something to report.
 
 **When a new major version ships:** run `catalogue:diff-api` from the last

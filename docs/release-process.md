@@ -103,7 +103,8 @@ mechanically:
   self-test, and the catalogue check on every push and pull request. Drift fails
   the build; an npm outage is only a warning.
 * **Catalogue drift** (`.github/workflows/drift.yml`) re-checks the catalogue
-  against the latest TinyMCE release every day. On drift it opens a single
+  against the latest TinyMCE release every Thursday, the morning after TinyMCE's
+  usual Wednesday release, and can be run by hand from the Actions tab. On drift it opens a single
   `catalogue-drift` issue and keeps it updated. On a clean check against a new
   release it records the release in `catalogue.json` and in the skill's
   `verified_against` and `last_validated` front matter — **never edit those two
