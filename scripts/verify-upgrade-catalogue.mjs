@@ -57,8 +57,10 @@ for (const e of cat.changes?.options ?? []) {
   const isPremium = premiumPrefix.test(e.id) || premiumPrefix.test(e.now ?? '');
   if (isPremium && !premium) { skipped++; continue; }
   checked++;
-  if (e.type !== 'deprecated' && known.has(e.id)) bad(`${e.id} is listed as ${e.type} but is still registered at ${ref}`);
-  if (e.type === 'deprecated' && !known.has(e.id)) bad(`${e.id} is listed as deprecated but is not registered at ${ref} — it was removed`);
+  // deprecated and changed options still exist; removed and renamed ones must not.
+  const present = e.type === 'deprecated' || e.type === 'changed';
+  if (!present && known.has(e.id)) bad(`${e.id} is listed as ${e.type} but is still registered at ${ref}`);
+  if (present && !known.has(e.id)) bad(`${e.id} is listed as ${e.type} but is not registered at ${ref} — it was removed`);
   if (e.type === 'renamed' && !known.has(e.now)) bad(`${e.id} → ${e.now}: the new name is not registered at ${ref}`);
 }
 

@@ -101,17 +101,30 @@ while reproducing.
 |---|---|---|
 | Editor renders, cannot type, **wrapper integration** | `license_key` placed in the config; Vue and Svelte drop it (Angular swaps in `gpl`) | Move it to the wrapper's `licenseKey` prop — see `frameworks.md`. Silent in JavaScript projects. |
 | Editor renders, cannot type (self-hosted) | Missing / invalid / v7-format `license_key` | Set a v8 key or `license_key: 'gpl'`; add `licensekeymanager` for commercial self-hosted. |
+| *The editor is disabled because the TinyMCE license key could not be validated* (console names the **License Key Manager**) | Self-hosted, a non-`gpl` key (or `licensekeymanager` listed), and the key manager did not load: not copied, or not imported in a bundle | Serve or import `licensekeymanager` from `tinymce-premium` at the same version. |
+| *…Commercial License Key Manager plugin was unable to load additional required resources* | The key manager's `js/commerciallicensekeymanager.js` is missing: the folder was copied incompletely, or a bundle imported `plugin.js` | Copy the whole `licensekeymanager` folder; in a bundle import `licensekeymanager/index.js`. |
+| *…the license key provided is invalid* `[key-format-invalid]` or another type | A TinyMCE 7 key, a placeholder, or a key pasted incompletely | Paste the exact TinyMCE 8 key from the Tiny account. |
+| *…the license key is not valid with this version of TinyMCE* | The key is locked to another TinyMCE version | Install the version the key covers, or get a key for this one. |
+| *…the license key has expired* / *will be disabled in the near future* | Time-based key expired or in its grace period | Replace the key before the grace period ends. |
+| *The editor is disabled because the TinyMCE API key could not be validated* | `api_key` set on a self-hosted editor, or the key manager could not load on Tiny Cloud | Self-hosted: remove `api_key`. |
+| *…an ONLINE+ license key can only be configured for a self-hosted deployment* / *…requires a secure context* | A trial key with a Tiny Cloud script or `apiKey`, or served over plain HTTP | Trial keys only on a self-hosted editor, over HTTPS or `localhost`. |
+| *The "<plugin>" plugin requires a valid TinyMCE license key* / *One or more premium plugins are disabled due to license key restrictions* | A premium plugin with `license_key: 'gpl'`, or a plan that does not include it | A commercial key, or check the plan. |
+| *The "<plugin>" plugin requires at least version X of TinyMCE* | `tinymce-premium` is newer than `tinymce` (often lockfile drift) | Install the same version of both. |
+| *Failed to load plugin: <name> from url <url>* (or icons, language, model, license key manager) | The file is not served at that URL: assets not copied, wrong `base_url`, or the premium package missing | Open the URL; fix the copy step or `base_url`. |
+| *Invalid value passed for the <option> option* | The option has the wrong type; TinyMCE ignores it and uses the default | Fix the value's type (a function where a function is expected, and so on). |
+| *The token provider needs to return a promise* (Export, Import) | `*_token_provider` returns a value, not a Promise of `{ token }` | Return the `fetch(...)` chain, resolving to `{ token: '<jwt>' }`. |
 | In-editor API key warning / "invalid API key" | Cloud build with a missing, wrong, or domain-restricted key | Check the key and its approved domains in the Tiny Account. |
 | `window is not defined` / hydration error | Editor created during SSR | Load client-side only (Next `dynamic(ssr:false)`, Nuxt `<ClientOnly>`, Angular SSR guard, Svelte `onMount`). |
 | `ssr: false is not allowed with next/dynamic in Server Components` | The `dynamic()` call sits in a Next.js App Router **Server Component** | Move the dynamic import into its own `'use client'` component and render that from the page — two-file pattern in `frameworks.md`. |
 | Toolbar button missing | Plugin not named in `plugins`, or wrong button identifier | Add the plugin; check the available-toolbar-buttons list for the exact id. |
 | Plugin has no visible effect | Plugin loaded but no toolbar/menu entry added | Add its button to `toolbar` or its item to a menu. |
-| Premium plugin loads but does nothing | **Missing required option** — the most common premium failure, and silent | Check the required-config column in `premium-plugins.md`: `tinycomments_mode`, `revisionhistory_fetch`, `mergetags_list`, `advtemplate_list`, `tinymceai_token_provider`, `uploadcare_public_key`. |
+| Premium plugin loads but does nothing | **Missing required option** — the most common premium failure; most say so only in the console | Check the required-config column in `premium-plugins.md`: `tinycomments_mode`, `revisionhistory_fetch`, `mergetags_list`, `advtemplate_list`, `tinymceai_token_provider`, `uploadcare_public_key`. |
 | Premium plugin absent from `tinymce.activeEditor.plugins` | Self-hosted build without `tinymce-premium`, no commercial key, or not covered by the plan | `npm install tinymce-premium@^8` at a matching version plus a valid key, or use a cloud build. Check the plan if only some premium plugins are missing. |
-| AI buttons nowhere to be seen, plugin loaded | A custom `toolbar` string was set — AI buttons are automatic **only** when `toolbar` is omitted | Add `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` to the toolbar string. |
-| Self-hosted premium reports "service URL is not set" | Service-backed plugin without `online_license_services_opt_in` (trial) or a self-hosted service | Set `online_license_services_opt_in: true`, or configure the self-hosted service. See `licensing.md`. |
+| AI buttons not on the toolbar, plugin loaded | A custom `toolbar` string replaces the default one, which has the AI buttons (they stay in the Tools menu) | Add `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` to the toolbar string. |
+| Console: *You need to specify the linkchecker_service_url setting*, *…requires the exportpdf_service_url to be configured*, *No service URL provided in "tinymceai_service_url" option* | Self-hosted service-backed plugin with no service: no `online_license_services_opt_in` on a trial key, or a commercial key with no service URL | Trial: `online_license_services_opt_in: true`. Commercial: set each `*_service_url` (TinyMCE AI: `https://tinymceai.api.tiny.cloud`). See `licensing.md`, `tinymceai.md`. |
+| Notification or console `TinyMCE AI Error: …` (token, JWT, `aud`, permissions) | The token provider or the token it returns | Section 6 of `tinymceai.md` maps each message to its fix. |
 | Trial license key rejected on a LAN address | Trial keys need a **secure context** | Serve over HTTPS or from `localhost`. |
-| Duplicate image buttons / conflicting upload handlers | `uploadcare` included alongside `image` / `editimage` | Remove `image` and `editimage` when Media Optimizer is in use. |
+| *Unable to initialize uploadcare due to the presence of incompatible plugins* | `uploadcare` alongside `image` or `editimage` | Remove the plugins the console names when Media Optimizer is in use. |
 | CSS ignored inside the editor | Classic mode iframe isolation | Use `content_css` / `content_style`, not page CSS. |
 | Saved content looks wrong on the site | Editor content CSS not applied to the rendering page | Apply the same stylesheet where output is displayed. |
 | Markup stripped on load or paste | Schema filtering; stricter v8 sanitization | Load the relevant plugin; widen with `extended_valid_elements`; check the v7→v8 guide. |
@@ -119,5 +132,13 @@ while reproducing.
 | Editor UI broken inside a web component | Shadow DOM setup not followed | Route to the shadow DOM guide. |
 | Lightning-bolt upgrade button unwanted | Community self-hosted promotion | Set `promotion: false`. |
 | Editor invisible / zero height in a flex or tab container | Container has no resolved height, or was hidden at init | Set an explicit `height`; initialize after the container is visible. |
+
+Every license and API key message, with its cause, is listed under **License Key
+Error Messages** on
+https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md; Tiny Cloud's
+domain, referrer and entitlement notifications are on
+https://www.tiny.cloud/docs/tinymce/latest/cloud-troubleshooting/index.md.
+`scripts/health-check.js` reads the editor's notifications and adds the likely
+cause to each.
 
 When you solve something the docs do not explain, report it (`skill-feedback.md`).

@@ -104,12 +104,12 @@
     e.pluginsConfigured = configured;
     e.pluginsLoaded = Object.keys(ed.plugins || {}).sort();
     e.pluginsMissing = configured.filter((p) => !e.pluginsLoaded.includes(p));
-    // `licensekeymanager` validates commercial keys only. Tiny Cloud's `plugins.min.js` adds it
-    // to `plugins` in a hybrid deployment, and with `license_key: 'gpl'` it does not load and is
-    // not needed, so its absence is not a failure there.
-    if (String(opt('license_key') || '').toLowerCase() === 'gpl' && e.pluginsMissing.includes('licensekeymanager')) {
+    // `licensekeymanager` registers as the editor's license key manager, not as an editor plugin,
+    // so it never appears in `editor.plugins` even when it loaded. When it is needed and did not
+    // load, TinyMCE disables the editor, which the read-only check above reports.
+    if (e.pluginsMissing.includes('licensekeymanager')) {
       e.pluginsMissing = e.pluginsMissing.filter((p) => p !== 'licensekeymanager');
-      note((many ? '[' + ed.id + '] ' : '') + '`licensekeymanager` is in `plugins` but did not load; with `license_key: \'gpl\'` it is not used.');
+      e.licenseKeyManager = !!ed.licenseKeyManager;
     }
     if (e.pluginsMissing.length) {
       problem('Configured but NOT loaded: ' + e.pluginsMissing.join(', ')
@@ -161,8 +161,17 @@
     if (e.pluginsLoaded.includes('tinymceai')) {
       const tbRaw = opt('toolbar');
       const tb = Array.isArray(tbRaw) ? tbRaw.join(' ') : tbRaw;
-      if (isSet('toolbar') && typeof tb === 'string' && tb && !/tinymceai-(chat|quickactions|review)/.test(tb)) {
-        problem('`tinymceai` is loaded but no AI button is in the custom toolbar — the AI features are invisible.');
+      if (isSet('toolbar') && typeof tb === 'string' && tb && !/tinymceai-(chat|quickactions|review)|\bai-(quickactions|chat)-[\w-]+/.test(tb)) {
+        // The default Tools menu lists the AI items, so with a menu bar they are reachable.
+        (opt('menubar') === false ? problem : (m) => note((many ? '[' + ed.id + '] ' : '') + m))(
+          '`tinymceai` is loaded but no AI button is in the custom toolbar'
+          + (opt('menubar') === false ? ' and the menu bar is off — the AI features cannot be reached.' : '; the AI items are only in the Tools menu.'));
+      }
+      // A self-hosted editor has no default AI service; the trial opt-in fills it in for trial keys only.
+      const trialOptIn = /^ONLINE\+/i.test(String(opt('license_key') || '')) && opt('online_license_services_opt_in') === true;
+      if (!opt('api_key') && !opt('tinymceai_service_url') && !trialOptIn) {
+        problem('`tinymceai` is loaded on a self-hosted editor with no `tinymceai_service_url`, so every AI request fails. '
+          + "Set it to 'https://tinymceai.api.tiny.cloud' for Tiny Cloud AI, or to the on-premises service's base URL.");
       }
     }
 
@@ -181,6 +190,47 @@
           ? ' and the editor is not working as configured — use one: an API key for Tiny Cloud, `license_key` for self-hosted.'
           : '; the editor is editable and every plugin loaded, so this is harmless here (the Angular wrapper always sets `license_key`, and in a hybrid deployment Tiny Cloud\'s `plugins.min.js` supplies the API key).'));
     }
+    // Trial keys (ONLINE+) work only on a fully self-hosted editor, in a secure context.
+    if (/^ONLINE\+/i.test(String(licenseKey || ''))) {
+      if (apiKey) problem('A trial (`ONLINE+`) license key is set on an editor that also has an API key: trial keys work only when TinyMCE is self-hosted.');
+      if (typeof isSecureContext !== 'undefined' && isSecureContext === false) {
+        problem('A trial (`ONLINE+`) license key needs a secure context: serve the page over HTTPS or from localhost.');
+      }
+      if (opt('online_license_services_opt_in') !== true) {
+        note((many ? '[' + ed.id + '] ' : '') + 'Trial key without `online_license_services_opt_in: true`: service-backed premium plugins (spell checking, link checking, export, import, AI) have no service.');
+      }
+    }
+
+    // Error and warning notifications the editor is showing, with what usually causes each.
+    // The wording is TinyMCE's; the hint points at the fix. See references/gotchas.md.
+    const hints = [
+      [/token|JWT|TinyMCE AI/i, 'TinyMCE AI authentication: see references/tinymceai.md, section 6.'],
+      [/license key has not been provided/i, 'set `license_key` (`gpl`, or a TinyMCE 8 key).'],
+      [/license key could not be validated/i, 'the License Key Manager did not load (serve or import `licensekeymanager` from `tinymce-premium`), or the key is a placeholder.'],
+      [/license key provided is invalid/i, 'not a valid TinyMCE 8 key: paste the exact key (a TinyMCE 7 key or a placeholder gives this).'],
+      [/not valid with this version/i, 'the key is locked to another TinyMCE version: use that version, or get a key for this one.'],
+      [/expired/i, 'the license key has expired or is in its grace period: replace it.'],
+      [/API key could not be validated/i, 'check the API key and that its subscription is active; a self-hosted editor should have no `api_key`.'],
+      [/domain is not registered/i, 'approve this domain for the API key in the Tiny Account.'],
+      [/premium plugins are disabled|not enabled on your API key/i, 'a premium plugin is not covered: a `gpl` key, or a plan without it.'],
+      [/ONLINE\+/, 'a trial key problem: see the ONLINE+ entries under License Key Error Messages on the license key page.'],
+      [/incompatible plugins/i, 'remove the plugins the console names (for example `image` or `editimage` with `uploadcare`).'],
+      [/Failed to initialize plugin/i, 'a plugin threw during setup: the console has the error.'],
+    ];
+    const notes = ed.notificationManager && typeof ed.notificationManager.getNotifications === 'function'
+      ? ed.notificationManager.getNotifications() : [];
+    e.notifications = [];
+    for (const n of notes) {
+      const type = n && n.settings ? n.settings.type : undefined;
+      const el = n && typeof n.getEl === 'function' ? n.getEl() : null;
+      const text = String((n && n.settings && n.settings.text) || (el && el.textContent) || '').trim();
+      if (!text) continue;
+      e.notifications.push({ type: type || 'info', text: text });
+      if (type !== 'error' && type !== 'warning') continue;
+      const hint = hints.find(([re]) => re.test(text));
+      problem('Notification: "' + text + '"' + (hint ? ' — ' + hint[1] : ''));
+    }
+
     if (!apiKey && !licenseKey) {
       note((many ? '[' + ed.id + '] ' : '') + 'No credential in the editor options — fine if it comes from the Tiny Cloud script URL'
         + (Number(tinymce.majorVersion) < 7 ? ' or the version has no license key (5.x and 6.x).' : '.'));

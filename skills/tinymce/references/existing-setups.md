@@ -60,10 +60,10 @@ The common request, and the one most likely to be over-served.
 
 | Move | What actually changes |
 |---|---|
-| Cloud → self-hosted | Remove `api_key`, add `license_key`; install `tinymce` (+ `tinymce-premium`); serve assets and set `base_url`; add `licensekeymanager` for commercial keys; premium services need `online_license_services_opt_in` or self-hosted services |
+| Cloud → self-hosted | Remove `api_key`, add `license_key`; install `tinymce` (+ `tinymce-premium`); serve assets and set `base_url`; add `licensekeymanager` for commercial keys; premium services need `online_license_services_opt_in` (trial keys) or a service URL each (commercial keys: for TinyMCE AI, `tinymceai_service_url: 'https://tinymceai.api.tiny.cloud'`) |
 | Self-hosted → cloud | Remove `license_key` and `base_url`, add the API key, drop the local asset copy step, approve the domains |
 | OSS → premium, self-hosted | `npm install tinymce-premium` at the matching version, swap `'gpl'` for the commercial key, add `licensekeymanager`, then add plugins with their required options |
-| Trial → paid | Usually just the key. **Also replace any trial-only endpoint** — the `demo.api.tiny.cloud` AI token provider is the one that gets forgotten and then fails in production. |
+| Trial → paid | The key, and on a self-hosted editor every service the trial opt-in supplied: with a commercial key, set `tinymceai_service_url` and the other service URLs (see `licensing.md`). **Also replace any trial-only endpoint** — the `demo.api.tiny.cloud` AI token provider is the one that gets forgotten and then fails in production. |
 
 **Never leave both credentials set.** `api_key` and `license_key` together is a
 misconfiguration the validator flags.

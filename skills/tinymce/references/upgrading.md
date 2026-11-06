@@ -54,6 +54,13 @@ Do not change anything in this step.
    (`tinymce.PluginManager.add`, `external_plugins`), uses of the editor API
    anywhere in the application (`editor.`, `tinymce.`, `tinyMCE.`), custom skins
    and icon packs (`skin_url`, `icons_url`), and CSS that targets `.tox-*` classes.
+   A custom plugin written for TinyMCE 5 usually needs changes beyond renamed
+   identifiers: since 6.0 plugins are no longer constructed with `new` (so code
+   that relies on `this` breaks), there is no `execCommand` handler in the plugin
+   interface, buttons use `enabled` and `setEnabled()` instead of `disabled` and
+   `setDisabled()`, loaders return promises instead of taking callbacks, and a
+   custom option must be registered with `editor.options.register` before
+   `editor.options.get` returns it.
 7. **Everything else that ships with the editor**:
    - **Language packs** — `language` and `language_url`. Packs are made for one
      major version; take TinyMCE 8 packs from the premium bundle, Tiny Cloud, or
@@ -61,7 +68,10 @@ Do not change anything in this step.
    - **On-premises services** — spell checking, hyperlinking, image proxy,
      export and import. Their containers and service license keys have their own
      versions; check each one supports TinyMCE 8 (the pages are listed in
-     `licensing.md`).
+     `licensing.md`). TinyMCE 8.0 ships them as containers only (no Java WAR
+     files), and from 8.4 Export to PDF needs version 2.0.0 or later of a
+     self-hosted converter. Self-hosted TinyMCE AI is new in 8.7: see
+     `tinymceai.md`.
    - **How premium plugins arrive** — a premium ZIP needs the TinyMCE 8 premium
      ZIP from the Tiny account; from 8.3 the `tinymce-premium` npm package is an
      alternative.
@@ -107,8 +117,10 @@ can change the cost of the upgrade. The validator lists it first.
 
 ## 3. Get the upgrade worklist
 
-Pass every file that configures an editor, every custom plugin file, and every
-file that calls the editor API:
+Pass every file that configures an editor, every custom plugin file, every file
+that calls the editor API, and the stylesheets and end-to-end tests that target
+the editor (`.css`, `.less`, `*.spec.*`): the checks for changed markup and
+selectors run on every file passed.
 
 ```bash
 node <skill-dir>/scripts/validate-config.mjs --upgrade src/editor.js src/plugins/*.js index.html
@@ -182,23 +194,41 @@ tied to this project, not "probably fine".
    update the lockfile; never edit the lockfile by hand.
 2. **Tiny Cloud URL.** Change the major in the script URL
    (`/tinymce/5/` → `/tinymce/8/`), or the wrapper's `cloudChannel` if it is set.
-   The API key stays the same; check its approved domains still match.
-3. **Credential.** Apply the license decision from step 2.
-4. **Language packs**, where the project has them: replace them with TinyMCE 8
-   packs.
-5. **Every `apply` entry** from the checklist: options, plugins, toolbar and menu
+   The API key stays the same; check its approved domains still match. **Change
+   the wrapper, the channel and the configuration together:** the wrapper
+   versions below default to Tiny Cloud's TinyMCE 8 channel, so moving the wrapper
+   on its own runs TinyMCE 8 with the old configuration. To move editor by
+   editor, set `cloudChannel` explicitly on each one. A self-hosted wrapper
+   (`tinymceScriptSrc` and the like) must point at the new copy.
+3. **Bundled builds.** A bundle that imports TinyMCE's files needs
+   `import 'tinymce/models/dom'` from 6.0 (without it the editor never
+   initializes), and its skin and content CSS imports checked again: `skin.js`
+   imports go with the default `skin`, CSS imports with `skin: false` (see
+   `failure-modes.md` → `bundled-skin-disabled`). Every premium plugin in the
+   bundle comes from `tinymce-premium` at the same version as `tinymce`, and the
+   License Key Manager is imported from its `index.js`, which brings the files it
+   loads later.
+4. **Look and feel.** 6.0 changed the default skin; `skin: 'tinymce-5'` (or
+   `'tinymce-5-dark'`) keeps the TinyMCE 5 look if the user wants it. Custom
+   skins, icon packs and CSS that target `.tox-*` must be rebuilt or checked
+   against TinyMCE 8: 7.0 added custom tooltips, 7.1 made the dialog title an
+   `h1`, and 8.0 split each split button into two.
+5. **Credential.** Apply the license decision from step 2.
+6. **Language packs**, where the project has them: replace them with TinyMCE 8
+   packs (named with hyphens, such as `en-GB`, since 8.0).
+7. **Every `apply` entry** from the checklist: options, plugins, toolbar and menu
    identifiers, custom code. Change only what the entry requires — an upgrade is
    not the moment to redesign the toolbar.
-6. **Deprecated APIs too.** A deprecated API that still works is an unfinished
+8. **Deprecated APIs too.** A deprecated API that still works is an unfinished
    upgrade: it breaks in the next major. The validator lists the ones it finds,
    and TinyMCE logs a console warning for deprecated options, plugins, and some
    APIs (for example `editor.fire`). `tinymce.d.ts` does not mark deprecations, so
    do not rely on the types for this.
-7. **Old version strings.** Search the project for the old version number and
+9. **Old version strings.** Search the project for the old version number and
    major (`/tinymce/5/`, `5.10`, `tinymce@5`), excluding `node_modules`, build
    output, `.git`, and lockfiles. Version numbers in code — CDN URLs, constants,
    Docker files, CI caches — are in no guide.
-8. **Self-hosted files.** Run the step that copies TinyMCE into the served folder
+10. **Self-hosted files.** Run the step that copies TinyMCE into the served folder
    again — `npm install tinymce@8` does not run the project's `postinstall` — and
    rebuild custom skins and icon packs against TinyMCE 8 if the project has them.
    See `deployment.md`.
@@ -232,6 +262,18 @@ tied to this project, not "probably fine".
      example `<s>` instead of a styled `<span>` for strikethrough). These are expected when a
      guide or the validator announced them; name each one, because they matter to
      anything downstream that reads the HTML.
+   - **Real saved documents**, not only the sample: ask for a handful of stored
+     documents that use the most features, load each into the upgraded editor,
+     and diff `getContent()` against what was stored. Look for colors rewritten
+     as hex, table heights and alignment, `<strike>`, decorative images, and
+     **HTML comments**: from 8.0, comments that contain markup and conditional
+     comments may be removed when content is loaded, and are then lost at the
+     next save (`allow_html_in_comments` keeps them, at a security cost). The user
+     decides whether to migrate stored content in bulk or accept the change on
+     the next edit, and tells whoever consumes the HTML (email, PDF, search).
+   - **End-to-end tests**: selectors that use button `title` attributes, a
+     `div.tox-dialog__title`, or the old split-button markup, and the More
+     button's `aria-pressed` (now `aria-expanded`), need updating.
 4. **Without a browser**, give the user these checks and the baseline, and say
    in the report that they were not run.
 

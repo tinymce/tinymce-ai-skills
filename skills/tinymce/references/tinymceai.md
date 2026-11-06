@@ -1,0 +1,154 @@
+# TinyMCE AI (`tinymceai`)
+
+Read this when a project uses or asks for TinyMCE AI. It holds the parts of the
+setup that rarely change: which setup the project has, what the editor needs
+for each, the token contract, and what each error means. For anything that
+changes often (model ids, the on-premises container, its environment
+variables, the full permission list), read the linked page instead of relying
+on memory. Fetch pages as markdown by appending `index.md`.
+
+`tinymceai` is a paid feature. The legacy `ai` plugin and `ai_request` are
+deprecated; never use them, and do not load `ai` next to `tinymceai`.
+
+## 1. Which setup is this?
+
+Every TinyMCE AI request goes to one service URL with a JWT from
+`tinymceai_token_provider`. What changes between setups is the URL and how the
+token is signed.
+
+| Setup | Service URL | Token signed with | `aud` claim |
+|---|---|---|---|
+| Editor from **Tiny Cloud** (API key) | Nothing to set | An RS256 (or RS384, RS512, PS256, PS384, PS512) private key on your server; the public key is added under JWT Keys in the Tiny Account. **HS256 is rejected.** | The Tiny Cloud API key |
+| **Self-hosted** editor, **trial** (`ONLINE+`) key with `online_license_services_opt_in: true` | Filled in automatically for the trial | As for Tiny Cloud, or the demo identity service during the trial | The Tiny Cloud API key |
+| **Self-hosted** editor, **commercial** key, using Tiny Cloud AI | **`tinymceai_service_url: 'https://tinymceai.api.tiny.cloud'`**: required. The opt-in fills it in for trial keys only, so moving from trial to a paid key breaks AI without it. | As for Tiny Cloud | The Tiny Cloud API key |
+| **On-premises** AI service | The service's **base URL only**, e.g. `https://ai.example.com`. No `/v1/…` path. | HS256 with the **API Secret** of an access key created in the service's Management Panel. Not the environments management secret: that gives `invalid-jwt-signature`. | The **Environment ID**, as a string (not an array) |
+
+Version floors: a self-hosted editor needs TinyMCE and `tinymce-premium`
+**8.7.0 or later** for `tinymceai`; several editors sharing one AI session
+(`tinymceai_group`) needs **8.10 or later**.
+
+Sources: https://www.tiny.cloud/docs/tinymce/latest/tinymceai/index.md (see
+`tinymceai_service_url` and Availability),
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/index.md,
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-jwt/index.md,
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-multi-editor/index.md.
+
+## 2. The token provider: same contract everywhere
+
+```js
+tinymceai_token_provider: () =>
+  fetch('/api/tinymceai-token', { credentials: 'include' })
+    .then((response) => {
+      if (!response.ok) throw new Error('TinyMCE AI token endpoint returned ' + response.status);
+      return response.json();          // the endpoint returns { "token": "<jwt>" }
+    })
+```
+
+- It is a **function** that returns a **Promise of `{ token: string }`**. An
+  endpoint that returns the JWT as plain text must be wrapped:
+  `.then((r) => r.text()).then((token) => ({ token }))`. Returning the bare
+  string is the most common mistake.
+- The first token is requested **while the editor loads**. A failing endpoint
+  does not stop the editor: an error notification appears and every AI request
+  fails until the endpoint works. Reload the page after fixing it.
+- The JWT needs `sub`, `aud`, `iat`, `exp` and an **`auth.ai.permissions`**
+  array. `sub` is an opaque user id, not an email address or other personal
+  data. Tokens older than 24 hours are rejected; a short `exp` (minutes) is
+  normal, and the provider is called again shortly before it.
+- Every token in one editor session must carry the **same `sub` and `aud`**.
+  When the signed-in user changes, reload the editor.
+- Start from the smallest permission set and add what the features in use need:
+  `ai:conversations:read`, `ai:conversations:write`, `ai:models:agent`,
+  `ai:actions:system:*`, `ai:reviews:system:*`. A request without a needed
+  permission returns 403 `missing-permissions`, which names what is missing.
+  Full list: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-permissions/index.md
+- **Never put `ai:admin` in a token sent to the editor.** It is for back-end
+  administration calls only.
+
+The signing code belongs on the server, and its private key or API Secret never
+reaches the browser. Node.js and PHP examples:
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-with-jwt-authentication-nodejs/index.md.
+
+## 3. Trial: the demo identity service
+
+During a Tiny Cloud trial, `demo.api.tiny.cloud` issues tokens without a back
+end. Read the current endpoints from the JWT page above rather than copying
+them from memory. Three things trip people up:
+
+- The URL takes the **Tiny Cloud API key**, not the license key. A self-hosted
+  trial needs its Tiny Cloud API key for this.
+- The token comes back as **text**: wrap it as `{ token }`.
+- Create the session **once per page**, not inside each editor's provider, or
+  several editors on one page get different users.
+
+It ends with the trial. Whenever you set it up, say plainly that it must be
+replaced by a real endpoint before the trial ends, and leave a comment in the
+code saying so.
+
+## 4. On-premises: the editor side
+
+The on-premises service has its own setup (container, database, Redis, model
+providers): follow https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/index.md
+and its getting-started and production pages. What the editor and its
+deployment need:
+
+- `tinymceai_service_url` set to the service's base URL, and a token endpoint
+  that signs with HS256 and the access key's API Secret, `aud` = Environment ID.
+- Create the environment and access key in the Management Panel. A token for an
+  environment that does not exist gives *Invalid API key provided in JWT token
+  (aud) claim*.
+- The **browser** calls the service directly, so it needs a URL the user's
+  browser can reach, over HTTPS.
+- The service's allowed origins must include the page's origin (otherwise CORS
+  errors), a Content Security Policy needs the service in `connect-src`, and a
+  reverse proxy must not buffer responses (streamed answers stall).
+- Models other than the default need their own `ai:models:…` permissions.
+
+Errors and fixes: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-troubleshooting/index.md
+and the common integration errors on
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-frameworks/index.md.
+
+## 5. Options worth setting
+
+- **Toolbar.** The default toolbar and the Tools menu include the AI items. A
+  custom `toolbar` string needs `tinymceai-chat`, `tinymceai-quickactions` and
+  `tinymceai-review` (or the individual `ai-quickactions-…` and `ai-chat-…`
+  items) to put them on the toolbar.
+- **`content_id`**, set per document, keeps each document's conversations to
+  itself. Without it every conversation the user has appears in every document.
+- **`tinymceai_default_model`**: leave it unset, or use `agent-1`. Other model
+  ids change over time; an unknown one is ignored with a console message.
+  Current models: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-models/index.md
+
+## 6. What each error means
+
+The cause is in the browser console as `TinyMCE AI Error: …`, and the ones
+about the token also appear as a notification when the editor loads. Read the
+console before changing the configuration.
+
+| Message | Cause | Fix |
+|---|---|---|
+| `No token provider configured` | `tinymceai_token_provider` is missing, or is not a function | Add the provider (section 2) |
+| `JWT token provider did not return a promise` | The provider returns a value, not a Promise | Return the `fetch(...)` chain |
+| `Invalid JWT token provider result` | The provider resolved to a string or the wrong shape | Resolve to `{ token: '<jwt>' }` |
+| `Invalid JWT token payload` | A required claim is missing | Add `sub`, `aud`, `iat`, `exp`, `auth.ai.permissions` |
+| `JWT token has expired` | `exp` passed, or the server clock is wrong | Shorter-lived tokens are fine; check the server clock |
+| `JWT token claims (sub or aud) have changed…` | The user or key changed mid-session | Reload the editor when the user changes |
+| HTTP 403 `missing-permissions` | The token lacks a permission the request needs | Add the permission it names |
+| `No service URL provided in "tinymceai_service_url" option` | Self-hosted editor with no service URL (commercial key, or no opt-in) | Set `tinymceai_service_url` (section 1) |
+| `Invalid API key provided in JWT token (aud) claim` | `aud` is not the API key (Cloud) or not an existing Environment ID (on-premises) | Fix `aud`; on-premises, create the environment first |
+| `invalid-jwt-signature` (on-premises) | Signed with the wrong secret or algorithm | HS256 with the access key's API Secret |
+| CORS error in the console (on-premises) | The page's origin is not allowed by the service | Add it to the service's allowed origins |
+
+## 7. What the checks catch
+
+The validator reports a self-hosted `tinymceai` with no `tinymceai_service_url`
+(`ai-service-url-missing`), a service URL with an API path
+(`ai-service-url-path`), `ai:admin` in code passed to it
+(`ai-admin-permission`), HS256 signing in a Tiny Cloud project
+(`ai-jwt-hs256-cloud`), a demo-service URL with a placeholder key
+(`placeholder-api-key`), and a self-hosted TinyMCE older than 8.7
+(`ai-version-too-old`). Pass the token endpoint's file as well as the editor
+configuration so it can see the signing code. In the browser,
+`scripts/health-check.js` reports a missing service URL, and
+`scripts/health-check.mjs` adds the console errors listed above.

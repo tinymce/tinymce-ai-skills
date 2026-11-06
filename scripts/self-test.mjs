@@ -211,7 +211,7 @@ const edge = [
   ['PHP key in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/<?php echo $apiKey; ?>/tinymce/8/tinymce.min.js"></script><script>tinymce.init({selector:'#t'})</script>`, null],
   ['template placeholder in the Tiny Cloud URL', `<script src="https://cdn.tiny.cloud/1/{{your-api-key}}/tinymce/8/tinymce.min.js"></script>`, 'placeholder-api-key'],
   ['commented-out removed plugin', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists' /* , 'paste' */]\n  // plugins: 'paste'\n})`, null],
-  ['toolbar: false with tinymceai', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:false,tinymceai_token_provider:()=>{}})`, null],
+  ['toolbar: false with tinymceai', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:false,tinymceai_service_url:'https://tinymceai.api.tiny.cloud',tinymceai_token_provider:()=>{}})`, null],
   // Options, APIs and commands changed across versions. Each expectation is a changelog line or
   // the source at the final release of each major (see `changes` in catalogue.json).
   ['renamed option on TinyMCE 8', `tinymce.init({selector:'#t',license_key:'gpl',font_formats:'Arial=arial'})`, 'renamed-option'],
@@ -285,6 +285,23 @@ const edge = [
   ['Tiny Cloud exportword with a token provider', `<Editor apiKey="abc123def456" init={{plugins:['exportword'],toolbar:'exportword',exportword_token_provider:()=>fetch('/jwt').then((r)=>r.json())}} />`, null],
   ['exportpdf against a self-hosted service', `<Editor apiKey="abc123def456" init={{plugins:['exportpdf'],toolbar:'exportpdf',exportpdf_service_url:'https://convert.example.com/'}} />`, null],
   ['hybrid exportpdf without a token provider', `<script src="/tinymce/tinymce.min.js"></script>\n<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/plugins.min.js"></script>\n<script>tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['exportpdf'],toolbar:'exportpdf'})</script>`, ['warn', 'missing-token-provider']],
+  // TinyMCE AI: service URL, token signing and permissions, version floor, demo service, toolbar.
+  ['self-hosted tinymceai, commercial key, no service URL', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:'tinymceai-chat',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())})`, 'ai-service-url-missing'],
+  ['self-hosted tinymceai on a trial opt-in, no service URL', `tinymce.init({selector:'#t',license_key:'ONLINE+T8LK:x',online_license_services_opt_in:true,plugins:['tinymceai'],toolbar:'tinymceai-chat',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())})`, ['warn', 'ai-service-url-missing']],
+  ['Tiny Cloud tinymceai needs no service URL', `<Editor apiKey="abc123def456" init={{plugins:['tinymceai'],toolbar:'tinymceai-chat',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())}} />`, null],
+  ['service URL with an API path', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:'tinymceai-chat',tinymceai_service_url:'https://ai.example.com/v1',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())})`, ['warn', 'ai-service-url-path']],
+  ['self-hosted tinymceai on TinyMCE 8.6', `tinymce.init({selector:'#t',license_key:'T8LK:x',plugins:['tinymceai'],toolbar:'tinymceai-chat',tinymceai_service_url:'https://tinymceai.api.tiny.cloud',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())})`, 'ai-version-too-old', { tinymceVersion: '8.6.0' }],
+  ['ai:admin in a token endpoint', `const payload = { aud: key, sub: id, auth: { ai: { permissions: ['ai:admin'] } } };`, ['warn', 'ai-admin-permission']],
+  ['HS256 token for Tiny Cloud AI', `jwt.sign(payload, secret, { algorithm: 'HS256' });`, ['warn', 'ai-jwt-hs256-cloud'], { related: `<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/tinymce.min.js"></script>\n<script>tinymce.init({selector:'#t',plugins:['tinymceai']})</script>` }],
+  ['HS256 token for an on-premises AI service', `jwt.sign(payload, secret, { algorithm: 'HS256' });`, null, { related: `<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/tinymce.min.js"></script>\n<script>tinymce.init({selector:'#t',plugins:['tinymceai'],tinymceai_service_url:'https://ai.example.com'})</script>` }],
+  ['demo identity service with a placeholder key', `tinymce.init({selector:'#t',plugins:['tinymceai'],toolbar:'tinymceai-chat',tinymceai_token_provider:()=>fetch('https://demo.api.tiny.cloud/1/YOUR_API_KEY/jwt/tinymceai').then((r)=>r.text()).then((token)=>({token}))})`, 'placeholder-api-key', { related: '<script src="https://cdn.tiny.cloud/1/abc123def456/tinymce/8/tinymce.min.js"></script>' }],
+  ['custom toolbar without AI buttons, menu bar shown', `<Editor apiKey="abc123def456" init={{plugins:['tinymceai'],toolbar:'bold italic',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())}} />`, ['warn', 'ai-buttons-hidden']],
+  ['custom toolbar without AI buttons, no menu bar', `<Editor apiKey="abc123def456" init={{plugins:['tinymceai'],menubar:false,toolbar:'bold italic',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())}} />`, 'ai-buttons-hidden'],
+  ['an individual AI quick action surfaces AI', `<Editor apiKey="abc123def456" init={{plugins:['tinymceai'],menubar:false,toolbar:'bold ai-quickactions-translate',tinymceai_token_provider:()=>fetch('/t').then((r)=>r.json())}} />`, null],
+  // A trial key only works on a fully self-hosted editor; some plugins need another plugin.
+  ['trial key on a Tiny Cloud editor', `<Editor apiKey="abc123def456" licenseKey="ONLINE+T8LK:eyJh.eyJi.c2ln" init={{plugins:['lists']}} />`, 'online-plus-not-self-hosted'],
+  ['advlist without lists', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['advlist'],toolbar:'bullist'})`, ['warn', 'plugin-requires']],
+  ['mediaembed with media', `<Editor apiKey="abc123def456" init={{plugins:['media','mediaembed'],toolbar:'media'}} />`, null],
   // The comment author options gave way to the User Lookup API in TinyMCE 8.
   ['tinycomments_author is deprecated', `<Editor apiKey="abc123def456" init={{plugins:['tinycomments'],toolbar:'addcomment',tinycomments_mode:'embedded',tinycomments_author:'pat'}} />`, ['warn', 'deprecated-option']],
   ['user_id and fetch_users are fine', `<Editor apiKey="abc123def456" init={{plugins:['tinycomments'],toolbar:'addcomment',tinycomments_mode:'embedded',user_id:'pat',fetch_users:(ids)=>Promise.resolve(ids.map((id)=>({id,name:id})))}} />`, null],
@@ -410,8 +427,18 @@ const health = [
   ['an inline editor is not judged on its toolbar', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => dom(0, 0) }), true],
   ['toolbar: false renders no buttons and passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: false }), getContainer: () => dom(0, 300), getContentAreaContainer: () => ({ offsetHeight: 200 }) }), true],
   ['an editing area with no height fails', v8({ ...v8Editor({ plugins: ['autoresize'], license_key: 'gpl' }), getContainer: () => dom(3, 100), getContentAreaContainer: () => ({ offsetHeight: 0 }) }), false],
-  ['hybrid with gpl: licensekeymanager from plugins.min.js that did not load passes', v8({ ...v8Editor({ plugins: ['lists', 'powerpaste', 'licensekeymanager'], license_key: 'gpl' }), plugins: { lists: {}, powerpaste: {} } }), true],
-  ['commercial key: licensekeymanager that did not load fails', v8({ ...v8Editor({ plugins: ['lists', 'licensekeymanager'], license_key: 'T8LK:x' }), plugins: { lists: {} } }), false],
+  // licensekeymanager registers as the license key manager, never in `editor.plugins`.
+  ['hybrid with gpl: licensekeymanager added by plugins.min.js passes', v8({ ...v8Editor({ plugins: ['lists', 'powerpaste', 'licensekeymanager'], license_key: 'gpl' }), plugins: { lists: {}, powerpaste: {} } }), true],
+  ['commercial key with licensekeymanager in plugins and an editable editor passes', v8({ ...v8Editor({ plugins: ['lists', 'licensekeymanager'], license_key: 'T8LK:x' }), plugins: { lists: {} } }), true],
+  ['commercial key whose key manager did not load (editor disabled) fails', v8({ ...v8Editor({ plugins: ['lists', 'licensekeymanager'], license_key: 'T8LK:x', disabled: true }), plugins: { lists: {} }, mode: { get: () => 'readonly' } }), false],
+  // Notifications the editor shows are read and explained.
+  ['a license error notification fails, with its cause', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'T8LK:x' }), notificationManager: { getNotifications: () => [{ settings: { type: 'error', text: 'The editor is disabled because the TinyMCE license key could not be validated.' } }] } }), false],
+  ['an info notification is not a problem', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl' }), notificationManager: { getNotifications: () => [{ settings: { type: 'info', text: 'Handbook loaded' } }] } }), true],
+  // TinyMCE AI and trial keys at runtime.
+  ['self-hosted tinymceai with no service URL fails', v8(v8Editor({ plugins: ['tinymceai'], license_key: 'T8LK:x', tinymceai_token_provider: () => {} })), false],
+  ['self-hosted tinymceai with the Tiny Cloud AI URL passes', v8(v8Editor({ plugins: ['tinymceai'], license_key: 'T8LK:x', tinymceai_token_provider: () => {}, tinymceai_service_url: 'https://tinymceai.api.tiny.cloud' })), true],
+  ['trial key with the opt-in needs no service URL', v8(v8Editor({ plugins: ['tinymceai'], license_key: 'ONLINE+T8LK:x', online_license_services_opt_in: true, tinymceai_token_provider: () => {} })), true],
+  ['trial key with an API key fails', v8(v8Editor({ plugins: ['lists'], license_key: 'ONLINE+T8LK:x', api_key: 'abc', online_license_services_opt_in: true })), false],
   ['TinyMCE 5 editor still passes', (() => {
     const ed = { id: 'e1', initialized: true, mode: { get: () => 'design' }, plugins: { lists: {} }, settings: { plugins: 'lists' }, getContent: () => '' };
     return { majorVersion: '5', minorVersion: '10.9', editors: [ed], get: () => [ed], activeEditor: ed };
@@ -439,6 +466,24 @@ for (const [name, tinymce, want] of health) {
   } finally { rmSync(empty, { recursive: true, force: true }); }
 }
 
+// Behavior that changed is reported only by an upgrade that crosses the release, and stylesheets
+// and tests passed to --upgrade are checked for changed markup too.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'tinymce-skill-changed-'));
+  try {
+    writeFileSync(join(dir, 'editor.css'), '.tox .tox-split-button { border: 0; }\n');
+    writeFileSync(join(dir, 'editor.js'), "tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists'],text_patterns:[{start:'#',format:'h1'}]});\n");
+    const run = (...a) => { try { return execFileSync('node', [join(skillDir, 'scripts', 'validate-config.mjs'), '--json', ...a], { cwd: dir, encoding: 'utf8' }); } catch (e) { return e.stdout; } };
+    const rules = (out) => JSON.parse(out).findings.map((f) => `${f.rule}@${f.file.split('/').pop()}`);
+    const up = rules(run('--upgrade', '--from', '7', 'editor.css', 'editor.js'));
+    const plain = rules(run('editor.css', 'editor.js'));
+    up.includes('changed-api@editor.css') ? ok('--upgrade --from 7 reports the split-button markup change in a stylesheet') : bad(`changed-api not reported for editor.css: ${up.join(', ')}`);
+    !up.includes('changed-option@editor.js') ? ok('a 7.0 change is not reported to an upgrade from 7') : bad('text_patterns (7.0) reported to an upgrade from 7');
+    rules(run('--upgrade', '--from', '6', 'editor.js')).includes('changed-option@editor.js') ? ok('--upgrade --from 6 reports the text pattern trigger change') : bad('text_patterns change not reported from 6');
+    !plain.some((r) => r.startsWith('changed-')) ? ok('changed behavior is quiet outside an upgrade') : bad(`changed-* reported outside an upgrade: ${plain.join(', ')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 // ---- 4a. the upgrade catalogue is well-formed ----
 // Every change the validator reports during an upgrade must say when it happened, what to do,
 // and where the fact comes from, and every detection pattern must compile.
@@ -457,6 +502,14 @@ console.log('\nUpgrade catalogue');
       if (e.detect) { try { new RegExp(e.detect); } catch (err) { bad(`changes.${list} ${e.id}: detect does not compile — ${err.message}`); } }
     }
   }
+  // Every citation must be public: the tinymce repository, the tinymce-premium npm package's
+  // CHANGELOG, or the documentation. No private repository paths or commit hashes.
+  const internal = /tinymce-premium:|tinymce-docs modules|@[0-9a-f]{7,}\^?(?::|$)/;
+  const sources = [];
+  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if ((k === 'source' || k === '_source') && typeof v === 'string') sources.push([o.id ?? k, v]); walk(v); } };
+  walk(cat);
+  const leaked = sources.filter(([, v]) => internal.test(v));
+  leaked.length ? leaked.forEach(([id, v]) => bad(`catalogue source for ${id} cites a private path: ${v}`)) : ok(`${sources.length} catalogue sources cite public material`);
   n >= 100 ? ok(`${n} upgrade entries well-formed`) : bad(`only ${n} upgrade entries — the catalogue's changes section is missing or truncated`);
 }
 
@@ -502,6 +555,11 @@ for (const doc of docs) {
     if (m[1] === 'index.md' || m[1] === 'sitemap.md') continue;   // docs-site files, not skill files
     if (!known.has(m[1])) bad(`${doc.split('/').pop()} points at missing ${m[1]}`);
   }
+}
+// The skill's text must not point into private source either.
+for (const doc of docs) {
+  const hit = readFileSync(doc, 'utf8').match(/tinymce-premium\/editor\/|plugins\/[a-z]+\/src\/|src\/main\/ts\/|tinymce-premium:[a-z]/);
+  if (hit) bad(`${doc.split('/').pop()} points into private source: ${hit[0]}`);
 }
 // Every script the skill tells the agent to run must ship inside the skill
 // directory: an install copies only skills/tinymce/, never the repository root.

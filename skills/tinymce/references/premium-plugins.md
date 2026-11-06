@@ -34,7 +34,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 
 | Plugin | Identifier | Toolbar ids | Required config |
 |---|---|---|---|
-| TinyMCE AI | `tinymceai` | `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` | **`tinymceai_token_provider`** — async, must resolve to `{ token: string }` |
+| TinyMCE AI | `tinymceai` | `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` | **`tinymceai_token_provider`** — async, must resolve to `{ token: string }`. Self-hosted with a commercial key also **`tinymceai_service_url`**. Everything else: `tinymceai.md` |
 | Merge Tags | `mergetags` | `mergetags` | **`mergetags_list`** — array of tags; without it the button and menu item are hidden |
 | Templates | `advtemplate` | `inserttemplate`, `addtemplate` | **`advtemplate_list`** — callback returning template categories; every category and template needs a unique `id`. Or **`advtemplate_templates`** for a fixed list, which needs no ids |
 | Markdown | `markdown` | — | none |
@@ -138,6 +138,9 @@ tinymce.init({
   license_key: 'T8LK:...',   // the TinyMCE 8 key from the Tiny account
   plugins: ['tinycomments', 'revisionhistory', 'mergetags', 'advtemplate', 'tinymceai'],
   toolbar: 'undo redo | bold italic | addcomment showcomments | revisionhistory | mergetags | inserttemplate | tinymceai-chat tinymceai-quickactions tinymceai-review',
+  // Self-hosted with a commercial key, TinyMCE AI needs the service URL (Tiny Cloud AI
+  // here). On Tiny Cloud, remove it. See tinymceai.md.
+  tinymceai_service_url: 'https://tinymceai.api.tiny.cloud',
 
   // Comments — embedded keeps comments in the document, no backend needed.
   tinycomments_mode: 'embedded',

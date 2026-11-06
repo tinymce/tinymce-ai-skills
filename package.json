@@ -19,6 +19,9 @@
     "catalogue:update": "node ./scripts/verify-catalogue.mjs --update",
     "catalogue:verify-upgrade": "node ./scripts/verify-upgrade-catalogue.mjs",
     "validate": "node ./skills/tinymce/scripts/validate-config.mjs",
-    "test": "node ./scripts/self-test.mjs"
+    "test": "node ./scripts/self-test.mjs",
+    "docs:verify-links": "node ./scripts/verify-docs-links.mjs",
+    "catalogue:review-changelog": "node ./scripts/verify-upgrade-changelog.mjs",
+    "catalogue:diff-api": "node ./scripts/diff-public-api.mjs"
   }
 }

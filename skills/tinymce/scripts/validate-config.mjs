@@ -71,6 +71,13 @@ const FAILURE_MODE = {
   'template-without-id': 'template-without-id',
   'autoresize-height-ignored': 'autoresize-height-ignored',
   'missing-token-provider': 'export-without-token',
+  'ai-service-url-missing': 'tinymceai-service-url-missing',
+  'ai-service-url-path': 'tinymceai-service-url-missing',
+  'ai-version-too-old': 'tinymceai-service-url-missing',
+  'ai-admin-permission': 'tinymceai-token',
+  'ai-jwt-hs256-cloud': 'tinymceai-token',
+  'online-plus-not-self-hosted': 'trial-key-on-cloud',
+  'plugin-requires': 'plugin-dependency-missing',
 };
 
 /** License problems are the most frequent and most damaging failure, so they are reported first. */
@@ -322,6 +329,17 @@ const validateOne = (src, file, context) => {
   const licensed = major >= 8 ? 'error' : 'warn';   // v7 only logs a console warning; v5/v6 need no key
   const since = (v) => major >= majorOf(v);   // an identifier removed in v is only wrong from v onwards
   const changed = (v) => ({ since: String(v) });
+  // Does this upgrade cross release v? A later major always does; a release in the starting
+  // major does when the installed minor is older (or unknown).
+  const installedMinor = (() => { const m = String(context.tinymceVersion ?? '').match(/(\d+)\.(\d+)/); return m ? { major: Number(m[1]), minor: Number(m[2]) } : null; })();
+  const crosses = (v) => {
+    if (!upgrade) return false;
+    const [maj, min] = String(v).split('.').map(Number);
+    const from = Number(upgrade.from);
+    if (maj !== from) return maj > from;
+    if (!min) return false;   // an x.0 change is already in every x.y project
+    return !installedMinor || installedMinor.major !== from || installedMinor.minor < (min || 0);
+  };
 
   // APIs removed or deprecated across versions — checked in every file passed, because custom
   // plugins and `setup` callbacks often live outside the file with the configuration.
@@ -335,6 +353,14 @@ const validateOne = (src, file, context) => {
     // A match that spans lines (a dialog's `buttons` array, a command and its argument) is named
     // by its last line, which holds the part that changed.
     const shown = m[0].includes('\n') ? m[0].trim().split('\n').pop().trim() : m[0].trim();
+    // A behavior that changed (still works, works differently) matters only to an upgrade that
+    // crosses the release that changed it, so it is reported only then, as information.
+    if (c.type === 'changed') {
+      if (crosses(c.version)) {
+        add('info', 'changed-api', `\`${shown}\`: ${c.what}`, c.fix, { ...changed(c.version), line: line ? line + m[0].trim().split('\n').length - 1 : undefined });
+      }
+      continue;
+    }
     add(c.type === 'deprecated' ? 'warn' : 'error', c.type === 'deprecated' ? 'deprecated-api' : 'removed-api',
       `\`${shown}\`: ${c.what}`, c.fix, { ...changed(c.version), line: line ? line + m[0].trim().split('\n').length - 1 : undefined });
   }
@@ -351,6 +377,31 @@ const validateOne = (src, file, context) => {
       `The Tiny Cloud API key is a placeholder (\`${k || '(empty)'}\`). The editor loads, then is disabled: "the API key could not be validated".`,
       'Use the API key from the Tiny Cloud account, or read it from configuration; if the user has none yet, say that this is the one thing missing.');
   }
+
+  // TinyMCE AI checks that apply to any file, such as the server code that signs the token.
+  const admin = code.match(/(['"`])ai:admin\1/);
+  if (admin) {
+    add('warn', 'ai-admin-permission', '`ai:admin` is granted in this file. It is for back-end administration calls only; a token with it that reaches the editor gives every user full access to the AI service.',
+      'Keep `ai:admin` out of the tokens your `tinymceai_token_provider` endpoint returns. See references/tinymceai.md.', { line: lineOf(src, admin[0]) });
+  }
+  const aiAnywhere = /\btinymceai\b/.test(`${code}\n${related}`);
+  // Tiny Cloud anywhere in the files passed: a script URL, a wrapper `apiKey`, or `api_key`.
+  const cloudAnywhere = cloudScripts(`${code}\n${related}`).length > 0
+    || /\b(?:apiKey|api-key|ApiKey)\s*=|\bapi_key\s*:/.test(`${code}\n${related}`);
+  const onPremUrl = /\btinymceai_service_url\s*:\s*['"`](?!https:\/\/tinymceai\.api\.tiny\.cloud)/.test(`${code}\n${related}`);
+  const hs256 = code.match(/['"`]HS256['"`]/);
+  if (hs256 && aiAnywhere && cloudAnywhere && !onPremUrl) {
+    add('warn', 'ai-jwt-hs256-cloud', 'The token is signed with HS256, which Tiny Cloud AI rejects. It needs an asymmetric algorithm such as RS256, with the public key added under JWT Keys in the Tiny Account. (HS256 is right only for an on-premises AI service.)',
+      'Sign with RS256 and the private key that pairs with the public key in the Tiny Account. See references/tinymceai.md.', { line: lineOf(src, hs256[0]) });
+  }
+  // The demo identity service takes the Tiny Cloud API key in its URL.
+  for (const m of code.matchAll(/demo\.api\.tiny\.cloud\/1\/([^/'"`\s]+)\//g)) {
+    if (/^\{\w+\}$/.test(m[1]) || isPlaceholder(m[1])) {
+      add('error', 'placeholder-api-key', `The demo identity service URL has \`${m[1]}\` where the Tiny Cloud API key goes, so no token is issued.`,
+        'Use the Tiny Cloud API key (not the license key), read from configuration. See references/tinymceai.md → Trial.', { line: lineOf(src, m[0]) });
+    }
+  }
+
 
   if (context.apisOnly) return findings;
 
@@ -538,7 +589,11 @@ const validateOne = (src, file, context) => {
     const re = c.detect ? new RegExp(c.detect) : new RegExp(`(?:^|[\\s,{(])(['"]?)${c.id}\\1\\s*:`);
     if (!re.test(code)) continue;
     seenOptions.add(c.id);
-    if (c.type === 'deprecated') {
+    if (c.type === 'changed') {
+      if (crosses(c.version)) {
+        add('info', 'changed-option', c.what ?? `Option \`${c.id}\` behaves differently since TinyMCE ${c.version}.`, c.fix, changed(c.version));
+      }
+    } else if (c.type === 'deprecated') {
       add('warn', 'deprecated-option', c.what ?? `Option \`${c.id}\` is deprecated since TinyMCE ${c.version}.`, c.fix, changed(c.version));
     } else {
       add('error', c.type === 'renamed' ? 'renamed-option' : 'removed-option',
@@ -551,9 +606,14 @@ const validateOne = (src, file, context) => {
 
   // 6. custom toolbar hides the AI buttons
   if (toolbarRaw !== null && !toolbarOff) {
-    if (loaded.has('tinymceai') && !AI_BUTTONS.some((b) => buttons.includes(b))) {
-      add('error', 'ai-buttons-hidden',
-        'A custom `toolbar` is set with `tinymceai` loaded, but no AI buttons are listed — the AI features are invisible.',
+    // Any `tinymceai-*` button or an individual `ai-quickactions-*` / `ai-chat-*` item surfaces AI.
+    if (loaded.has('tinymceai') && !buttons.some((b) => AI_BUTTONS.includes(b) || /^ai-(?:quickactions|chat)-[\w-]+$/.test(b))) {
+      // The default Tools menu lists the AI items, so with a menu bar they are reachable, only hidden.
+      const noMenu = /\bmenubar\s*:\s*false\b/.test(code);
+      add(noMenu ? 'error' : 'warn', 'ai-buttons-hidden',
+        noMenu
+          ? 'A custom `toolbar` is set with `tinymceai` loaded and `menubar: false`, but no AI buttons are listed — the AI features cannot be reached.'
+          : 'A custom `toolbar` is set with `tinymceai` loaded, but no AI buttons are listed — the AI features are only in the Tools menu.',
         `Add ${AI_BUTTONS.map((b) => `\`${b}\``).join(', ')} to the toolbar string.`);
     }
   } else if (loaded.size && !toolbarOff) {
@@ -618,6 +678,47 @@ const validateOne = (src, file, context) => {
       add('warn', 'missing-token-provider',
         `\`${plugin}\` uses the Tiny Cloud service, which requires a JWT, but \`${plugin}_token_provider\` is not set. During a trial ${name} works with a watermark${plugin === 'importword' ? ' and a page limit' : ''}; after the trial it needs the ${name} add-on and a JWT.`,
         `Add \`${plugin}_token_provider\`, a function that fetches a JWT from the project's server. If that endpoint does not exist yet, say so instead of pointing at a URL that will fail. See references/premium-plugins.md.`);
+    }
+  }
+
+  // TinyMCE AI on a self-hosted editor: the service URL and the version floor. The token's
+  // signing and permissions are checked earlier, in every file. See references/tinymceai.md.
+  const aiHere = loaded.has('tinymceai');
+  const serviceUrlSet = /\btinymceai_service_url\s*:/.test(`${code}\n${related}`);
+  // Self-hosted, on the evidence of a license key: a snippet with neither credential is judged elsewhere.
+  const selfHosted = !cloud && !hybrid && (inInit || licenseProp);
+  if (aiHere && selfHosted && !serviceUrlSet) {
+    const optIn = /\bonline_license_services_opt_in\s*:\s*true\b/.test(code);
+    add(optIn ? 'warn' : 'error', 'ai-service-url-missing',
+      optIn
+        ? 'Self-hosted `tinymceai` has no `tinymceai_service_url`. The trial opt-in fills it in for a trial (`ONLINE+`) key only; with a commercial key every AI request fails with "No service URL provided".'
+        : 'Self-hosted `tinymceai` has no `tinymceai_service_url`, so every AI request fails with "No service URL provided in "tinymceai_service_url" option".',
+      "Set `tinymceai_service_url: 'https://tinymceai.api.tiny.cloud'` for Tiny Cloud AI, or the base URL of an on-premises AI service. See references/tinymceai.md.");
+  }
+  for (const m of code.matchAll(/\btinymceai_service_url\s*:\s*(['"`])([^'"`]*)\1/g)) {
+    if (/\/v\d+(?:\/|$)/.test(m[2])) {
+      add('warn', 'ai-service-url-path', `\`tinymceai_service_url\` is \`${m[2]}\`: it takes the service's base URL, and the editor adds the API paths itself.`,
+        'Remove the path, leaving only the scheme and host (and port).', { line: lineOf(src, m[0]) });
+    }
+  }
+  const installed = String(context.tinymceVersion ?? '').match(/(\d+)\.(\d+)/);
+  if (aiHere && selfHosted && installed && (Number(installed[1]) < 8 || (Number(installed[1]) === 8 && Number(installed[2]) < 7))) {
+    add('error', 'ai-version-too-old', `Self-hosted \`tinymceai\` needs TinyMCE and \`tinymce-premium\` 8.7.0 or later; this project has ${installed[0]}.`,
+      'Update `tinymce` and `tinymce-premium` together to the same 8.x release.');
+  }
+  // A trial (ONLINE+) license key only works on a fully self-hosted editor.
+  if (cloud || hybrid) {
+    const online = credentialLiterals(code, 'license').find((l) => /^ONLINE\+/i.test(l.value));
+    if (online) {
+      add('error', 'online-plus-not-self-hosted', 'A trial (`ONLINE+`) license key is set on an editor that loads from Tiny Cloud. Trial keys work only on a fully self-hosted editor; TinyMCE disables the editor ("an ONLINE+ license key can only be configured for a self-hosted deployment").',
+        'On Tiny Cloud use the API key alone; self-hosted, drop the Tiny Cloud script and keep the trial key. See references/licensing.md.');
+    }
+  }
+
+  // Plugins that only work with another plugin loaded.
+  for (const [plugin, needs] of Object.entries({ advlist: 'lists', mediaembed: 'media' })) {
+    if (loaded.has(plugin) && plugins.length && !loaded.has(needs)) {
+      add('warn', 'plugin-requires', `\`${plugin}\` needs the \`${needs}\` plugin, which is not loaded.`, `Add \`${needs}\` to \`plugins\`.`);
     }
   }
 

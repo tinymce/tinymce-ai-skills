@@ -20,9 +20,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
-  issues: write
+# Least privilege: nothing by default, and each job asks only for what it uses.
+permissions: {}
 
 concurrency:
   group: catalogue-drift
@@ -34,10 +33,13 @@ env:
 jobs:
   drift:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # records the verified release in catalogue.json and SKILL.md
+      issues: write     # opens, updates and closes the drift issue
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
 
@@ -118,3 +120,73 @@ jobs:
           git add skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json
           git commit -m "Record catalogue verification against TinyMCE ${VERSION}"
           git push
+
+  # The two other things that drift without a change here: documentation pages the skill links
+  # to, and TinyMCE releases whose changelogs the upgrade data has not been reviewed against.
+  # One issue each, kept up to date, closed when the check is clean again.
+  references:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write     # opens, updates and closes one issue per check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: docs-links
+            script: scripts/verify-docs-links.mjs
+            title: Documentation pages the skill links to have moved
+            fix: Find each page's replacement in https://www.tiny.cloud/docs/sitemap.md and update the links.
+          - check: upgrade-review
+            script: scripts/verify-upgrade-changelog.mjs
+            title: New TinyMCE releases to review for the upgrade data
+            fix: Add catalogue entries for the changes that break an upgrade, then set changes.reviewedThrough in catalogue.json.
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Run the check
+        id: run
+        run: |
+          set +e
+          node ${{ matrix.script }} > check.log 2>&1
+          code=$?
+          cat check.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Could not check
+        if: steps.run.outputs.code == '2'
+        run: echo "::warning title=${{ matrix.check }} not checked::The documentation or npm could not be reached; trying again tomorrow."
+
+      - name: Open or update the issue
+        if: steps.run.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ matrix.check }}
+          TITLE: ${{ matrix.title }}
+          FIX: ${{ matrix.fix }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create "$LABEL" --color FBCA04 2>/dev/null || true
+          { echo '```'; cat check.log; echo '```'; echo ""; echo "$FIX"; echo ""; echo "Detected by $RUN_URL"; } > body.md
+          existing=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file body.md
+          else
+            gh issue create --label "$LABEL" --title "$TITLE" --body-file body.md
+          fi
+          exit 1
+
+      - name: Close the issue
+        if: steps.run.outputs.code == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ matrix.check }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in $(gh issue list --label "$LABEL" --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Clean again as of $RUN_URL."
+          done

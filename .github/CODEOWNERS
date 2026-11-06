@@ -1,0 +1,10 @@
+# Reviewers requested automatically for every pull request. Owners need write access to this
+# repository; when a team is given it (for example @tinymce/documentation-team), add it here.
+# Last match wins.
+
+*                                   @kemister85
+
+# What runs on customers' machines, and what runs in CI with write access.
+/skills/tinymce/scripts/            @kemister85
+/.github/                           @kemister85
+/LICENSE.md                         @kemister85

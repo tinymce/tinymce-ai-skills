@@ -212,7 +212,7 @@ it and then expecting the server in VS Code produces valid JSON, the correct URL
 no error, and no tools. Write the file the target agent actually reads.
 
 Setup for other agents (OpenCode, …): see the
-[AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/).
+[AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/index.md).
 
 **Pitfall — prefer a sub-agent.** Kapa can return large doc extracts that flood
 the context and inflate token use; query it **through a sub-agent** that returns

@@ -31,8 +31,10 @@ per environment.
 Two things that *are* sensitive and should not be committed casually:
 
 - a self-hosted **`license_key`** (`T8LK:` / `GPL+T8LK:`),
-- any **JWT signing secret** used by a production `tinymceai_token_provider`
-  endpoint. That belongs on the server, never in client code.
+- the key a token endpoint signs JWTs with: the **private key** (RS256) for
+  Tiny Cloud services such as TinyMCE AI and Export to PDF, or the access key's
+  **API Secret** (HS256) for an on-premises TinyMCE AI service. It belongs on the
+  server, never in client code.
 
 ## Where the key goes, per build tool
 
@@ -95,7 +97,7 @@ API key in its URL:
 - **`plugins.min.js` loads every premium plugin the API key is entitled to.**
   `cloud-plugins.min.js?<plugin>&<plugin>` loads only the ones named, and
   `plugins.min.js?<plugin>=sdk` leaves out a plugin the project self-hosts. See
-  https://www.tiny.cloud/docs/tinymce/latest/editor-plugin-version/.
+  https://www.tiny.cloud/docs/tinymce/latest/editor-plugin-version/index.md.
 - **Name the premium plugins in `plugins` as usual.** The API key goes only in
   the script URL — not in `api_key`, and not in a wrapper's `apiKey` prop, which
   would load the editor itself from Tiny Cloud.
@@ -109,25 +111,17 @@ API key in its URL:
   runs; the documentation shows only the script-tag form above. Confirm in the
   browser that every premium plugin is in `Object.keys(editor.plugins)`.
 
-Sources: https://www.tiny.cloud/docs/tinymce/latest/features-only/ and
-https://www.tiny.cloud/docs/tinymce/latest/license-key/.
+Sources: https://www.tiny.cloud/docs/tinymce/latest/features-only/index.md and
+https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md.
 
 ## TinyMCE AI: trial vs production
 
 The demo identity service at `demo.api.tiny.cloud` exists **for trials**. It
-assigns a random session per user and requires no backend. It is not a
-production authentication mechanism.
-
-Going to production means a server endpoint that signs a JWT and a
-`tinymceai_token_provider` that calls it:
-
-```js
-tinymceai_token_provider: async () => {
-  const res = await fetch('/api/tinymce-ai-token', { credentials: 'include' });
-  if (!res.ok) throw new Error(`token endpoint failed: ${res.status}`);
-  return res.json();          // must resolve to { token: string }
-}
-```
+needs no back end and is not a production authentication mechanism. Going to
+production means a server endpoint that signs a JWT and a
+`tinymceai_token_provider` that calls it. `tinymceai.md` has the token
+contract, the signing algorithm and claims for Tiny Cloud and on-premises, and
+the service URL a self-hosted editor needs.
 
 Whenever you ship the trial provider, **say plainly that it must be replaced**,
 and leave the comment in the code. An unflagged demo endpoint in production is a

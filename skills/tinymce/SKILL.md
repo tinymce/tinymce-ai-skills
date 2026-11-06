@@ -59,7 +59,7 @@ project already says what is being built.
 **Do NOT apply** for: writing a new custom TinyMCE plugin from scratch (updating
 an existing one during an upgrade is in scope); downgrading; or **TinyMCE 4**
 (end of life) — say so, point to
-<https://www.tiny.cloud/docs/tinymce/latest/migration-from-4x-to-8x/>, and stop.
+<https://www.tiny.cloud/docs/tinymce/latest/migration-from-4x-to-8x/index.md>, and stop.
 
 ## Work from the live docs, not memory
 
@@ -377,11 +377,14 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
   `revisionhistory` needs `revisionhistory_fetch`; `mergetags` needs
   `mergetags_list`; `advtemplate` needs `advtemplate_list` (or a fixed
   `advtemplate_templates` list); `uploadcare` needs a
-  real `uploadcare_public_key`. Without these they fail **silently**.
-  `references/premium-plugins.md`.
-- **A custom `toolbar` string hides the AI buttons.** They are automatic only when
-  `toolbar` is omitted. Set one, and `tinymceai-chat`,
-  `tinymceai-quickactions`, and `tinymceai-review` must be listed explicitly.
+  real `uploadcare_public_key`. Without these they do nothing, and most say so
+  only in the console. `references/premium-plugins.md`.
+- **TinyMCE AI has its own reference: `references/tinymceai.md`.** Read it
+  before writing a `tinymceai_token_provider` or a token endpoint. A
+  self-hosted editor with a commercial key also needs `tinymceai_service_url`.
+  A custom `toolbar` string replaces the default one, which includes the AI
+  buttons, so list `tinymceai-chat`, `tinymceai-quickactions` and
+  `tinymceai-review` explicitly.
 - **Never use the legacy `ai` plugin or `ai_request`** — deprecated. Use
   `tinymceai`.
 - **`uploadcare` conflicts with `image` and `editimage`** — include one or the
@@ -458,6 +461,9 @@ Load on demand:
 
 - **`references/premium-plugins.md`** — the capability catalogue: identifiers,
   toolbar ids, required config, conflicts, and what to suggest for what.
+- **`references/tinymceai.md`** — TinyMCE AI on Tiny Cloud, self-hosted and
+  on-premises: the service URL, the token contract, signing and permissions,
+  the trial demo service, and what each error means.
 - **`references/starter-configs.md`** — full open source, cloud premium, and
   self-hosted premium configurations to adapt.
 - **`references/existing-setups.md`** — changing a TinyMCE that already works:

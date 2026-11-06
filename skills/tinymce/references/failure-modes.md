@@ -52,8 +52,8 @@ tinymce.init({
 
 | Field | Value |
 |---|---|
-| Symptom | The config looks complete, but the editor will not accept typing. A notification and the console say: *The editor is disabled because the TinyMCE license key could not be validated.* |
-| Root cause | TinyMCE treats any value other than `gpl` or a real key as a commercial key to validate — including `''`, `'your-license-key'` and `'T8LK:...'`. Validation fails, so the editor is disabled exactly as if the key were missing, but the config reads as if it were set. |
+| Symptom | The config looks complete, but the editor will not accept typing. With the license key manager loaded, a notification and the console say *The editor is disabled because the license key provided is invalid*, with a type such as `[key-format-invalid]` in the console. Without it, they say *The editor is disabled because the TinyMCE license key could not be validated* and name the missing License Key Manager. |
+| Root cause | TinyMCE treats any value other than `gpl` or a real key as a commercial key to validate — including `''`, `'your-license-key'` and `'T8LK:...'`. Validation fails, so the editor is disabled exactly as if the key were missing, but the config reads as if it were set. Every message and its cause is listed under License Key Error Messages on the license key page. |
 | Affected versions | 8.x (self-hosted). On 7.x the console reports evaluation mode instead. |
 | Validator rule | `placeholder-license-key` |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
@@ -302,7 +302,7 @@ tinymce.init({
 
 | Field | Value |
 |---|---|
-| Symptom | The plugin loads, its button may even appear, but it does nothing. No error. |
+| Symptom | The plugin loads, its button may even appear, but it does nothing. Some say why only in the console (`mergetags` logs that its button and menu item are hidden; `advtemplate` logs `AdvTemplateError: advtemplate_list option is not configured`); `tinymceai` also shows an error notification when the editor loads (`No token provider configured`). |
 | Root cause | Several premium plugins need an option to work: `tinycomments` needs `tinycomments_mode`, `revisionhistory` needs `revisionhistory_fetch`, `mergetags` needs `mergetags_list`, `advtemplate` needs `advtemplate_list` (or `advtemplate_templates` for a fixed list), `tinymceai` needs `tinymceai_token_provider`, and `uploadcare` needs a real `uploadcare_public_key`. |
 | Affected versions | 8.x |
 | Validator rule | `missing-required-option` |
@@ -415,8 +415,8 @@ tinymce.init({
 
 | Field | Value |
 |---|---|
-| Symptom | `tinymceai` is loaded and configured, but no AI features are visible. |
-| Root cause | The AI buttons are added automatically only when `toolbar` is omitted. A custom `toolbar` string must list them. |
+| Symptom | `tinymceai` is loaded and configured, but there are no AI buttons on the toolbar. With the menu bar shown, the AI items are still in the Tools menu; with `menubar: false` they cannot be reached at all. |
+| Root cause | The default toolbar includes the AI buttons. A custom `toolbar` string replaces it and must list them (`tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review`, or individual `ai-quickactions-…` and `ai-chat-…` items). |
 | Affected versions | 8.x with `tinymceai` |
 | Validator rule | `ai-buttons-hidden` |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai/ |
@@ -441,6 +441,7 @@ tinymce.init({
   license_key: 'T8LK:your-commercial-key',
   plugins: ['tinymceai'],
   toolbar: 'bold italic | tinymceai-chat tinymceai-quickactions tinymceai-review',
+  tinymceai_service_url: 'https://tinymceai.api.tiny.cloud',
   tinymceai_token_provider: () => fetch('/api/ai-token').then((r) => r.json())
 });
 ```
@@ -451,8 +452,8 @@ tinymce.init({
 
 | Field | Value |
 |---|---|
-| Symptom | Duplicate image buttons, or two upload handlers competing. |
-| Root cause | `uploadcare` replaces image handling and conflicts with `image` and `editimage`. |
+| Symptom | Media Optimizer does not start. A notification says *Unable to initialize uploadcare due to the presence of incompatible plugins*, and the console names them. |
+| Root cause | `uploadcare` replaces image handling and refuses to run alongside `image` or `editimage`. |
 | Affected versions | 8.x |
 | Validator rule | `plugin-conflict` |
 | Source | https://www.tiny.cloud/docs/tinymce/latest/uploadcare/ |
@@ -611,6 +612,145 @@ tinymce.init({
 If the endpoint does not exist yet, say that it is the one thing missing rather
 than pointing the option at a URL that will fail: a token provider that fails
 breaks the export even during the trial.
+
+## tinymceai-service-url-missing
+
+**Self-hosted TinyMCE AI without a service URL**
+
+| Field | Value |
+|---|---|
+| Symptom | The editor works and the AI buttons appear, but every AI request fails. The console says `No service URL provided in "tinymceai_service_url" option`. Typical after moving from a trial key to a commercial key. |
+| Root cause | A self-hosted editor has no default AI service. The trial opt-in (`online_license_services_opt_in: true` with an `ONLINE+` key) fills in the Tiny Cloud AI URL for the trial only. With a commercial key, set `tinymceai_service_url` to `https://tinymceai.api.tiny.cloud` or to an on-premises service's base URL. Self-hosted `tinymceai` also needs TinyMCE and `tinymce-premium` 8.7.0 or later. |
+| Affected versions | 8.7+ self-hosted |
+| Validator rule | `ai-service-url-missing` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai/#tinymceai_service_url |
+
+**Wrong**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'T8LK:your-commercial-key',
+  plugins: ['tinymceai'],
+  toolbar: 'tinymceai-chat tinymceai-quickactions tinymceai-review',
+  tinymceai_token_provider: () => fetch('/api/ai-token').then((r) => r.json())
+});
+```
+
+**Correct**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'T8LK:your-commercial-key',
+  plugins: ['tinymceai'],
+  toolbar: 'tinymceai-chat tinymceai-quickactions tinymceai-review',
+  tinymceai_service_url: 'https://tinymceai.api.tiny.cloud',
+  tinymceai_token_provider: () => fetch('/api/ai-token').then((r) => r.json())
+});
+```
+
+## tinymceai-token
+
+**A TinyMCE AI token the service rejects, or one that grants too much**
+
+| Field | Value |
+|---|---|
+| Symptom | An error notification when the editor loads, and `TinyMCE AI Error: …` in the console: `Invalid JWT token payload`, `Invalid API key provided in JWT token (aud) claim`, or a 403 `missing-permissions`. Or nothing visible at all, because the token carries `ai:admin` and every user can do everything. |
+| Root cause | Tiny Cloud AI accepts tokens signed with an asymmetric algorithm (RS256 and similar), never HS256, with `aud` set to the API key. An on-premises service takes HS256 with the access key's API Secret and `aud` set to the Environment ID. Every token needs `sub`, `aud`, `iat`, `exp` and `auth.ai.permissions`. `ai:admin` is for back-end administration calls only. |
+| Affected versions | 8.x with `tinymceai` |
+| Validator rule | `ai-admin-permission` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/ |
+
+**Wrong**
+
+```js
+// Token endpoint (server)
+const payload = {
+  aud: process.env.TINYMCE_API_KEY,
+  sub: user.id,
+  auth: { ai: { permissions: ['ai:admin'] } }
+};
+```
+
+**Correct**
+
+```js
+// Token endpoint (server): signed with RS256 and the private key paired with the Tiny Account's JWT key
+const payload = {
+  aud: process.env.TINYMCE_API_KEY,
+  sub: user.id,
+  auth: { ai: { permissions: ['ai:conversations:read', 'ai:conversations:write', 'ai:models:agent', 'ai:actions:system:*', 'ai:reviews:system:*'] } }
+};
+```
+
+Section 2 of `tinymceai.md` has the full token contract and section 6 maps each
+error message to its fix.
+
+## trial-key-on-cloud
+
+**A trial (`ONLINE+`) license key on an editor loaded from Tiny Cloud**
+
+| Field | Value |
+|---|---|
+| Symptom | The editor is disabled. The console says *The editor is disabled because an ONLINE+ license key can only be configured for a self-hosted deployment*. |
+| Root cause | Trial keys (`ONLINE+…`) work only when TinyMCE itself is self-hosted. A Tiny Cloud script or a wrapper's `apiKey` loads the editor from Tiny Cloud, where the API key is the credential. A trial key also needs a secure context (HTTPS or `localhost`). |
+| Affected versions | 8.x |
+| Validator rule | `online-plus-not-self-hosted` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/#online-plus-config-conflict |
+
+**Wrong**
+
+```jsx
+<Editor
+  apiKey={import.meta.env.VITE_TINYMCE_API_KEY}
+  licenseKey="ONLINE+T8LK:eyJh.eyJi.c2ln"
+  init={{ plugins: ['lists'], toolbar: 'bullist numlist' }}
+/>
+```
+
+**Correct**
+
+```jsx
+<Editor
+  apiKey={import.meta.env.VITE_TINYMCE_API_KEY}
+  init={{ plugins: ['lists'], toolbar: 'bullist numlist' }}
+/>
+```
+
+## plugin-dependency-missing
+
+**A plugin that needs another plugin**
+
+| Field | Value |
+|---|---|
+| Symptom | List styles do nothing and the console says *Please use the Lists plugin together with the List Styles plugin.*, or Enhanced Media Embed has no button. |
+| Root cause | `advlist` works only with `lists`, and `mediaembed` works only with the core `media` plugin, whose button it uses. |
+| Affected versions | 6.x–8.x |
+| Validator rule | `plugin-requires` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/advlist/ |
+
+**Wrong**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  plugins: ['advlist'],
+  toolbar: 'bullist numlist'
+});
+```
+
+**Correct**
+
+```js
+tinymce.init({
+  selector: 'textarea',
+  license_key: 'gpl',
+  plugins: ['advlist', 'lists'],
+  toolbar: 'bullist numlist'
+});
+```
 
 ## stale-self-hosted-copy
 

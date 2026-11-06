@@ -132,6 +132,7 @@ skills/tinymce/
     ├── upgrading.md                  TinyMCE 5, 6 or 7 to 8, checked in the browser
     ├── guide-reader-prompt.md        sub-agent prompt for migration guides
     ├── migration.md                  switching from another editor
+    ├── tinymceai.md                  TinyMCE AI: service URL, tokens, errors
     ├── failure-modes.md              failures that look like success, wrong vs correct
     ├── gotchas.md                    stale patterns, troubleshooting table
     ├── documentation-access.md       doc sources and version routing
@@ -145,6 +146,9 @@ skills/tinymce/
 scripts/                              maintainer tooling, not installed
 ├── verify-catalogue.mjs              re-verify the catalogue against npm
 ├── verify-upgrade-catalogue.mjs      re-verify the upgrade data against the TinyMCE source
+├── verify-upgrade-changelog.mjs      list new releases' changelog entries to review (daily in CI)
+├── diff-public-api.mjs               list public API members removed between two releases
+├── verify-docs-links.mjs             check every linked docs page still exists (daily in CI)
 ├── self-test.mjs                     assert the skill's own content is correct
 └── sync-version.mjs                  keep the version consistent everywhere
 ```
@@ -231,12 +235,28 @@ part of the application.
 ```bash
 npm run catalogue:verify   # check plugin identifiers against published npm packages
 npm test                   # validate shipped configs, regression fixtures, cross-references
-npm run catalogue:verify-upgrade -- --tinymce ../tinymce --premium ../tinymce-premium
+npm run catalogue:verify-upgrade -- --tinymce ../tinymce [--premium ../tinymce-premium]
                            # check the upgrade data against the TinyMCE source at the release tag
+                           # (--premium needs the tinymce-premium source, which only Tiny staff have)
+npm run catalogue:review-changelog
+                           # list changelog entries of releases the upgrade data has not been reviewed against
+npm run catalogue:diff-api -- 7.9.3 8.10.1
+                           # list public API members removed between two releases
+npm run docs:verify-links  # check every documentation page the skill links to still exists
 ```
 
 `catalogue:verify` fails on drift, so a plugin renamed or removed upstream breaks
-the build rather than quietly becoming wrong advice.
+the build rather than quietly becoming wrong advice. The daily drift workflow
+also runs `catalogue:review-changelog` and `docs:verify-links`, and keeps one
+issue open for each while it has something to report.
+
+**When a new major version ships:** run `catalogue:diff-api` from the last
+release of the previous major, and `catalogue:review-changelog`; add a catalogue
+entry, with a public citation, for each change that breaks an upgrade; add the
+new major to `--from` in `validate-config.mjs`; and read the new migration
+guide's headings against the catalogue. Every citation must be public: the
+`tinymce` repository, the changelog in the `tinymce-premium` npm package, or the
+documentation. The self-test rejects private paths.
 
 ## Feedback
 
@@ -250,4 +270,4 @@ for documentation errors use [`tinymce/tinymce-docs`](https://github.com/tinymce
 
 ## License
 
-MIT — see [LICENSE.md](LICENSE.md).
+MIT — see [LICENSE.md](LICENSE.md). TinyMCE® and Tiny® are registered trademarks of Tiny Technologies, Inc.

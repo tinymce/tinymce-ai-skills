@@ -45,9 +45,13 @@ through the cloud. Self-hosted builds have no such fallback and must set
 ## Commercial keys
 
 - Commercial keys use a **`T8LK:` prefix**; GPL-with-premium-features keys use
-  **`GPL+T8LK:`**.
+  **`GPL+T8LK:`**; self-hosted **trial** keys start with **`ONLINE+`**. A trial
+  key works only when TinyMCE itself is self-hosted (never with a Tiny Cloud
+  script or a wrapper's `apiKey`), and only in a secure context (HTTPS or
+  `localhost`).
 - **TinyMCE 7 keys are not compatible with TinyMCE 8.** A v7 key on a v8 build
-  fails as though no key were supplied.
+  disables the editor: *the license key provided is invalid*, with
+  `[key-format-invalid]` in the console.
 - **Self-hosted commercial deployments additionally require the License Key
   Manager addon** (`licensekeymanager`) present in the plugins directory. Without
   it the editor will not operate on a commercial key. Cloud deployments handle
@@ -104,8 +108,14 @@ tinymce.init({
   service-backed premium plugins work during a self-hosted trial. Without it the
   editor is fully licensed and operational, but Spell Checker, Link Checker,
   Enhanced Media Embed, Export to PDF/Word, Import from Word, Enhanced Image
-  Editing, and TinyMCE AI report that their service URL is not set. That symptom
-  reads as "premium is broken" and is really one missing boolean.
+  Editing, and TinyMCE AI have no service, and the console says so per plugin
+  (for example *You need to specify the linkchecker_service_url setting*, *The
+  Export to PDF plugin requires the exportpdf_service_url to be configured*, *No
+  service URL provided in "tinymceai_service_url" option*). That symptom reads
+  as "premium is broken" and is really one missing boolean. The opt-in applies
+  to trial keys only: with a commercial key, set each plugin's service URL, for
+  TinyMCE AI `tinymceai_service_url: 'https://tinymceai.api.tiny.cloud'` (see
+  `tinymceai.md`).
 - It opens an outbound connection to `*.api.tiny.cloud`. Say so — an air-gapped
   or proxied environment needs that allowed, and some users will want it off.
   Every other premium plugin works with no cloud connection at all.
@@ -155,12 +165,12 @@ markdown):
 
 | On-premises service | Used by | Start at |
 |---|---|---|
-| Overview of the server-side services | — | `https://www.tiny.cloud/docs/tinymce/latest/bundle-intro-setup/` |
-| Spelling | `tinymcespellchecker` | `https://www.tiny.cloud/docs/tinymce/latest/individual-spelling-container/` |
-| Hyperlinking | `linkchecker`, `mediaembed` | `https://www.tiny.cloud/docs/tinymce/latest/individual-hyperlinking-container/` |
-| Image Proxy | `editimage` | `https://www.tiny.cloud/docs/tinymce/latest/individual-image-proxy-container/` |
-| Export to PDF | `exportpdf` | `https://www.tiny.cloud/docs/tinymce/latest/individual-export-to-pdf-on-premises/` |
-| Import from Word, Export to Word | `importword`, `exportword` | `https://www.tiny.cloud/docs/tinymce/latest/individual-import-from-word-and-export-to-word-on-premises/` |
-| TinyMCE AI | `tinymceai` | `https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/` |
-| Service license keys | the Docker-based services | `https://www.tiny.cloud/docs/tinymce/latest/service-license-keys/` |
-| Configuration and troubleshooting | all of them | `https://www.tiny.cloud/docs/tinymce/latest/configure-required-services/`, `https://www.tiny.cloud/docs/tinymce/latest/troubleshoot-server/` |
+| Overview of the server-side services | — | `https://www.tiny.cloud/docs/tinymce/latest/bundle-intro-setup/index.md` |
+| Spelling | `tinymcespellchecker` | `https://www.tiny.cloud/docs/tinymce/latest/individual-spelling-container/index.md` |
+| Hyperlinking | `linkchecker`, `mediaembed` | `https://www.tiny.cloud/docs/tinymce/latest/individual-hyperlinking-container/index.md` |
+| Image Proxy | `editimage` | `https://www.tiny.cloud/docs/tinymce/latest/individual-image-proxy-container/index.md` |
+| Export to PDF | `exportpdf` | `https://www.tiny.cloud/docs/tinymce/latest/individual-export-to-pdf-on-premises/index.md` |
+| Import from Word, Export to Word | `importword`, `exportword` | `https://www.tiny.cloud/docs/tinymce/latest/individual-import-from-word-and-export-to-word-on-premises/index.md` |
+| TinyMCE AI | `tinymceai` | `https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/index.md` |
+| Service license keys | the Docker-based services | `https://www.tiny.cloud/docs/tinymce/latest/service-license-keys/index.md` |
+| Configuration and troubleshooting | all of them | `https://www.tiny.cloud/docs/tinymce/latest/configure-required-services/index.md`, `https://www.tiny.cloud/docs/tinymce/latest/troubleshoot-server/index.md` |

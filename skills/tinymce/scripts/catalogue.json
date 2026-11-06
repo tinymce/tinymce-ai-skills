@@ -621,6 +621,11 @@
     }
   },
   "changes": {
+    "reviewedThrough": {
+      "_comment": "The last tinymce and tinymce-premium releases whose changelogs were checked against this upgrade data. scripts/verify-upgrade-changelog.mjs lists the entries of every later release.",
+      "tinymce": "8.10.1",
+      "tinymce-premium": "8.10.1"
+    },
     "_source": "Derived from the TinyMCE and TinyMCE Premium source at the final release of each major version (5.10.9, 6.8.6, 7.9.4, 8.10.1) and their changelogs. Each entry names the changelog line or source file it comes from.",
     "options": [
       {
@@ -703,14 +708,14 @@
         "type": "renamed",
         "now": "formatpainter_ignored_formats",
         "fix": "Rename it to `formatpainter_ignored_formats`.",
-        "source": "tinymce-premium:plugins/formatpainter/CHANGELOG.md@310d04acfc5^:19"
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#premium-plugin-components-we-renamed"
       },
       {
         "id": "spellchecker_select_languages",
         "version": "6.0",
         "type": "removed",
         "fix": "List the languages for the spell checker menu in `spellchecker_languages`. To mark the language of content, use `content_langs` (an array of `{ title, code }`) with the `language` toolbar button; the spell checker follows `lang` attributes.",
-        "source": "tinymce-premium:plugins/tinymcespellchecker/CHANGELOG.md@310d04acfc5^:73"
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#spell-checker-pro"
       },
       {
         "id": "imagetools_cors_hosts",
@@ -929,7 +934,7 @@
         "id": "padd_empty_with_br",
         "version": "6.0",
         "type": "removed",
-        "fix": "Remove it.",
+        "fix": "Remove it. Since 6.6.1, `pad_empty_with_br: true` pads empty blocks with `<br>` as it did.",
         "source": "tinymce CHANGELOG.md@6.8.6:773"
       },
       {
@@ -951,7 +956,7 @@
         "version": "6.0",
         "type": "removed",
         "fix": "Use `spellchecker_ignore_list` (premium Spell Checker).",
-        "source": "tinymce-premium:plugins/tinymcespellchecker/CHANGELOG.md@310d04acfc5^:74"
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#spell-checker-pro"
       },
       {
         "id": "bbcode_dialect",
@@ -1193,35 +1198,35 @@
         "version": "7.0",
         "type": "removed",
         "fix": "Remove it: colors are always converted to lowercase hex.",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:344"
+        "source": "tinymce CHANGELOG.md@8.10.1:628"
       },
       {
         "id": "codemirror_css",
         "version": "7.0",
         "type": "removed",
         "fix": "Remove it.",
-        "source": "tinymce-premium CHANGELOG.md@7.9.4:515"
+        "source": "tinymce-premium CHANGELOG.md@7.9.4:515 (npm package)"
       },
       {
         "id": "a11ychecker_css_url",
         "version": "8.0",
         "type": "removed",
         "fix": "Remove it; the plugin no longer loads a separate stylesheet.",
-        "source": "tinymce-premium CHANGELOG.md@8.10.1:495"
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:495 (npm package)"
       },
       {
         "id": "mentions_css_url",
         "version": "8.0",
         "type": "removed",
         "fix": "Remove it; the plugin no longer loads a separate stylesheet.",
-        "source": "tinymce-premium CHANGELOG.md@8.10.1:499"
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:499 (npm package)"
       },
       {
         "id": "tinycomments_css_url",
         "version": "8.0",
         "type": "removed",
         "fix": "Remove it; the plugin no longer loads a separate stylesheet.",
-        "source": "tinymce-premium CHANGELOG.md@8.10.1:511"
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:511 (npm package)"
       },
       {
         "id": "content_css_cors",
@@ -1234,29 +1239,29 @@
         "id": "tinycomments_author",
         "version": "8.0",
         "type": "deprecated",
-        "fix": "It still works, and takes precedence over `user_id` when both are set. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/). Then remove `tinycomments_author`, `tinycomments_author_name` and `tinycomments_author_avatar` together.",
-        "source": "tinymce-docs modules/ROOT/partials/configuration/tinycomments_author.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/). Then remove `tinycomments_author`, `tinycomments_author_name` and `tinycomments_author_avatar` together.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/comments-embedded-mode/"
       },
       {
         "id": "tinycomments_author_name",
         "version": "8.0",
         "type": "deprecated",
         "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
-        "source": "tinymce-docs modules/ROOT/partials/configuration/tinycomments_author_name.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/comments-embedded-mode/"
       },
       {
         "id": "tinycomments_author_avatar",
         "version": "8.0",
         "type": "deprecated",
         "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
-        "source": "tinymce-docs modules/ROOT/partials/configuration/tinycomments_author_avatar.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/comments-embedded-mode/"
       },
       {
         "id": "revisionhistory_author",
         "version": "8.0",
         "type": "deprecated",
         "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
-        "source": "tinymce-docs modules/ROOT/partials/configuration/revisionhistory_author.adoc@tinymce/8 (DEPRECATED/generic_8_userlookup)"
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/revisionhistory/"
       },
       {
         "id": "elements",
@@ -1266,6 +1271,42 @@
         "what": "The `elements` option was removed in TinyMCE 6.0, with `mode: \"exact\"`.",
         "fix": "Use `selector` with the element ids instead, for example `selector: \"#body, #summary\"`.",
         "source": "tinymce CHANGELOG.md@6.8.6:772"
+      },
+      {
+        "id": "text_patterns",
+        "version": "7.0",
+        "type": "changed",
+        "detect": "(?<![\\w$.])['\"]?text_patterns['\"]?\\s*:\\s*\\[(?![^\\]]*\\btrigger\\s*:)",
+        "what": "Block text patterns (headings, lists, quotes) fire on Space since TinyMCE 7.0, not on Enter.",
+        "fix": "Add `trigger: 'enter'` to block patterns to keep the TinyMCE 6 behavior.",
+        "source": "tinymce CHANGELOG.md@8.10.1:596; https://www.tiny.cloud/docs/tinymce/latest/migration-from-6x-to-8x/"
+      },
+      {
+        "id": "language",
+        "version": "8.0",
+        "type": "deprecated",
+        "detect": "(?<![\\w$.])['\"]?language(?:_url)?['\"]?\\s*:\\s*['\"`][^'\"`]*\\b[a-z]{2,3}_[A-Za-z]{2,4}\\b",
+        "what": "Language codes with an underscore (`en_GB`) are deprecated since TinyMCE 8.0; the language packs use RFC 5646 names (`en-GB`).",
+        "fix": "Use the hyphenated code and language-pack file name.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "spellchecker_languages",
+        "version": "8.0",
+        "type": "removed",
+        "detect": "\\ben[-_]GB[-_]medical\\b|Medical\\s+English",
+        "what": "The Medical English (UK) dictionary was discontinued in TinyMCE 8.0.",
+        "fix": "Remove it from `spellchecker_languages`.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "exportpdf_service_url",
+        "version": "8.4",
+        "type": "changed",
+        "detect": "(?<![\\w$.])['\"]?exportpdf_service_url['\"]?\\s*:",
+        "what": "Export to PDF calls version 2 of the conversion API since TinyMCE 8.4; a self-hosted converter must be 2.0.0 or later.",
+        "fix": "Upgrade the self-hosted Export to PDF service to 2.0.0 or later.",
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:321 (npm package)"
       }
     ],
     "apis": [
@@ -1275,7 +1316,7 @@
         "type": "removed",
         "detect": "(?:\\b\\w*[Ee]ditor\\w*|\\bed|\\binst)(?:\\.current)?\\.settings\\b",
         "what": "`editor.settings` was removed in TinyMCE 6.0.",
-        "fix": "Read options with `editor.options.get('name')`.",
+        "fix": "Read options with `editor.options.get('name')`. A custom option must first be registered with `editor.options.register(name, { processor })`, or it reads back as `undefined`.",
         "source": "tinymce CHANGELOG.md@6.8.6:754"
       },
       {
@@ -1582,7 +1623,7 @@
         "detect": "execCommand\\(\\s*['\\\"`]mceSpellcheckDocument['\\\"`]",
         "what": "The premium Spell Checker command `mceSpellcheckDocument` was renamed in TinyMCE 6.0.",
         "fix": "Use `mceSpellcheckDialog`.",
-        "source": "tinymce-premium:plugins/tinymcespellchecker/CHANGELOG.md@310d04acfc5^:72"
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#spell-checker-pro"
       },
       {
         "id": "mceEditImage",
@@ -1609,7 +1650,7 @@
         "detect": "notificationManager\\.open\\([^)]{0,300}?\\bcloseButton\\s*:",
         "what": "The notification `closeButton` property was removed in TinyMCE 7.0; every notification has a close button.",
         "fix": "Remove `closeButton`.",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:348"
+        "source": "tinymce CHANGELOG.md@8.10.1:632"
       },
       {
         "id": "editor.ui.registry.addAutocompleter.ch",
@@ -1618,7 +1659,7 @@
         "detect": "addAutocompleter\\([\\s\\S]{0,400}?\\bch\\s*:",
         "what": "The autocompleter `ch` property was removed in TinyMCE 7.0.",
         "fix": "Use `trigger`.",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:349"
+        "source": "tinymce CHANGELOG.md@8.10.1:633"
       },
       {
         "id": "media_url_resolver",
@@ -1627,7 +1668,7 @@
         "detect": "media_url_resolver\\s*(?::\\s*(?:async\\s+)?(?:function\\s*\\w*\\s*)?)?\\(\\s*\\w+\\s*,\\s*\\w+",
         "what": "`media_url_resolver` takes one argument and must return a promise since TinyMCE 7.0; the callbacks are gone.",
         "fix": "Return a promise that resolves to `{ html }`.",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:339"
+        "source": "tinymce CHANGELOG.md@8.10.1:623"
       },
       {
         "id": "editor.documentBaseUrl",
@@ -1664,6 +1705,114 @@
         "what": "The `skipFocus` argument of `ToggleToolbarDrawer` is deprecated since TinyMCE 8.0.",
         "fix": "Use `editor.execCommand('ToggleToolbarDrawer', false, undefined, { skip_focus: true })`.",
         "source": "tinymce CHANGELOG.md@8.10.1:287"
+      },
+      {
+        "id": "ButtonInstanceApi.setDisabled",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.(?:setDisabled|isDisabled)\\(|\\b(?:api|dialogApi|dialog|instanceApi|buttonApi)\\.(?:enable|disable)\\(\\s*['\"`]",
+        "what": "`setDisabled()`, `isDisabled()` and the dialog `enable(name)` / `disable(name)` functions were replaced in TinyMCE 6.0, so calling them throws.",
+        "fix": "Use `api.setEnabled(!disabled)` and `api.isEnabled()`; in a dialog, `dialogApi.setEnabled(name, state)`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1324"
+      },
+      {
+        "id": "ButtonSpec.disabled",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "ui\\.registry\\.add(?:Button|ToggleButton|SplitButton|MenuButton|MenuItem|ToggleMenuItem|NestedMenuItem)\\([^)]*?\\{[\\s\\S]{0,600}?\\bdisabled\\s*:\\s*(?:true|false)",
+        "what": "The `disabled` property of a button or menu item spec is ignored since TinyMCE 6.0.",
+        "fix": "Use `enabled: false` (or `enabled: true`).",
+        "source": "tinymce CHANGELOG.md@8.10.1:1325"
+      },
+      {
+        "id": "ScriptLoader callbacks",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\b(?:ScriptLoader|StyleSheetLoader|PluginManager|ThemeManager|IconManager)\\.(?:load|loadScript|loadScripts|loadQueue)\\([^)]*,\\s*(?:function\\b|\\([^)]*\\)\\s*=>|[A-Za-z_$][\\w$]*\\s*\\))",
+        "what": "The loaders take no callbacks since TinyMCE 6.0; they return a Promise, so the callback never runs.",
+        "fix": "Use the returned Promise: `.load(...).then(...)`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1275"
+      },
+      {
+        "id": "tinymce.create",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.(?:util\\.Tools\\.)?create(?:NS)?\\(|\\btiny(?:mce|MCE)\\.is(?:IE|Gecko|Mac|Opera|WebKit)\\b",
+        "what": "`tinymce.create`, `tinymce.createNS` and the `tinymce.isIE`-style browser flags were removed in TinyMCE 6.0.",
+        "fix": "Register a plugin with `tinymce.PluginManager.add(name, (editor, url) => { ... })`; detect the browser with `tinymce.Env.browser` and `tinymce.Env.os`.",
+        "source": "tinymce:modules/tinymce/src/core/main/ts/api/Tinymce.ts@5.10.9:302 (absent at 6.0.0)"
+      },
+      {
+        "id": "editor.getParam",
+        "version": "6.0",
+        "type": "deprecated",
+        "detect": "\\.getParam\\(",
+        "what": "`editor.getParam` is deprecated since TinyMCE 6.0.",
+        "fix": "Register custom options with `editor.options.register(name, { processor })` (an unregistered option reads back as `undefined`), then read them with `editor.options.get(name)`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1258"
+      },
+      {
+        "id": "mceToggleEditor",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "execCommand\\(\\s*['\"`]mceToggleEditor['\"`]\\s*,\\s*[^,)]+,\\s*(?:['\"`]|[A-Za-z_$][\\w$.]*\\s*\\))",
+        "what": "`mceToggleEditor` takes an object since TinyMCE 6.0, not an editor id.",
+        "fix": "Pass `{ id: 'editor-id', options: { ... } }`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1306"
+      },
+      {
+        "id": "import tinymce/models/dom",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "^(?![\\s\\S]*tinymce\\/models\\/dom)[\\s\\S]*['\"]tinymce\\/themes\\/silver",
+        "what": "TinyMCE 6.0 moved the editing model out of the core: a bundle that imports the theme but not `tinymce/models/dom` never initializes.",
+        "fix": "Add `import 'tinymce/models/dom';` after the theme import.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/bundling-models/"
+      },
+      {
+        "id": "change event",
+        "version": "6.0",
+        "type": "changed",
+        "detect": "\\.on\\(\\s*['\"`](?:[\\w\\s]*\\s)?change(?:\\s[\\w\\s]*)?['\"`]",
+        "what": "The `change` event no longer fires on the first modification since TinyMCE 6.0.",
+        "fix": "If the code needs to know about every edit, listen to `input` (each edit) or `dirty` (the first edit) as well.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1312"
+      },
+      {
+        "id": "toolbar button title attribute",
+        "version": "7.0",
+        "type": "changed",
+        "detect": "\\.tox[-\\w]*[^'\"`\\n]*\\[title=|\\[title=['\"][^'\"]+['\"]\\][^'\"`\\n]*\\.tox-|\\bgetByTitle\\(",
+        "what": "Toolbar buttons show custom tooltips since TinyMCE 7.0, and buttons with a visible label have no `title` attribute, so selectors and tests that use `title` find nothing.",
+        "fix": "Select by `aria-label`, or by role and accessible name.",
+        "source": "tinymce CHANGELOG.md@8.10.1:630"
+      },
+      {
+        "id": "div.tox-dialog__title",
+        "version": "7.1",
+        "type": "changed",
+        "detect": "div\\.tox-dialog__title",
+        "what": "The dialog title is an `h1` since TinyMCE 7.1, not a `div`.",
+        "fix": "Select `.tox-dialog__title` without the tag.",
+        "source": "tinymce CHANGELOG.md@8.10.1:561"
+      },
+      {
+        "id": ".tox-split-button",
+        "version": "8.0",
+        "type": "changed",
+        "detect": "\\.tox-split-button(?!__)",
+        "what": "Split buttons render as two buttons (action and chevron) since TinyMCE 8.0, which changes their markup.",
+        "fix": "Target `.tox-split-button__main` and `.tox-split-button__chevron`; rebuild custom skins against TinyMCE 8.",
+        "source": "tinymce CHANGELOG.md@8.10.1:280"
+      },
+      {
+        "id": "NotificationApi.moveTo",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.(?:moveTo|moveRel)\\(",
+        "what": "A notification's `moveTo()` and `moveRel()` were removed in TinyMCE 6.0; the editor positions notifications itself.",
+        "fix": "Remove the call.",
+        "source": "tinymce:modules/tinymce/src/core/main/ts/api/NotificationManager.ts@5.10.9:39 (absent at 6.0.0)"
       }
     ],
     "defaults": [
@@ -1753,7 +1902,7 @@
         "was": "false",
         "now": "true",
         "effect": "iframes in content are sandboxed",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:329"
+        "source": "tinymce CHANGELOG.md@8.10.1:613"
       },
       {
         "id": "convert_unsafe_embeds",
@@ -1761,7 +1910,7 @@
         "was": "false",
         "now": "true",
         "effect": "`<object>` and `<embed>` converted to safer elements",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:328"
+        "source": "tinymce CHANGELOG.md@8.10.1:612"
       },
       {
         "id": "highlight_on_focus",
@@ -1769,7 +1918,7 @@
         "was": "false",
         "now": "true",
         "effect": "focus outline around the editor",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:331"
+        "source": "tinymce CHANGELOG.md@8.10.1:615"
       },
       {
         "id": "advlist_bullet_styles",
@@ -1777,7 +1926,7 @@
         "was": "default,circle,square",
         "now": "default,disc,circle,square",
         "effect": "extra bullet style",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:48"
+        "source": "tinymce CHANGELOG.md@8.10.1:332"
       },
       {
         "id": "allow_html_in_comments",
@@ -1785,7 +1934,55 @@
         "was": "true",
         "now": "false",
         "effect": "comments containing HTML-like content are removed when content is sanitized; the option exists from 7.9.2",
-        "source": "tinymce-premium:editor/modules/tinymce/CHANGELOG.md@7.9.4:23"
+        "source": "tinymce CHANGELOG.md@8.10.1:264; https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "text_patterns trigger",
+        "version": "7.0",
+        "was": "Enter",
+        "now": "Space",
+        "effect": "block patterns such as `#` and `1.` apply as soon as Space is typed",
+        "source": "tinymce CHANGELOG.md@8.10.1:596"
+      },
+      {
+        "id": "color format",
+        "version": "7.0",
+        "was": "colors kept as written",
+        "now": "lowercase hex",
+        "effect": "colors in saved styles are rewritten as hex",
+        "source": "tinymce CHANGELOG.md@8.10.1:628"
+      },
+      {
+        "id": "table row height",
+        "version": "7.0",
+        "was": "height on `td`/`th`",
+        "now": "height on `tr`",
+        "effect": "cell heights move to rows when edited",
+        "source": "tinymce CHANGELOG.md@8.10.1:620"
+      },
+      {
+        "id": "table alignment",
+        "version": "6.0",
+        "was": "`float`",
+        "now": "`margin`",
+        "effect": "aligned tables are saved with margin styles",
+        "source": "tinymce CHANGELOG.md@8.10.1:1316"
+      },
+      {
+        "id": "decorative images",
+        "version": "8.0",
+        "was": "`role=\"presentation\"`",
+        "now": "`alt=\"\"`",
+        "effect": "the image plugin and the Accessibility Checker treat decorative images differently",
+        "source": "tinymce CHANGELOG.md@8.10.1:276; https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "a11ychecker_html_version",
+        "version": "6.0",
+        "was": "html4",
+        "now": "html5",
+        "effect": "the Accessibility Checker applies HTML5 rules",
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/"
       }
     ]
   }

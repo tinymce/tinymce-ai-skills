@@ -13,6 +13,10 @@ body:
         [`tinymce/tinymce-docs`](https://github.com/tinymce/tinymce-docs);
         for **account / license / billing** use the [Tiny Account](https://www.tiny.cloud/my-account)
         and support — not this repo.
+
+        **This issue is public.** Do not include API keys, license keys, JWT secrets, tokens,
+        `.env` contents, your own code beyond a minimal TinyMCE configuration, or anything that
+        identifies your company or users. Replace them with placeholders.
   - type: dropdown
     id: kind
     attributes:

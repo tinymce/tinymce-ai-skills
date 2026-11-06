@@ -125,6 +125,8 @@ tinymce.init({
 
   // Required by tinymceai — must resolve to { token: string }.
   // Trial demo identity service; replace with your own JWT endpoint for production.
+  // YOUR_API_KEY is the Tiny Cloud API key (not a license key). With several editors
+  // on one page, create the session once per page instead. See tinymceai.md.
   // https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/
   tinymceai_token_provider: async () => {
     await fetch('https://demo.api.tiny.cloud/1/YOUR_API_KEY/auth/random',

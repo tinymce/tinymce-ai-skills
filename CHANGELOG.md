@@ -12,6 +12,142 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
+## Unreleased
+
+### New: TinyMCE AI setup
+
+* **`references/tinymceai.md`** covers TinyMCE AI on Tiny Cloud, on a self-hosted
+  editor and with the on-premises service: which service URL each setup needs,
+  the token provider contract, how the JWT is signed and what `aud` holds in each
+  setup (RS256 and the API key on Tiny Cloud; HS256, the access key's API Secret
+  and the Environment ID on-premises), a starting permission set, the trial demo
+  service, the editor side of an on-premises deployment, and what each error
+  message means. Details that change often (models, the service container) are
+  linked, not copied.
+* **A self-hosted editor with a commercial key needs `tinymceai_service_url`.**
+  The trial opt-in fills it in for trial keys only, so moving from a trial to a
+  paid key broke TinyMCE AI. The examples in `premium-plugins.md` and
+  `failure-modes.md` that showed self-hosted AI without it are corrected.
+* **Validator:** `ai-service-url-missing`, `ai-service-url-path` (a URL with an
+  API path), `ai-admin-permission` (`ai:admin` in code passed to it),
+  `ai-jwt-hs256-cloud`, `ai-version-too-old` (self-hosted below 8.7), and a
+  placeholder key in the demo identity service URL. The token-endpoint checks
+  run on every file passed, so pass the server file too. New failure modes
+  `tinymceai-service-url-missing` and `tinymceai-token`.
+* **`ai-buttons-hidden` is a warning while the menu bar is shown,** because the
+  default Tools menu lists the AI items; an error only with `menubar: false`.
+  Individual `ai-quickactions-…` and `ai-chat-…` items count as AI buttons.
+
+### Upgrades
+
+* **22 more upgrade entries**, each verified against the TinyMCE 8.10.1 source or
+  the documentation:
+  * **Custom plugin APIs:** `setDisabled`/`isDisabled` → `setEnabled`/`isEnabled`,
+    `disabled:` in button specs, loader callbacks, `tinymce.create` and the
+    browser flags, `editor.getParam`, `mceToggleEditor`, and a notification's
+    `moveTo`/`moveRel`.
+  * **Bundles:** a missing `tinymce/models/dom` import.
+  * **Changed markup and selectors for CSS and tests:** the split button, the
+    dialog title and button `title` attributes.
+  * **The `change` event, block text patterns (now Space), underscore language
+    codes, the discontinued Medical English dictionary, and the Export to PDF
+    service from 8.4.**
+  * **Changed defaults that alter saved HTML:** colors, table row heights, table
+    alignment, decorative images, and the Accessibility Checker's HTML version.
+* **A new `changed` entry type** for behavior that still works but differently.
+  It is reported as information, and only by an upgrade that crosses the release
+  that changed it.
+* **`upgrading.md`** adds:
+  * changing the framework wrapper, the Tiny Cloud channel and the configuration
+    together;
+  * what a bundled build needs;
+  * the TinyMCE 5 look (`skin: 'tinymce-5'`) and custom skins;
+  * what changed for custom plugins written for TinyMCE 5;
+  * checking real stored documents after the upgrade, including the HTML
+    comments TinyMCE 8 may remove;
+  * end-to-end test selectors;
+  * changes to the on-premises services.
+* **Pass stylesheets and end-to-end tests to `--upgrade`:** markup and selector
+  changes are found in them too.
+* The `padd_empty_with_br` and `editor.settings` fixes now name
+  `pad_empty_with_br` and `editor.options.register`.
+
+### Troubleshooting
+
+* **`gotchas.md` maps the license and key messages to their causes:**
+  * a key manager that did not load, or loaded incompletely;
+  * invalid, version-locked and expired keys;
+  * an API key on a self-hosted editor;
+  * trial key conflicts;
+  * premium plugins a key does not cover;
+  * `tinymce-premium` newer than `tinymce`;
+  * plugin load failures;
+  * invalid option values;
+  * token providers that return the wrong shape.
+
+  Each row links to the license page's error table.
+* **The health check reads the editor's error and warning notifications** and
+  adds the likely cause to each. It also reports a self-hosted TinyMCE AI with no
+  service URL, and a trial key used with an API key or outside a secure context.
+* **Corrections:**
+  * A placeholder license key gives *the license key provided is invalid* when
+    the key manager is loaded. *Could not be validated* means the key manager
+    did not load.
+  * A TinyMCE 7 key gives the invalid-key message. It does not behave as if no
+    key were set.
+  * Trial keys start with `ONLINE+`.
+  * Media Optimizer next to `image` refuses to start, with a notification. It
+    does not produce duplicate buttons.
+  * Premium plugins without their required option say so in the console, and
+    TinyMCE AI with a notification. They are not silent.
+  * The JWT signing key is a private key on Tiny Cloud and an API Secret
+    on-premises.
+* **New validator rules** `online-plus-not-self-hosted` (a trial key on a Tiny
+  Cloud editor) and `plugin-requires` (`advlist` without `lists`, `mediaembed`
+  without `media`).
+
+### Corrections to 0.7.0
+
+* **`licensekeymanager` is never reported as a plugin that did not load.** It
+  registers as the license key manager, not as an editor plugin, so it is never
+  in `editor.plugins`, whatever the key. 0.7.0 excused it only with a `gpl` key,
+  which still failed every commercial self-hosted editor. When it is needed and
+  missing, TinyMCE disables the editor, which the read-only check reports.
+
+### Maintenance
+
+* **Every citation in the catalogue is public:**
+  * the `tinymce` repository;
+  * the changelog in the `tinymce-premium` npm package;
+  * the documentation.
+
+  Seventeen sources that pointed at private paths and commit hashes are
+  replaced, and the self-test rejects new ones in the catalogue and the skill's
+  text.
+* **`scripts/verify-upgrade-changelog.mjs`** lists the changelog entries of every
+  `tinymce` and `tinymce-premium` release after `changes.reviewedThrough`. It
+  reads the published npm packages only.
+* **`scripts/verify-docs-links.mjs`** checks every documentation page the skill
+  links to against the documentation's page manifest.
+* **The daily drift workflow runs both,** and keeps one issue open per check
+  while it has something to report.
+* **`scripts/diff-public-api.mjs <from> <to>`** lists public API members removed
+  between two published releases that the upgrade data does not mention yet. The
+  README says how to use it when a new major ships.
+* **Documentation links that agents fetch use the markdown form** (`index.md`).
+
+### Safety
+
+* **Feedback issues are public, and the skill now says so.** Before filing,
+  agents must remove credentials, the user's code and content, and anything that
+  identifies the user or their organization, show the user the exact text, and
+  file only with their agreement. The issue form carries the same warning.
+* **Workflows run with least privilege.** Each job declares only the permissions
+  it uses, and every action is pinned to a commit SHA, kept current by
+  Dependabot.
+* **CODEOWNERS** requests a review on every pull request, and the README carries
+  the TinyMCE trademark notice.
+
 ## 0.7.0
 
 Fixes from the second round of end-to-end runs (13 agent conversations on
