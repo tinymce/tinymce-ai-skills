@@ -1,0 +1,27 @@
+<!--
+If this changes what an agent or a developer using the skill will notice, add a changelog entry:
+
+    node scripts/changelog.mjs add <section> "**What changed.** Why it matters."
+
+Sections: New, Validator, Health check, Upgrades, TinyMCE AI, Troubleshooting, Corrections,
+Safety, Maintenance, Other. Internal-only changes (tests, tooling, CI) need no entry; say so below.
+-->
+
+### Summary
+
+What this changes, and why.
+
+### Related issues
+
+* Closes #
+
+### Checklist
+
+- [ ] `npm test` passes.
+- [ ] A changelog entry is in `.changelog/`, or this change is internal only.
+- [ ] Facts about TinyMCE cite public sources only: the `tinymce` repository, the
+      `tinymce-premium` npm package's CHANGELOG, or the documentation. No private repository
+      paths, commit hashes or source code.
+- [ ] No credentials, customer code or customer content anywhere in the change, including
+      examples and test fixtures.
+- [ ] The version number is unchanged (it is set when releasing).

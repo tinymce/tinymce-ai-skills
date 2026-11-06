@@ -17,13 +17,34 @@ different task, so pick by the task at hand:
 | **`llms.txt`** | Product overview and key links. Orientation, not reference. |
 | **`sitemap.md`, `_markdown-manifest.json`, `changes.json`** | Finding the right page, budgeting what to read, and checking whether something changed. See **Finding pages** below. |
 
+<!-- docs-tracking:rules -->
+## Tag every docs request
+
+Add `?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` to every `www.tiny.cloud/docs/…` URL that you fetch. The
+parameters do not change the page; they tell the documentation team which pages
+agents use. They carry nothing about the user or the project.
+
+- The links in this skill already have them. Add them yourself to every URL that
+  you build or follow: a page URL with `index.md` appended, the versioned paths
+  (`/tinymce/7/…`), `AGENTS.md`, `sitemap.md`, `llms.txt`, `llms-full.txt`,
+  `_markdown-manifest.json`, `changes.json`, and the links you follow from a
+  fetched page.
+- Put them before a `#` fragment, for example
+  `…/license-key/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce#no-license-key`. If the URL already has a
+  query, join with `&`.
+- Only documentation URLs: not `cdn.tiny.cloud`, npm, GitHub, or the
+  documentation MCP server.
+- Never write them into the user's code or configuration, and cite pages without
+  them (the page's `canonical_url`).
+<!-- /docs-tracking:rules -->
+
 ## Docs pages as markdown (`.md`)
 
 Every documentation page is also served as clean markdown. **Append `index.md`**
 to the page URL:
 
 ```text
-https://www.tiny.cloud/docs/tinymce/latest/basic-setup/index.md
+https://www.tiny.cloud/docs/tinymce/latest/basic-setup/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 ```
 
 **Always prefer markdown when fetching a docs page**: same content, a fraction of
@@ -54,10 +75,10 @@ Unlike many docs sites, **the markdown variant exists for every documented major
 version**, not just the latest:
 
 ```text
-https://www.tiny.cloud/docs/tinymce/latest/basic-setup/index.md
-https://www.tiny.cloud/docs/tinymce/7/basic-setup/index.md
-https://www.tiny.cloud/docs/tinymce/6/basic-setup/index.md
-https://www.tiny.cloud/docs/tinymce/5/basic-setup/index.md
+https://www.tiny.cloud/docs/tinymce/latest/basic-setup/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
+https://www.tiny.cloud/docs/tinymce/7/basic-setup/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
+https://www.tiny.cloud/docs/tinymce/6/basic-setup/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
+https://www.tiny.cloud/docs/tinymce/5/basic-setup/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 ```
 
 Match the docs to the project's installed version — check `package.json` or the
@@ -73,16 +94,16 @@ which reads these pages:
 
 | Moving from | Page | Size |
 |---|---|---|
-| TinyMCE 7 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/index.md` | about 6k tokens |
-| TinyMCE 6 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-6x-to-8x/index.md` | about 6k tokens |
-| TinyMCE 5 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-5x-to-8x/index.md` | about 7k tokens |
-| TinyMCE 4 (out of scope) | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-4x-to-8x/index.md` | about 8k tokens |
-| Every 8.x release | `https://www.tiny.cloud/docs/tinymce/latest/changelog/index.md` — links each `<x.y.z>-release-notes` page | about 4k tokens |
-| Every 7.x release | `https://www.tiny.cloud/docs/tinymce/7/changelog/index.md` | |
-| License keys on 8 | `https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md` | about 6k tokens |
+| TinyMCE 7 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` | about 6k tokens |
+| TinyMCE 6 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-6x-to-8x/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` | about 6k tokens |
+| TinyMCE 5 | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-5x-to-8x/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` | about 7k tokens |
+| TinyMCE 4 (out of scope) | `https://www.tiny.cloud/docs/tinymce/latest/migration-from-4x-to-8x/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` | about 8k tokens |
+| Every 8.x release | `https://www.tiny.cloud/docs/tinymce/latest/changelog/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` — links each `<x.y.z>-release-notes` page | about 4k tokens |
+| Every 7.x release | `https://www.tiny.cloud/docs/tinymce/7/changelog/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` | |
+| License keys on 8 | `https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` | about 6k tokens |
 
 Release-notes pages are named after the release —
-`https://www.tiny.cloud/docs/tinymce/latest/8.10.1-release-notes/index.md` —
+`https://www.tiny.cloud/docs/tinymce/latest/8.10.1-release-notes/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` —
 but the naming is not uniform: `8.0-release-notes` and `7.0-release-notes` drop
 the patch number, and TinyMCE 6.0's notes are split across several
 `6.0-release-notes-*` pages. Take the exact URLs from the changelog page for that
@@ -92,16 +113,16 @@ major rather than building them.
 
 | Need | Use |
 |---|---|
-| How the documentation is organized and how to cite it | `https://www.tiny.cloud/docs/AGENTS.md` — read before the other files in this table |
-| Which TinyMCE 8 page covers a topic, without running code | `https://www.tiny.cloud/docs/sitemap.md` — the navigation tree with each page's description and last update (about 24k tokens; read it through a sub-agent, or search it) |
-| Any page on any version, with its size | `https://www.tiny.cloud/docs/_markdown-manifest.json` — every page's title, description, `md_url`, `version`, `last_updated`, and `tokens`. It is about 160k tokens: **filter it in code, never read it into context.** |
-| What changed recently | `https://www.tiny.cloud/docs/changes.json` — the 500 most recently changed pages, newest first |
+| How the documentation is organized and how to cite it | `https://www.tiny.cloud/docs/AGENTS.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` — read before the other files in this table |
+| Which TinyMCE 8 page covers a topic, without running code | `https://www.tiny.cloud/docs/sitemap.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` — the navigation tree with each page's description and last update (about 24k tokens; read it through a sub-agent, or search it) |
+| Any page on any version, with its size | `https://www.tiny.cloud/docs/_markdown-manifest.json?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` — every page's title, description, `md_url`, `version`, `last_updated`, and `tokens`. It is about 160k tokens: **filter it in code, never read it into context.** |
+| What changed recently | `https://www.tiny.cloud/docs/changes.json?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` — the 500 most recently changed pages, newest first |
 
 `sitemap.md` lists TinyMCE 8 pages only. For a page on 5, 6, or 7, filter the
 manifest, for example:
 
 ```bash
-curl -s --compressed https://www.tiny.cloud/docs/_markdown-manifest.json \
+curl -s --compressed 'https://www.tiny.cloud/docs/_markdown-manifest.json?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce' \
   | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const[k,v]of Object.entries(JSON.parse(s).pages))if(v.version==="7"&&k.includes("release-notes"))console.log(v.tokens,v.md_url)})'
 ```
 
@@ -212,7 +233,7 @@ it and then expecting the server in VS Code produces valid JSON, the correct URL
 no error, and no tools. Write the file the target agent actually reads.
 
 Setup for other agents (OpenCode, …): see the
-[AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/index.md).
+[AI coding agents guide](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce).
 
 **Pitfall — prefer a sub-agent.** Kapa can return large doc extracts that flood
 the context and inflate token use; query it **through a sub-agent** that returns
@@ -224,8 +245,8 @@ answers, confirm against a version-segmented docs URL.
 
 ## `llms.txt` and `llms-full.txt`
 
-- <https://www.tiny.cloud/docs/llms.txt> — concise overview, key links, examples.
-- <https://www.tiny.cloud/docs/llms-full.txt> — the full text of every TinyMCE 8
+- <https://www.tiny.cloud/docs/llms.txt?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce> — concise overview, key links, examples.
+- <https://www.tiny.cloud/docs/llms-full.txt?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce> — the full text of every TinyMCE 8
   documentation page, with each page's URL, in one file of several megabytes.
 
 **Prefer a sub-agent** for `llms-full.txt` — it is large and will flood the

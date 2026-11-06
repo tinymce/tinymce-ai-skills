@@ -2,7 +2,17 @@
 
 Official [Agent Skills](https://agentskills.io/home) for working with
 [TinyMCE](https://www.tiny.cloud/) — teaching AI coding agents how to install,
-configure, and troubleshoot the editor in any JavaScript project.
+configure, upgrade, and troubleshoot the editor in any JavaScript project.
+
+> **New to TinyMCE skills?** Start with
+> [Using TinyMCE with AI coding agents](https://www.tiny.cloud/docs/tinymce/latest/ai-coding-agents/).
+> It explains what the skills do, which agents are supported, how to install
+> them, and how to connect the agent to the live documentation.
+
+> **Want a skill for something else?** This repository is meant to grow beyond
+> setup and upgrades. If you'd like a skill for a specific feature, workflow or
+> integration, [open an issue](https://github.com/tinymce/skills/issues) and tell
+> us what you need: requests help decide what to build next.
 
 ## Install
 
@@ -133,6 +143,7 @@ skills/tinymce/
     ├── guide-reader-prompt.md        sub-agent prompt for migration guides
     ├── migration.md                  switching from another editor
     ├── tinymceai.md                  TinyMCE AI: service URL, tokens, errors
+    ├── custom-css-check.md           upgrades: do the project's editor styles still apply?
     ├── failure-modes.md              failures that look like success, wrong vs correct
     ├── gotchas.md                    stale patterns, troubleshooting table
     ├── documentation-access.md       doc sources and version routing
@@ -149,6 +160,9 @@ scripts/                              maintainer tooling, not installed
 ├── verify-upgrade-changelog.mjs      list new releases' changelog entries to review (daily in CI)
 ├── diff-public-api.mjs               list public API members removed between two releases
 ├── verify-docs-links.mjs             check every linked docs page still exists (daily in CI)
+├── docs-tracking.mjs                 tag the skill's docs links and keep the tagging rules in sync
+├── changelog.mjs                     changelog entries as one file per change
+├── release.mjs                       check and prepare a release; verify a release tag
 ├── self-test.mjs                     assert the skill's own content is correct
 └── sync-version.mjs                  keep the version consistent everywhere
 ```
@@ -228,7 +242,10 @@ part of the application.
   * `catalogue.json` is data.
 * **Network use is by the agent, not the scripts:** it reads pages of the
   public documentation at `www.tiny.cloud/docs`, and the documentation MCP
-  server if you connect it.
+  server if you connect it. Documentation requests carry
+  `utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce`, so the
+  documentation team can see which pages agents use; the parameters say nothing
+  about the user or the project.
 
 ## Keeping it current
 

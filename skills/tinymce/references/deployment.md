@@ -97,7 +97,7 @@ API key in its URL:
 - **`plugins.min.js` loads every premium plugin the API key is entitled to.**
   `cloud-plugins.min.js?<plugin>&<plugin>` loads only the ones named, and
   `plugins.min.js?<plugin>=sdk` leaves out a plugin the project self-hosts. See
-  https://www.tiny.cloud/docs/tinymce/latest/editor-plugin-version/index.md.
+  https://www.tiny.cloud/docs/tinymce/latest/editor-plugin-version/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
 - **Name the premium plugins in `plugins` as usual.** The API key goes only in
   the script URL — not in `api_key`, and not in a wrapper's `apiKey` prop, which
   would load the editor itself from Tiny Cloud.
@@ -111,8 +111,8 @@ API key in its URL:
   runs; the documentation shows only the script-tag form above. Confirm in the
   browser that every premium plugin is in `Object.keys(editor.plugins)`.
 
-Sources: https://www.tiny.cloud/docs/tinymce/latest/features-only/index.md and
-https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md.
+Sources: https://www.tiny.cloud/docs/tinymce/latest/features-only/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce and
+https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
 
 ## TinyMCE AI: trial vs production
 
@@ -159,6 +159,6 @@ outbound HTTPS.
 Close with two or three links that match what was actually configured — use
 `https://www.tiny.cloud/docs/tinymce/latest/<plugin-name>/` — plus the note that
 AI-optimized documentation is available at
-`https://www.tiny.cloud/docs/llms.txt`, and that connecting the documentation MCP
+`https://www.tiny.cloud/docs/llms.txt?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce`, and that connecting the documentation MCP
 server keeps future work current. Generic link dumps are noise; two relevant
 links are not.

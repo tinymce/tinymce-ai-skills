@@ -36,6 +36,9 @@ jobs:
       - name: Self-test
         run: npm test
 
+      - name: Changelog entries are valid
+        run: node scripts/changelog.mjs check
+
       - name: Browser health check parses
         # health-check.js runs in a browser page, not under Node; check its syntax only.
         run: node --check skills/tinymce/scripts/health-check.js

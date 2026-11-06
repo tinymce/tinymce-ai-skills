@@ -22,6 +22,10 @@
     "test": "node ./scripts/self-test.mjs",
     "docs:verify-links": "node ./scripts/verify-docs-links.mjs",
     "catalogue:review-changelog": "node ./scripts/verify-upgrade-changelog.mjs",
-    "catalogue:diff-api": "node ./scripts/diff-public-api.mjs"
+    "catalogue:diff-api": "node ./scripts/diff-public-api.mjs",
+    "changelog:add": "node ./scripts/changelog.mjs add",
+    "changelog:check": "node ./scripts/changelog.mjs check",
+    "docs:tracking": "node ./scripts/docs-tracking.mjs",
+    "release:prepare": "node ./scripts/release.mjs"
   }
 }

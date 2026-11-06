@@ -53,7 +53,8 @@ Do not change anything in this step.
 6. **Custom code**: the `setup` callback, `init_instance_callback`, custom plugins
    (`tinymce.PluginManager.add`, `external_plugins`), uses of the editor API
    anywhere in the application (`editor.`, `tinymce.`, `tinyMCE.`), custom skins
-   and icon packs (`skin_url`, `icons_url`), and CSS that targets `.tox-*` classes.
+   and icon packs (`skin_url`, `icons_url`), and CSS that targets `.tox-*` classes
+   — write that down as the style inventory in `custom-css-check.md`.
    A custom plugin written for TinyMCE 5 usually needs changes beyond renamed
    identifiers: since 6.0 plugins are no longer constructed with `new` (so code
    that relies on `this` breaks), there is no `execCommand` handler in the plugin
@@ -160,7 +161,7 @@ behavior, styling, and data-format changes, so it must be read too.
    from the major as a whole, and changes made inside it are easy to miss. The
    changelog page of each major (`documentation-access.md`) links its notes.
 3. **The release notes for every 8.x release after 8.0, up to the target.** Take
-   the list from `https://www.tiny.cloud/docs/tinymce/latest/changelog/index.md`
+   the list from `https://www.tiny.cloud/docs/tinymce/latest/changelog/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce`
    and read the *Changes*, *Removed*, *Deprecated*, and *Known issues* sections.
    For a repair that starts within 8.x, read only the releases after the last
    working version.
@@ -212,7 +213,8 @@ tied to this project, not "probably fine".
    `'tinymce-5-dark'`) keeps the TinyMCE 5 look if the user wants it. Custom
    skins, icon packs and CSS that target `.tox-*` must be rebuilt or checked
    against TinyMCE 8: 7.0 added custom tooltips, 7.1 made the dialog title an
-   `h1`, and 8.0 split each split button into two.
+   `h1`, and 8.0 split each split button into two. Follow `custom-css-check.md`
+   when the style inventory from step 1 is not empty.
 5. **Credential.** Apply the license decision from step 2.
 6. **Language packs**, where the project has them: replace them with TinyMCE 8
    packs (named with hyphens, such as `en-GB`, since 8.0).
@@ -271,6 +273,9 @@ tied to this project, not "probably fine".
      next save (`allow_html_in_comments` keeps them, at a security cost). The user
      decides whether to migrate stored content in bulk or accept the change on
      the next edit, and tells whoever consumes the HTML (email, PDF, search).
+   - **The project's custom styles**: run the selector check and the computed
+     style comparison in `custom-css-check.md`, sections 2 and 3, when the style
+     inventory is not empty.
    - **End-to-end tests**: selectors that use button `title` attributes, a
      `div.tox-dialog__title`, or the old split-button markup, and the More
      button's `aria-pressed` (now `aria-expanded`), need updating.

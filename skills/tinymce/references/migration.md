@@ -172,7 +172,7 @@ required config from `premium-plugins.md`.
 ### Froala
 
 The documentation has a step-by-step guide:
-<https://www.tiny.cloud/docs/tinymce/latest/migration-from-froala/index.md>.
+<https://www.tiny.cloud/docs/tinymce/latest/migration-from-froala/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce>.
 
 | Froala plugin | TinyMCE |
 |---|---|

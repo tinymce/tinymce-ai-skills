@@ -561,6 +561,13 @@ for (const doc of docs) {
   const hit = readFileSync(doc, 'utf8').match(/tinymce-premium\/editor\/|plugins\/[a-z]+\/src\/|src\/main\/ts\/|tinymce-premium:[a-z]/);
   if (hit) bad(`${doc.split('/').pop()} points into private source: ${hit[0]}`);
 }
+// Every docs link carries the tracking parameters, and the rules agents follow are current.
+{
+  let r;
+  try { r = { code: 0, out: execFileSync('node', [join(dirname(fileURLToPath(import.meta.url)), 'docs-tracking.mjs'), '--check'], { encoding: 'utf8' }) }; }
+  catch (e) { r = { code: e.status, out: `${e.stdout}` }; }
+  r.code === 0 ? ok('every docs link is tagged and the tracking rules are current') : bad(`docs tracking: ${r.out.trim().split('\n').slice(-1)[0]} (run node scripts/docs-tracking.mjs)`);
+}
 // Every script the skill tells the agent to run must ship inside the skill
 // directory: an install copies only skills/tinymce/, never the repository root.
 const scriptRefs = new Set();

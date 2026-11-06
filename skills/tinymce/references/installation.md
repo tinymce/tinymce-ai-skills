@@ -2,7 +2,7 @@
 
 > Version numbers, plugin inventories, and option names all move — read them from
 > the live documentation (Kapa MCP, `llms-full.txt`, or
-> <https://www.tiny.cloud/docs/tinymce/latest/>) at the moment you need them.
+> <https://www.tiny.cloud/docs/tinymce/latest/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce>) at the moment you need them.
 > Recorded below is only what outlives a release.
 
 ## The distribution model

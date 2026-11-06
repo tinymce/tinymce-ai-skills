@@ -27,11 +27,11 @@ Version floors: a self-hosted editor needs TinyMCE and `tinymce-premium`
 **8.7.0 or later** for `tinymceai`; several editors sharing one AI session
 (`tinymceai_group`) needs **8.10 or later**.
 
-Sources: https://www.tiny.cloud/docs/tinymce/latest/tinymceai/index.md (see
+Sources: https://www.tiny.cloud/docs/tinymce/latest/tinymceai/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce (see
 `tinymceai_service_url` and Availability),
-https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/index.md,
-https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-jwt/index.md,
-https://www.tiny.cloud/docs/tinymce/latest/tinymceai-multi-editor/index.md.
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce,
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-jwt/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce,
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-multi-editor/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
 
 ## 2. The token provider: same contract everywhere
 
@@ -61,13 +61,13 @@ tinymceai_token_provider: () =>
   `ai:conversations:read`, `ai:conversations:write`, `ai:models:agent`,
   `ai:actions:system:*`, `ai:reviews:system:*`. A request without a needed
   permission returns 403 `missing-permissions`, which names what is missing.
-  Full list: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-permissions/index.md
+  Full list: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-permissions/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 - **Never put `ai:admin` in a token sent to the editor.** It is for back-end
   administration calls only.
 
 The signing code belongs on the server, and its private key or API Secret never
 reaches the browser. Node.js and PHP examples:
-https://www.tiny.cloud/docs/tinymce/latest/tinymceai-with-jwt-authentication-nodejs/index.md.
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-with-jwt-authentication-nodejs/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
 
 ## 3. Trial: the demo identity service
 
@@ -88,7 +88,7 @@ code saying so.
 ## 4. On-premises: the editor side
 
 The on-premises service has its own setup (container, database, Redis, model
-providers): follow https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/index.md
+providers): follow https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 and its getting-started and production pages. What the editor and its
 deployment need:
 
@@ -104,9 +104,9 @@ deployment need:
   reverse proxy must not buffer responses (streamed answers stall).
 - Models other than the default need their own `ai:models:…` permissions.
 
-Errors and fixes: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-troubleshooting/index.md
+Errors and fixes: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-troubleshooting/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 and the common integration errors on
-https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-frameworks/index.md.
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-frameworks/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
 
 ## 5. Options worth setting
 
@@ -118,7 +118,7 @@ https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-frameworks/inde
   itself. Without it every conversation the user has appears in every document.
 - **`tinymceai_default_model`**: leave it unset, or use `agent-1`. Other model
   ids change over time; an unknown one is ignored with a console message.
-  Current models: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-models/index.md
+  Current models: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-models/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 
 ## 6. What each error means
 

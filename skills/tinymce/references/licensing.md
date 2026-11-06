@@ -165,12 +165,12 @@ markdown):
 
 | On-premises service | Used by | Start at |
 |---|---|---|
-| Overview of the server-side services | — | `https://www.tiny.cloud/docs/tinymce/latest/bundle-intro-setup/index.md` |
-| Spelling | `tinymcespellchecker` | `https://www.tiny.cloud/docs/tinymce/latest/individual-spelling-container/index.md` |
-| Hyperlinking | `linkchecker`, `mediaembed` | `https://www.tiny.cloud/docs/tinymce/latest/individual-hyperlinking-container/index.md` |
-| Image Proxy | `editimage` | `https://www.tiny.cloud/docs/tinymce/latest/individual-image-proxy-container/index.md` |
-| Export to PDF | `exportpdf` | `https://www.tiny.cloud/docs/tinymce/latest/individual-export-to-pdf-on-premises/index.md` |
-| Import from Word, Export to Word | `importword`, `exportword` | `https://www.tiny.cloud/docs/tinymce/latest/individual-import-from-word-and-export-to-word-on-premises/index.md` |
-| TinyMCE AI | `tinymceai` | `https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/index.md` |
-| Service license keys | the Docker-based services | `https://www.tiny.cloud/docs/tinymce/latest/service-license-keys/index.md` |
-| Configuration and troubleshooting | all of them | `https://www.tiny.cloud/docs/tinymce/latest/configure-required-services/index.md`, `https://www.tiny.cloud/docs/tinymce/latest/troubleshoot-server/index.md` |
+| Overview of the server-side services | — | `https://www.tiny.cloud/docs/tinymce/latest/bundle-intro-setup/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Spelling | `tinymcespellchecker` | `https://www.tiny.cloud/docs/tinymce/latest/individual-spelling-container/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Hyperlinking | `linkchecker`, `mediaembed` | `https://www.tiny.cloud/docs/tinymce/latest/individual-hyperlinking-container/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Image Proxy | `editimage` | `https://www.tiny.cloud/docs/tinymce/latest/individual-image-proxy-container/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Export to PDF | `exportpdf` | `https://www.tiny.cloud/docs/tinymce/latest/individual-export-to-pdf-on-premises/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Import from Word, Export to Word | `importword`, `exportword` | `https://www.tiny.cloud/docs/tinymce/latest/individual-import-from-word-and-export-to-word-on-premises/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| TinyMCE AI | `tinymceai` | `https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Service license keys | the Docker-based services | `https://www.tiny.cloud/docs/tinymce/latest/service-license-keys/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |
+| Configuration and troubleshooting | all of them | `https://www.tiny.cloud/docs/tinymce/latest/configure-required-services/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce`, `https://www.tiny.cloud/docs/tinymce/latest/troubleshoot-server/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce` |

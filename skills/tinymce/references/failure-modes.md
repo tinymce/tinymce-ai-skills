@@ -23,7 +23,7 @@ it — see `documentation-access.md`.
 | Root cause | TinyMCE 8 requires a credential. A self-hosted build without a valid `license_key` is set to read-only. Models trained on TinyMCE 5, 6 or 7 omit it, because those versions needed none. |
 | Affected versions | 8.x (self-hosted: npm, ZIP, or a public CDN such as jsDelivr). On 7.x the editor still works and the console reports evaluation mode; the validator reports a warning there, and nothing on 5.x or 6.x, which had no license key. |
 | Validator rule | `missing-license-key` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -56,7 +56,7 @@ tinymce.init({
 | Root cause | TinyMCE treats any value other than `gpl` or a real key as a commercial key to validate — including `''`, `'your-license-key'` and `'T8LK:...'`. Validation fails, so the editor is disabled exactly as if the key were missing, but the config reads as if it were set. Every message and its cause is listed under License Key Error Messages on the license key page. |
 | Affected versions | 8.x (self-hosted). On 7.x the console reports evaluation mode instead. |
 | Validator rule | `placeholder-license-key` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 When the user has no key yet, this finding is expected: report the key as the one
 thing missing rather than presenting the setup as finished.
@@ -93,7 +93,7 @@ tinymce.init({
 | Root cause | The key in the script URL (`cdn.tiny.cloud/1/<key>/…`) or in a wrapper's `apiKey` prop is `no-api-key`, `YOUR_API_KEY` or similar. A framework wrapper, or the web component, given no API key and no self-hosted script, loads `no-api-key` itself. |
 | Affected versions | 8.x on Tiny Cloud |
 | Validator rule | `placeholder-api-key` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/cloud-troubleshooting/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/cloud-troubleshooting/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 When the user has no key yet, this finding is expected: report the key as the one
 thing missing rather than presenting the setup as finished.
@@ -126,7 +126,7 @@ thing missing rather than presenting the setup as finished.
 | Root cause | The key format changed in TinyMCE 8. A TinyMCE 8 key starts `T8LK:` (or `GPL+T8LK:`, for GPL use with premium plugins). A TinyMCE 7 key is a plain string of 64 to 255 characters with no prefix, and TinyMCE 8 does not accept it. |
 | Affected versions | 8.x, after an upgrade from 7.x. On a TinyMCE 7 project the old key is correct; the validator stays quiet when the script URL or `package.json` shows version 7. |
 | Validator rule | `v7-license-key` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -160,7 +160,7 @@ tinymce.init({
 | Root cause | Vue and Svelte set `license_key` from their `licenseKey` prop after reading the config, so a key in `:init` or `conf` is replaced by `undefined`. Angular does the same with its `licenseKey` input, which defaults to `gpl`, so a commercial key in `[init]` becomes `gpl`. React keeps a `license_key` in `init` unless the `licenseKey` prop is set, but its types reject it. Blazor keeps it. For every wrapper, an API key belongs in the `apiKey` prop: it builds the Tiny Cloud script URL. |
 | Affected versions | 8.x with `@tinymce/tinymce-vue`, `-svelte`, `-angular` and `-react` |
 | Validator rule | `credential-in-init` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/vue-ref/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/vue-ref/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -191,7 +191,7 @@ tinymce.init({
 | Root cause | Tiny Cloud (CDN) uses an API key; self-hosted builds use `license_key`. Setting both mixes two channels, and an API key makes the editor validate online. |
 | Affected versions | 8.x |
 | Validator rule | `mixed-credentials` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -234,7 +234,7 @@ reports it as `hybrid-deployment`. See `deployment.md` → Hybrid.
 | Root cause | `'gpl'` licenses the open source editor only. Premium plugins need a commercial or trial key. |
 | Affected versions | 8.x |
 | Validator rule | `premium-on-gpl` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -270,7 +270,7 @@ With a commercial or trial key in place of `'gpl'`, keep `powerpaste`.
 | Root cause | Identifiers from older versions no longer exist. Folded into core in 6.0: `paste`, `hr`, `print`, `noneditable`, `colorpicker`, `contextmenu`, `textcolor`, `textpattern`, `tabfocus`. Replaced by premium plugins in 6.0: `imagetools` (`editimage`), `fullpage` (`fullpagehtml`), `toc` (`tableofcontents`). Removed in 6.0: `bbcode`, `legacyoutput`, `spellchecker`. Removed in 7.0: `template` (`advtemplate`). Toolbar buttons renamed in 6.0: `formatselect` → `blocks`, `styleselect` → `styles`, `fontselect` → `fontfamily`, `fontsizeselect` → `fontsize`, `toc` → `tableofcontents`, `tocupdate` → `tableofcontentsupdate`. Menu items renamed in 6.0: `blockformats` → `blocks`, `formats` → `styles`, `fontformats` → `fontfamily`, `fontsizes` → `fontsize`, `toc` → `tableofcontents`. `table` and `nonbreaking` are still plugins. |
 | Affected versions | 6.x, 7.x and 8.x, when a configuration is carried over from 4.x or 5.x |
 | Validator rule | `removed-plugin`, `renamed-button`, `renamed-menu-item` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/migration-from-5x-to-8x/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/migration-from-5x-to-8x/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -306,7 +306,7 @@ tinymce.init({
 | Root cause | Several premium plugins need an option to work: `tinycomments` needs `tinycomments_mode`, `revisionhistory` needs `revisionhistory_fetch`, `mergetags` needs `mergetags_list`, `advtemplate` needs `advtemplate_list` (or `advtemplate_templates` for a fixed list), `tinymceai` needs `tinymceai_token_provider`, and `uploadcare` needs a real `uploadcare_public_key`. |
 | Affected versions | 8.x |
 | Validator rule | `missing-required-option` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/plugins/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/plugins/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -341,7 +341,7 @@ tinymce.init({
 | Root cause | Every category and template that `advtemplate_list` returns needs a unique, non-empty `id`. One missing `id` makes the plugin reject the whole list. A fixed list in `advtemplate_templates` is exempt: the plugin assigns ids itself. |
 | Affected versions | 8.x |
 | Validator rule | `template-without-id` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/advanced-templates/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/advanced-templates/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -385,7 +385,7 @@ tinymce.init({
 | Root cause | A toolbar entry only shows a feature; the plugin that provides it must be named in `plugins`. |
 | Affected versions | All |
 | Validator rule | `button-without-plugin` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/available-toolbar-buttons/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/available-toolbar-buttons/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -419,7 +419,7 @@ tinymce.init({
 | Root cause | The default toolbar includes the AI buttons. A custom `toolbar` string replaces it and must list them (`tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review`, or individual `ai-quickactions-…` and `ai-chat-…` items). |
 | Affected versions | 8.x with `tinymceai` |
 | Validator rule | `ai-buttons-hidden` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -456,7 +456,7 @@ tinymce.init({
 | Root cause | `uploadcare` replaces image handling and refuses to run alongside `image` or `editimage`. |
 | Affected versions | 8.x |
 | Validator rule | `plugin-conflict` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/uploadcare/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/uploadcare/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -492,7 +492,7 @@ tinymce.init({
 | Root cause | Two bundling patterns were mixed. Importing `skins/ui/<skin>/skin.js` and `content.js` only registers their CSS for TinyMCE to use when it loads that skin. `skin: false` and `content_css: false` stop it loading, so the registered CSS is never applied. `skin: false` belongs to the other pattern, where the `.css` files are imported and passed through `content_style`. |
 | Affected versions | 6.8 and later (the release that added `skin.js` and `content.js`), self-hosted with a bundler (npm or ZIP) |
 | Validator rule | `skin-disabled`, `content-css-disabled` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/bundling-guide/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/bundling-guide/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -546,7 +546,7 @@ tinymce.init({
 | Root cause | `autoresize` sizes the editor to its content and ignores `height`. The smallest it goes is `min_height`, which is 100 px by default and includes the menu bar and toolbar. |
 | Affected versions | 6.x–8.x |
 | Validator rule | `autoresize-height-ignored` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/autoresize/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/autoresize/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -583,7 +583,7 @@ tinymce.init({
 | Root cause | On Tiny Cloud these plugins call Tiny's conversion service, which requires a JWT from `exportpdf_token_provider`, `exportword_token_provider` or `importword_token_provider`. The JWT is signed by the project's server with a key from the Tiny Customer Portal. A trial accepts requests without one and watermarks the result; after the trial the plugin needs its paid add-on and a JWT. A self-hosted conversion service set with `<plugin>_service_url` does not use this. |
 | Affected versions | 7.x–8.x |
 | Validator rule | `missing-token-provider` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/exportpdf/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/exportpdf/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -623,7 +623,7 @@ breaks the export even during the trial.
 | Root cause | A self-hosted editor has no default AI service. The trial opt-in (`online_license_services_opt_in: true` with an `ONLINE+` key) fills in the Tiny Cloud AI URL for the trial only. With a commercial key, set `tinymceai_service_url` to `https://tinymceai.api.tiny.cloud` or to an on-premises service's base URL. Self-hosted `tinymceai` also needs TinyMCE and `tinymce-premium` 8.7.0 or later. |
 | Affected versions | 8.7+ self-hosted |
 | Validator rule | `ai-service-url-missing` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai/#tinymceai_service_url |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce#tinymceai_service_url |
 
 **Wrong**
 
@@ -660,7 +660,7 @@ tinymce.init({
 | Root cause | Tiny Cloud AI accepts tokens signed with an asymmetric algorithm (RS256 and similar), never HS256, with `aud` set to the API key. An on-premises service takes HS256 with the access key's API Secret and `aud` set to the Environment ID. Every token needs `sub`, `aud`, `iat`, `exp` and `auth.ai.permissions`. `ai:admin` is for back-end administration calls only. |
 | Affected versions | 8.x with `tinymceai` |
 | Validator rule | `ai-admin-permission` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/tinymceai-jwt-authentication-intro/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -697,7 +697,7 @@ error message to its fix.
 | Root cause | Trial keys (`ONLINE+…`) work only when TinyMCE itself is self-hosted. A Tiny Cloud script or a wrapper's `apiKey` loads the editor from Tiny Cloud, where the API key is the credential. A trial key also needs a secure context (HTTPS or `localhost`). |
 | Affected versions | 8.x |
 | Validator rule | `online-plus-not-self-hosted` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/#online-plus-config-conflict |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/license-key/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce#online-plus-config-conflict |
 
 **Wrong**
 
@@ -728,7 +728,7 @@ error message to its fix.
 | Root cause | `advlist` works only with `lists`, and `mediaembed` works only with the core `media` plugin, whose button it uses. |
 | Affected versions | 6.x–8.x |
 | Validator rule | `plugin-requires` |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/advlist/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/advlist/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -762,7 +762,7 @@ tinymce.init({
 | Root cause | The project copies `node_modules/tinymce` into a served folder (`public/tinymce`, `static/tinymce`, …) from a `postinstall` script. `npm install tinymce@<version>` and `pnpm add` do not run the project's own `postinstall`; only a bare `npm install` does. The new version lands in `node_modules` and the served copy keeps the old one. |
 | Affected versions | All, self-hosted with a copy step |
 | Validator rule | `stale-self-hosted-copy` (reported when the validator runs inside the project, where it can compare the served copy with `node_modules/tinymce`) |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/react-pm-host/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/react-pm-host/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 
@@ -793,7 +793,7 @@ cpSync('node_modules/tinymce', 'public/tinymce', { recursive: true });
 | Root cause | The editor uses browser APIs the moment it initializes. The official wrappers create it in a client-side lifecycle hook and server-render safely; the failures come from calling `tinymce.init` on the server, or from `dynamic(..., { ssr: false })` placed in a Next.js Server Component. |
 | Affected versions | All, in any server-rendering framework |
 | Validator rule | none — found at build or run time |
-| Source | https://www.tiny.cloud/docs/tinymce/latest/react-cloud/ |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/react-cloud/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
 
 **Wrong**
 

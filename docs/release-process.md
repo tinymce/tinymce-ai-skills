@@ -35,57 +35,52 @@ of thumb:
 
 ## While working on a change
 
-Add a bullet to the unreleased section of `CHANGELOG.md` alongside the change it
-describes. Write it for the reader of the release notes, not the reviewer of the
-diff.
+Add a changelog entry with the change, as its own file in `.changelog/`, so pull
+requests never conflict on `CHANGELOG.md`:
 
-Every user-facing change should come with an entry. Purely internal work (CI,
-tooling) can skip it.
+```bash
+npm run changelog:add -- Validator "**What changed, in one bold phrase.** Why it matters."
+```
+
+The section is one of New, Validator, Health check, Upgrades, TinyMCE AI,
+Troubleshooting, Corrections, Safety, Maintenance and Other. Edit the file if the
+entry needs more than one bullet. Write it for the reader of the release notes,
+not the reviewer of the diff. Purely internal work (CI, tooling) can skip it.
+`npm run changelog:check` validates the entries; CI runs it on every push.
 
 ## Releasing
 
-Prerequisites: the `main` branch, up to date with the remote, clean working tree,
-and permission to push to `main`. **And verification must pass** — a release is
-never cut against an unverified catalogue:
+Prerequisites: the `main` branch, up to date with the remote, a clean working
+tree, and permission to push to `main` and to push tags.
 
-```bash
-npm run version:check && npm test && npm run catalogue:verify
-```
-
-`catalogue:verify` must exit 0 against the latest published TinyMCE. Exit 1 is
-drift: run `node scripts/verify-catalogue.mjs --update`, review the diff, update
-`references/premium-plugins.md` to match, and commit that first. Exit 2 means npm
-could not be reached; retry, and do not release until it passes. The **Verify**
-workflow must also be green on the commit being tagged.
-
-1. **Bump the version everywhere:**
+1. **Check, then prepare:**
 
    ```bash
-   npm run version:set -- 0.2.0
-   npm run version:check
+   npm run release:prepare -- 0.8.0 --dry-run  # only the checks: is the project ready?
+   npm run release:prepare -- 0.8.0            # check, then set the version and write the changelog
    ```
 
-2. **Finalise the changelog** — move the unreleased entries under a `## 0.2.0`
-   heading. Review the wording; this is the release notes text.
+   The check refuses to go on unless: the branch is `main` and current; the tree
+   is clean; there is something to release; the changelog entries are valid; the
+   version is consistent; the self-test passes; the catalogue matches the latest
+   TinyMCE (exit 2, npm unreachable, also stops it); every newer TinyMCE release
+   has been reviewed for the upgrade data; and every linked docs page exists.
+   Preparing then sets the version everywhere (`scripts/sync-version.mjs`) and
+   turns the `## Unreleased` section and the `.changelog/` entries into
+   `## 0.8.0`, deleting the entry files. Nothing has left your machine yet.
 
-3. **Commit and tag:**
+2. **Review the diff**, especially the changelog section: it is the release notes.
 
-   ```bash
-   git add -A
-   git commit -m "Release: v0.2.0"
-   git tag -a v0.2.0 -m "v0.2.0"
-   ```
+3. **Commit, tag and push** with the commands `release:prepare` prints. Pushing
+   the tag *is* shipping: `npx skills add tinymce/skills#v0.8.0` resolves it at
+   once, and installs from `main` already have the change.
 
-   Nothing has left your machine yet. Inspect `git show HEAD` before continuing.
-
-4. **Publish:**
-
-   ```bash
-   git push origin main --follow-tags
-   ```
-
-   Then create the GitHub release page for the tag, using the changelog section
-   as its description.
+4. **The Release workflow** (`.github/workflows/release.yml`) runs on the tag. It
+   checks that the tag matches the version and that the changelog has the
+   section, runs the self-test, and creates the GitHub release with the
+   changelog section as its notes and `tinymce-skill-<version>.tar.gz` attached.
+   Run it by hand (with the tag as input) to create the release page for a tag
+   that has none.
 
 ## Verifying a release
 
@@ -108,11 +103,14 @@ mechanically:
   self-test, and the catalogue check on every push and pull request. Drift fails
   the build; an npm outage is only a warning.
 * **Catalogue drift** (`.github/workflows/drift.yml`) re-checks the catalogue
-  against the latest TinyMCE release every Monday. On drift it opens a single
+  against the latest TinyMCE release every day. On drift it opens a single
   `catalogue-drift` issue and keeps it updated. On a clean check against a new
   release it records the release in `catalogue.json` and in the skill's
   `verified_against` and `last_validated` front matter — **never edit those two
-  fields by hand**; they are only true if CI wrote them.
+  fields by hand**; they are only true if CI wrote them. The same workflow lists
+  the changelog entries of TinyMCE releases the upgrade data has not been
+  reviewed against (`upgrade-review` issue) and checks that every documentation
+  page the skill links to still exists (`docs-links` issue).
 
 Two standing obligations remain, because no check can replace them:
 

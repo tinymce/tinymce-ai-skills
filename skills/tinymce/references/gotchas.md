@@ -135,9 +135,9 @@ while reproducing.
 
 Every license and API key message, with its cause, is listed under **License Key
 Error Messages** on
-https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md; Tiny Cloud's
+https://www.tiny.cloud/docs/tinymce/latest/license-key/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce; Tiny Cloud's
 domain, referrer and entitlement notifications are on
-https://www.tiny.cloud/docs/tinymce/latest/cloud-troubleshooting/index.md.
+https://www.tiny.cloud/docs/tinymce/latest/cloud-troubleshooting/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
 `scripts/health-check.js` reads the editor's notifications and adds the likely
 cause to each.
 
