@@ -1,9 +1,9 @@
 {
   "_comment": "Machine-readable TinyMCE plugin catalogue. Verified by scripts/verify-catalogue.mjs. Do not hand-edit identifiers.",
   "verifiedAgainst": {
-    "tinymce": "8.10.1",
-    "tinymce-premium": "8.10.1",
-    "date": "2026-10-28"
+    "tinymce": "8.10.2",
+    "tinymce-premium": "8.10.2",
+    "date": "2026-11-12"
   },
   "freePlugins": [
     "accordion",
@@ -1988,7 +1988,7 @@
   },
   "apiSurface": {
     "_comment": "Written by scripts/verify-catalogue.mjs --update from the tinymce.d.ts in the tinymce npm package. Each type lists its members: member:Type where a chain continues, a bare member where it stops. Used by the validator rule unknown-api.",
-    "version": "8.10.1",
+    "version": "8.10.2",
     "types": {
       "TinyMCE": "activeEditor:Editor add addI18n AddOnManager:AddOnManagerNamespace Annotator baseURI:URI baseURL createEditor defaultOptions:RawEditorOptions dispatch documentBaseURL dom:TinyMCE.dom DOM:DOMUtils each Editor:EditorConstructor EditorCommands:EditorCommandsConstructor EditorManager:EditorManager EditorObservable:EditorObservable Env:Env execCommand explode extend FakeClipboard:FakeClipboard fire focusedEditor:Editor FocusManager:FocusManager Formatter geom:TinyMCE.geom get grep hasEventListeners html:TinyMCE.html i18n:I18n IconManager:IconManager inArray init is isArray majorVersion makeMap map minorVersion ModelManager:AddOnManager NotificationManager off on once overrideDefaults pageUid PluginManager:AddOnManager releaseDate remove resolve Resource:Resource ScriptLoader:ScriptLoader setActive setup Shortcuts:ShortcutsConstructor suffix ThemeManager:AddOnManager toArray translate triggerSave trim UndoManager util:TinyMCE.util walk WindowManager",
       "Editor": "addCommand addQueryStateHandler addQueryValueHandler addShortcut addVisual annotator:Annotator announce baseUri:URI baseURI:URI bindPendingEventDelegates bodyElement bookmark composing container contentAreaContainer contentCSS contentDocument contentStyles contentWindow convertURL delegates destroy destroyed dispatch documentBaseURI:URI dom:DOMUtils editorCommands:EditorCommands editorContainer editorManager:EditorManager editorUid editorUpload:EditorUpload eventRoot execCommand fire focus formatter:Formatter formElement formEventDelegate getBody getContainer getContent getContentAreaContainer getDoc getElement getParam getWin hasEditableRoot hasEventListeners hasFocus hasHiddenInput hasPlugin hasVisual hidden hide id iframeElement iframeHTML initialized inline insertContent isDirty isHidden isNotDirty licenseKeyManager:LicenseKeyManager load loadedCSS mode:EditorMode model:Model nodeChanged notificationManager:NotificationManager off on once options:Options orgDisplay orgVisibility parser:DomParser plugins queryCommandState queryCommandSupported queryCommandValue quirks:Quirks readonly remove removed render resetContent save schema:Schema selection:EditorSelection serializer:DomSerializer setContent setDirty setEditableRoot setProgressState shortcuts:Shortcuts show startContent suffix targetElm theme:Theme toggleNativeEvent translate ui:EditorUi unbindAllNativeEvents undoManager:UndoManager uploadImages userLookup:UserLookup windowManager:WindowManager",
@@ -2025,7 +2025,7 @@
       "DomParser": "addAttributeFilter addNodeFilter getAttributeFilters getNodeFilters parse removeAttributeFilter removeNodeFilter schema:Schema",
       "Quirks": "isHidden refreshContentEditable",
       "Schema": "addCustomElements addValidChildren addValidElements children elements getBlockElements getBoolAttrs getComponentUrls getCustomElements getElementRule getInvalidStyles getMoveCaretBeforeOnEnterElements getNonEmptyElements getSelfClosingElements getSpecialElements getTextBlockElements getTextInlineElements getTransparentElements getValidClasses getValidStyles getVoidElements getWhitespaceElements isBlock isInline isValid isValidChild isWrapper setValidElements type",
-      "EditorSelection": "bookmarkManager:BookmarkManager collapse controlSelection:ControlSelection destroy dom:DOMUtils editor:Editor expand getBookmark getBoundingClientRect getContent:EditorSelection.getContent getEnd getNode getRng getScrollContainer getSel getSelectedBlocks getStart isCollapsed isEditable isForward moveToBookmark normalize placeCaretAt scrollIntoView select selectorChanged selectorChangedWithUnbind serializer:DomSerializer setContent setCursorLocation:EditorSelection.setCursorLocation setNode setRng win",
+      "EditorSelection": "bookmarkManager:BookmarkManager collapse controlSelection:ControlSelection destroy dom:DOMUtils editor:Editor expand getBookmark getBoundingClientRect getContent:EditorSelection.getContent getEnd getFullySelectedBlocks getNode getRng getScrollContainer getSel getSelectedBlocks getStart isCollapsed isEditable isForward moveToBookmark normalize placeCaretAt scrollIntoView select selectorChanged selectorChangedWithUnbind serializer:DomSerializer setContent setCursorLocation:EditorSelection.setCursorLocation setNode setRng win",
       "DomSerializer": "addAttributeFilter addNodeFilter addRules addTempAttr getAttributeFilters getNodeFilters getTempAttrs removeAttributeFilter removeNodeFilter schema:Schema serialize:DomSerializerImpl.serialize setRules",
       "Shortcuts": "add remove",
       "Theme": "destroy execCommand getNotificationManagerImpl getPromotionElement getSinkElement getWindowManagerImpl init inline renderUI ui",
