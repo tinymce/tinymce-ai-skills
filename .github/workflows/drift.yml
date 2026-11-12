@@ -7,10 +7,23 @@ name: Catalogue drift
 # drift, one issue is opened and then kept up to date, never one per run; a clean
 # check closes it. On a clean check against a new release, the verified release is
 # recorded in catalogue.json and SKILL.md.
+#
+# It also runs when a push to main changes the skill or a check script, so a fix
+# closes its issue as soon as it lands instead of at the next weekly run. The bot's
+# own commits are pushed with GITHUB_TOKEN, which starts no workflow, so this never
+# triggers itself.
 
 on:
   schedule:
     - cron: '17 6 * * 4'   # weekly, Thursday 06:17 UTC
+  push:
+    branches: [main]
+    paths:
+      - 'skills/tinymce/**'
+      - 'scripts/verify-catalogue.mjs'
+      - 'scripts/verify-docs-links.mjs'
+      - 'scripts/verify-upgrade-changelog.mjs'
+      - 'scripts/api-surface.mjs'
   workflow_dispatch:
     inputs:
       simulate_drift:
@@ -103,9 +116,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.verify.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FIXED_BY: ${{ github.event_name == 'push' && github.sha || '' }}
         run: |
           for n in $(gh issue list --label "$DRIFT_LABEL" --state open --json number --jq '.[].number'); do
-            gh issue close "$n" --comment "The catalogue matches \`tinymce@${VERSION}\` again, as of $RUN_URL."
+            gh issue close "$n" --comment "The catalogue matches \`tinymce@${VERSION}\` again${FIXED_BY:+ after $FIXED_BY}, as of $RUN_URL."
           done
 
       - name: Record the verified release
@@ -121,6 +135,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json
           git commit -m "Record catalogue verification against TinyMCE ${VERSION}"
+          # On a push run, main may have moved on since the commit this run checked out.
+          git pull --rebase --quiet origin main
           git push
 
   # The two other things that drift without a change here: documentation pages the skill links
@@ -188,7 +204,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LABEL: ${{ matrix.check }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FIXED_BY: ${{ github.event_name == 'push' && github.sha || '' }}
         run: |
           for n in $(gh issue list --label "$LABEL" --state open --json number --jq '.[].number'); do
-            gh issue close "$n" --comment "Clean again as of $RUN_URL."
+            gh issue close "$n" --comment "Clean again${FIXED_BY:+ after $FIXED_BY}, as of $RUN_URL."
           done

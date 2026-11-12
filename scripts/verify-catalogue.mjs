@@ -37,13 +37,21 @@ const skillPath = join(here, '..', 'skills', 'tinymce', 'SKILL.md');
  */
 const recordVerification = (cat, version) => {
   const today = new Date().toISOString().slice(0, 10);
-  if (cat.verifiedAgainst.tinymce === version) return false;   // same release: nothing new to declare
-  cat.verifiedAgainst = { tinymce: version, 'tinymce-premium': version, date: today };
-  writeFileSync(catPath, JSON.stringify(cat, null, 2) + '\n');
-  const skill = readFileSync(skillPath, 'utf8')
-    .replace(/^(\s*last_validated:\s*).*$/m, `$1'${today}'`)
-    .replace(/^(\s*verified_against:\s*).*$/m, `$1'tinymce@${version}, tinymce-premium@${version}'`);
-  writeFileSync(skillPath, skill);
+  const declared = `'tinymce@${version}, tinymce-premium@${version}'`;
+  const skillText = readFileSync(skillPath, 'utf8');
+  const catalogueCurrent = cat.verifiedAgainst.tinymce === version;
+  // `--update` stamps catalogue.json only, so SKILL.md can still name the previous release.
+  const skillCurrent = skillText.match(/^\s*verified_against:\s*(.*)$/m)?.[1].trim() === declared;
+  if (catalogueCurrent && skillCurrent) return false;   // same release: nothing new to declare
+  if (!catalogueCurrent) {
+    cat.verifiedAgainst = { tinymce: version, 'tinymce-premium': version, date: today };
+    writeFileSync(catPath, JSON.stringify(cat, null, 2) + '\n');
+  }
+  if (!skillCurrent) {
+    writeFileSync(skillPath, skillText
+      .replace(/^(\s*last_validated:\s*).*$/m, `$1'${cat.verifiedAgainst.date}'`)
+      .replace(/^(\s*verified_against:\s*).*$/m, `$1${declared}`));
+  }
   return true;
 };
 const vArg = args.indexOf('--version');
