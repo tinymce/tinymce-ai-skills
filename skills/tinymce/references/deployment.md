@@ -150,6 +150,8 @@ outbound HTTPS.
 - [ ] Self-hosted: assets are copied by a build step and `base_url` resolves in
       each environment
 - [ ] Any trial-only endpoint is flagged in the code and named to the user
+- [ ] TinyMCE AI on a page without sign-in: the token endpoint is rate-limited
+      and grants only what the toolbar exposes (`tinymceai.md`, section 2)
 - [ ] CSP and firewall allowances raised where relevant
 - [ ] The config passes `scripts/validate-config.mjs`
 - [ ] The running editor passes the health check in `SKILL.md`

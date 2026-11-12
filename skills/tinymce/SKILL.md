@@ -253,7 +253,9 @@ feature mapping, and the add-alongside-by-default rule.
 4. **Integrate** — vanilla `tinymce.init({ selector })`, or the official
    framework component. `references/frameworks.md`.
 5. **Configure features properly.** Start from `references/starter-configs.md`
-   and adapt — do not hand-write a five-plugin config. Name each plugin in
+   and adapt it to what Step 0 found — do not improvise a sparse config for a
+   document editor, and do not load thirty plugins into a short field such as a
+   comment box or a contact-form message. Name each plugin in
    `plugins`, **then** add its button to `toolbar`. **A toolbar item does nothing
    unless its plugin is loaded, and a loaded plugin is invisible without its
    toolbar or menu entry.** Neither mistake raises an error.
@@ -326,19 +328,25 @@ the floor:
    passed: run the check again with that file, and do not restructure working
    code to silence it.
 3. **If a browser MCP (Playwright or Chrome DevTools) is available:** render the
-   page, take a **screenshot** to confirm the editor UI appears, then run the
+   page at a **typical laptop width** (1280–1440 px, not whatever size the
+   browser happens to be), take a **screenshot** to confirm the editor UI
+   appears and fits, and **open once each panel or dialog you added** (the AI
+   sidebar, for example) and screenshot that too. Then run the
    **runtime health check** — evaluate `<skill-dir>/scripts/health-check.js` in the page and
    read the report it returns. Its `version` must match the `tinymce` version
    the project installs; an older one means the served copy is stale. It covers
    what a screenshot cannot: read-only mode, configured-versus-loaded plugins,
-   missing required options, AI buttons absent from a custom toolbar, and
-   credential shape. Also check the **browser
-   console** for license and init messages.
+   missing required options, AI buttons absent from a custom toolbar, buttons
+   only behind the toolbar's More (…) button, and credential shape. Also check
+   the **browser console** for license and init messages. For TinyMCE AI, only
+   one real request proves the token works: see section 7 of
+   `references/tinymceai.md`.
    **With no browser MCP,** start the app and run
    `node <skill-dir>/scripts/health-check.mjs <url>` (Tiny Cloud: a `localhost`
    URL, not `127.0.0.1`). It runs the same report in a headless browser and adds
    the errors the page threw, console errors and failed requests;
-   `--screenshot <file.png>` saves a picture to look at. It uses the project's
+   `--screenshot <file.png>` saves a picture to look at, and
+   `--viewport 1440x900` sets the page size (default 1280x720). It uses the project's
    own Playwright and never installs one: exit code 2 with "Playwright is not
    installed" means ask the user before adding it, or fall through to step 4.
 4. **With no runtime at all:** hand the check to the **user** — ask them to start
@@ -360,6 +368,8 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
    where the key is read from, and anything self-hosted that needs serving.
 3. **What is trial-only or temporary** — most often the AI demo token provider.
    Name it now; it is the thing that breaks in production later.
+   On a page without sign-in, also name who can use TinyMCE AI on the
+   account, and what limits the token endpoint needs.
 4. **Verification actually performed**, stated plainly, including what you could
    not check.
 5. **Two or three doc links** matching what was configured, plus the AI-optimized
@@ -413,6 +423,11 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
   `ssr: false` in a Server Component. See `references/frameworks.md`.
 - **Plugins and toolbar are two steps.** Loading a plugin enables the feature;
   the toolbar entry only makes it visible.
+- **Change the editor, not the page around it.** If a feature does not fit the
+  layout it sits in, try an editor-side fix first; if the page would have to
+  change, describe the options and let the user choose. Report layout problems
+  you notice during another task; do not fix them unasked.
+  `references/existing-setups.md`.
 - **Content CSS does not cross the iframe.** Use `content_css` / `content_style`,
   and mirror them on the page that renders saved output.
 - **Self-hosted builds must serve the static assets** (skins, icons, plugins) and
@@ -446,7 +461,8 @@ Found a fix the docs do not cover? Report it via `references/skill-feedback.md`.
 
 **Full, adaptable starting configurations — open source, cloud premium, and
 self-hosted premium — are in `references/starter-configs.md`.** Start there rather
-than improvising; a five-plugin config undersells even the open source build.
+than improvising. A five-plugin config undersells a document editor; a short
+field such as a comment box needs only a few plugins.
 
 The smallest thing that proves an install works, for a smoke test only:
 

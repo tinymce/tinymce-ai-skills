@@ -79,6 +79,35 @@ Whatever CSS you apply via `content_css` in the editor must also be applied to t
 page that displays the saved output, or published content will not match what was
 authored. TinyMCE does not scope this for you.
 
+## Editor UI styling (the skin)
+
+The toolbar, menus, dialogs and plugin panels (TinyMCE AI's sidebar among
+them) are styled by the **skin**, not by `content_css`. In order of preference:
+
+1. **A shipped skin.** `skin: 'oxide'` (the default) or `'oxide-dark'`, paired
+   with `content_css: 'default'` or `'dark'`. The docs show choosing between
+   them with `prefers-color-scheme`. The Enhanced Skins & Icon Packs page lists
+   the other skins available.
+2. **A custom skin**, built from the Oxide Less source by changing its
+   variables, then loaded with `skin_url`. This is the documented way to match
+   a site's colours, fonts and radii, and it applies to the plugin panels too.
+3. **Page CSS that overrides `.tox` rules or sets `--tox-private-*`
+   variables.** Not a supported interface: the docs recommend against
+   modifying or overriding the skin's CSS rules directly, and the
+   `--tox-private-*` names are private and can change in any release. If the
+   user still wants it, keep every such rule in one file, say that it may
+   break on any upgrade, and expect `references/custom-css-check.md` to apply
+   at the next one.
+
+A skin changes appearance only. Where a panel opens is the editor's own
+behaviour: change it with the options that control it (for TinyMCE AI,
+`tinymceai_sidebar_type`), not with CSS or script that repositions it.
+
+Sources: https://www.tiny.cloud/docs/tinymce/latest/editor-skin/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce,
+https://www.tiny.cloud/docs/tinymce/latest/customize-ui/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce,
+https://www.tiny.cloud/docs/tinymce/latest/creating-a-skin/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce,
+https://www.tiny.cloud/docs/tinymce/latest/enhanced-skins-and-icon-packs/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
+
 ## Size
 
 `height` and `width` accept numbers or CSS strings. There are also
@@ -97,6 +126,10 @@ editor replaces it.
 - **Form integration is automatic in the common case.** When the editor replaces a
   `<textarea>` inside a form, TinyMCE writes content back on submit. A great deal
   of hand-rolled save wiring is unnecessary.
+  A wrapper renders that element itself, so a plain form submit carries the
+  content only if the element has a name: in React, set the `textareaName`
+  prop (classic editor only) rather than mirroring the content into a hidden
+  input. A form that submits from component state needs neither.
 - **Persistence is the integrator's call, and optional for a valid setup.** An
   initialized, rendering, typeable editor is "done."
 - Default to storing **HTML** — `getContent()`'s default output.

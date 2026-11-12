@@ -65,6 +65,27 @@ tinymceai_token_provider: () =>
 - **Never put `ai:admin` in a token sent to the editor.** It is for back-end
   administration calls only.
 
+### Pages without signed-in users
+
+A public page (a contact form, a comment box, a support request) gives TinyMCE
+AI to anyone who opens it, on the account's AI usage. The token endpoint is
+then the only control, so when you set one up for such a page:
+
+- **`sub`:** with no users, the docs say to generate a random identifier per
+  session or page, so visitors do not share conversation history. Keep it the
+  same for the whole editor session.
+- **Permissions:** grant only what the toolbar exposes. Review and Quick
+  Actions alone need `ai:reviews:system:*` and `ai:actions:system:*` (or the
+  individual ones), not the conversation permissions. Chat, the Chat commands
+  inside Quick Actions, and custom or integrator-defined reviews and actions
+  need more: see Options below.
+- **Abuse:** the endpoint is anonymous. Rate-limit it per visitor, keep `exp`
+  short, and consider a check the app already has (a CAPTCHA, a session
+  cookie) before issuing a token.
+
+Tell the user this is a cost and abuse decision for them, and name it in the
+closing summary next to anything trial-only.
+
 The signing code belongs on the server, and its private key or API Secret never
 reaches the browser. Node.js and PHP examples:
 https://www.tiny.cloud/docs/tinymce/latest/tinymceai-with-jwt-authentication-nodejs/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
@@ -113,7 +134,36 @@ https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-frameworks/inde
 - **Toolbar.** The default toolbar and the Tools menu include the AI items. A
   custom `toolbar` string needs `tinymceai-chat`, `tinymceai-quickactions` and
   `tinymceai-review` (or the individual `ai-quickactions-…` and `ai-chat-…`
-  items) to put them on the toolbar.
+  items) to put them on the toolbar. Listing them is not enough in a narrow
+  editor: with the default `toolbar_mode`, groups that do not fit move behind
+  the **More** (…) button, and a group added at the end goes first. Use
+  `toolbar_mode: 'wrap'` or put the AI group nearer the start.
+- **`tinymceai_sidebar_type`**: `'static'` (the default) renders Chat and
+  Review inside the editor, beside the content; `'floating'` renders them in a
+  separate panel over the page that users can drag. **It cannot be changed
+  after init**, so a page that wants different modes at different widths
+  chooses before creating the editor, and a resize keeps the first choice.
+  A static sidebar takes width from the content, so in a narrow editor the
+  text and the review both get cramped; a floating panel can cover the page,
+  including the editor it reviews. Check whichever you choose at a typical
+  laptop width, and if it does not fit, put the options to the user (see
+  "Changes outside the editor" in `existing-setups.md`).
+- **Height for Review.** Review shows its suggestions against the text, so an
+  editor only a few lines tall shows very little of it. Give an editor that
+  offers Review a `min_height` of a few hundred pixels.
+- **`tinymceai_reviews`** lists which reviews appear and in what order (default:
+  all, including `ai-reviews-custom`). **`tinymceai_quickactions_menu`** does
+  the same for Quick Actions. Its default includes
+  `ai-quickactions-chat-prompts` (the Chat commands submenu) and
+  `ai-quickactions-custom`. Leaving the Chat button off the toolbar does not
+  remove the Chat commands: drop that id from the menu, or the token needs
+  the conversation permissions for them to work. Current ids are on the
+  plugin page linked in section 1.
+- **Spelling and language variety.** The docs list no locale option for the
+  built-in reviews, so Proofread may not keep the regional spelling the text
+  uses (British or American English, for example). To enforce one, add an integrator-defined review to `tinymceai_reviews` with a
+  prompt that names it. Like every custom review, it needs
+  `ai:reviews:custom` and the permission for its model.
 - **`content_id`**, set per document, keeps each document's conversations to
   itself. Without it every conversation the user has appears in every document.
 - **`tinymceai_default_model`**: leave it unset, or use `agent-1`. Other model
@@ -150,5 +200,16 @@ The validator reports a self-hosted `tinymceai` with no `tinymceai_service_url`
 (`placeholder-api-key`), and a self-hosted TinyMCE older than 8.7
 (`ai-version-too-old`). Pass the token endpoint's file as well as the editor
 configuration so it can see the signing code. In the browser,
-`scripts/health-check.js` reports a missing service URL, and
+`scripts/health-check.js` reports a missing service URL and AI buttons that
+are only behind the toolbar's More (…) button at the width it ran, and
 `scripts/health-check.mjs` adds the console errors listed above.
+
+None of these prove that the token provider and its permissions work: only a
+real AI request does. Where the installed version documents the plugin's
+editor commands, run one review on a test page: save the content, set a short
+passage with a few obvious mistakes, run
+`editor.execCommand('TinyMCEAIReviewProofread')`, confirm suggestions appear
+and the console has no `TinyMCE AI Error`, then put the saved content back.
+This sets content and runs a command; it does not simulate typing. It uses the
+account's AI usage, so run it once, not in a loop. Open the panel the user will
+use while you are there: the screenshot is how you see whether it fits.

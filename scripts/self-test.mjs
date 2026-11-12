@@ -475,6 +475,41 @@ for (const [name, tinymce, want, expected] of health) {
   r.ok === want ? ok(name) : bad(`${name}: expected ok=${want}, got ok=${r.ok} (${r.problems.join('; ')})`);
 }
 
+// Toolbar buttons pushed behind the "More" (…) button are named in a note, not a problem.
+// `shown` are the buttons in the main toolbar; `drawer` sit inside a sliding drawer.
+{
+  const btn = (name, inDrawer) => ({ getAttribute: (a) => (a === 'data-mce-name' ? name : name), closest: (s) => (inDrawer && s === '.tox-toolbar__overflow' ? {} : null) });
+  const toolbarDom = (shown, drawer = [], more = true) => ({
+    offsetHeight: 300, offsetWidth: 420,
+    querySelector: (s) => (more && s === '[data-mce-name="overflow-button"]' ? btn('overflow-button') : null),
+    querySelectorAll: () => [...shown.map((n) => btn(n)), ...(more ? [btn('overflow-button')] : []), ...drawer.map((n) => btn(n, true))],
+  });
+  const registry = (names) => ({ registry: { getAll: () => ({ buttons: Object.fromEntries(names.map((n) => [n, {}])) }) } });
+  const toolbarEditor = (toolbar, dom, plugins = ['lists', 'link']) => v8({
+    ...v8Editor({ plugins, license_key: 'gpl', toolbar }),
+    getContainer: () => dom, getContentAreaContainer: () => ({ offsetHeight: 200 }),
+    ui: registry(['bold', 'italic', 'bullist', 'link', 'tinymceai-review', 'tinymceai-quickactions']),
+  });
+  const cases = [
+    ['buttons behind More are named, and the editor still passes', toolbarEditor('bold italic | bullist | link', toolbarDom(['bold', 'italic'])),
+      (r) => r.ok && r.editors[0].toolbarHidden.join() === 'bullist,link' && /only behind the More/.test(r.notes.join())],
+    ['a sliding drawer counts as hidden', toolbarEditor('bold italic | link', toolbarDom(['bold', 'italic'], ['link'])),
+      (r) => r.editors[0].toolbarHidden.join() === 'link'],
+    ['identifiers that are not registered buttons are not reported as hidden', toolbarEditor('bold | notabutton', toolbarDom(['bold'])),
+      (r) => r.editors[0].toolbarHidden.length === 0 && !/More/.test(r.notes.join())],
+    ['every AI button behind More is called out', toolbarEditor('bold | tinymceai-review tinymceai-quickactions', toolbarDom(['bold'])),
+      (r) => /every AI button/.test(r.notes.join())],
+    ['no More button: nothing is hidden', toolbarEditor('bold italic | link', toolbarDom(['bold', 'italic', 'link'], [], false)),
+      (r) => r.editors[0].toolbarHidden.length === 0],
+    ['toolbar groups given as objects are read', toolbarEditor([{ name: 'a', items: ['bold'] }, { name: 'b', items: ['link'] }], toolbarDom(['bold'])),
+      (r) => r.editors[0].toolbarHidden.join() === 'link'],
+  ];
+  for (const [name, tinymce, check] of cases) {
+    const r = runHealth(tinymce);
+    check(r) ? ok(name) : bad(`${name}: got hidden=${JSON.stringify(r.editors[0]?.toolbarHidden)}, notes=${r.notes.join(' | ')}`);
+  }
+}
+
 // The headless runner needs a URL, and never installs Playwright: from a directory with none
 // it must say so and exit 2 without opening anything.
 {

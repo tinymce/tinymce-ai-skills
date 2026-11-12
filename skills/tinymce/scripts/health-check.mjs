@@ -6,13 +6,15 @@
  * requests that failed.
  *
  *   node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>]
- *        [--channel chrome] [--screenshot <file.png>]
+ *        [--channel chrome] [--screenshot <file.png>] [--viewport <width>x<height>]
  *        [--expect-content <file.html> [--editor <id>]]
  *
  * It uses the Playwright the project already has (`playwright`, `playwright-core` or
  * `@playwright/test`, resolved from the current directory) and installs nothing. Without
  * one it says so and exits 2, so the agent can ask the user before installing anything.
  * `--channel chrome` uses an installed Google Chrome instead of Playwright's Chromium.
+ * `--viewport 1440x900` sets the page size (default 1280x720). The report's toolbar check is
+ * judged at the editor's width, so check at the widths the app is used at.
  *
  * It opens <url>, waits for every editor to finish initializing, evaluates health-check.js
  * from this directory in the page, and prints the report. It types nothing and changes no
@@ -30,11 +32,11 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>] [--expect-content <file.html> [--editor <id>]]';
+const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>] [--viewport <width>x<height>] [--expect-content <file.html> [--editor <id>]]';
 const args = process.argv.slice(2);
 const value = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] ?? ''; };
 const flags = new Set(['--json']);
-const withValue = new Set(['--timeout', '--channel', '--screenshot', '--expect-content', '--editor']);
+const withValue = new Set(['--timeout', '--channel', '--screenshot', '--viewport', '--expect-content', '--editor']);
 const positional = args.filter((a, i) => !flags.has(a) && !withValue.has(a) && !withValue.has(args[i - 1]));
 const url = positional[0];
 const json = args.includes('--json');
@@ -43,6 +45,8 @@ const channel = value('--channel');
 const screenshot = value('--screenshot');
 const expectFile = value('--expect-content');
 const editorId = value('--editor');
+const viewportArg = value('--viewport');
+const viewportMatch = viewportArg === null ? null : /^(\d{2,5})x(\d{2,5})$/.exec(viewportArg);
 
 const stop = (message) => {
   if (json) console.log(JSON.stringify({ ok: false, ran: false, error: message }, null, 2));
@@ -50,6 +54,7 @@ const stop = (message) => {
   process.exit(2);
 };
 if (!url || args.includes('--help') || !Number.isFinite(timeout)) stop(usage);
+if (viewportArg !== null && !viewportMatch) stop(`--viewport takes <width>x<height>, for example 1440x900.\n${usage}`);
 if (!/^https?:\/\//.test(url)) stop(`The URL must start with http:// or https:// — got "${url}".\n${usage}`);
 // The expected content: a fragment, or the body of a full HTML document.
 let expected;
@@ -94,7 +99,10 @@ let initialized = true;
 let gotoError = null;
 try {
   // bypassCSP so the report can be evaluated on a page whose Content-Security-Policy forbids eval.
-  const context = await browser.newContext({ bypassCSP: true });
+  const context = await browser.newContext({
+    bypassCSP: true,
+    ...(viewportMatch ? { viewport: { width: Number(viewportMatch[1]), height: Number(viewportMatch[2]) } } : {}),
+  });
   const page = await context.newPage();
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
@@ -148,6 +156,7 @@ if (json) {
     out.push(`  [${e.id}] mode ${e.mode}, plugins ${e.pluginsLoaded?.length ?? 0} loaded`
       + (e.pluginsMissing?.length ? `, missing: ${e.pluginsMissing.join(', ')}` : '')
       + `, toolbar buttons ${e.toolbarButtons?.length ?? 0}`
+      + (e.toolbarHidden?.length ? ` (${e.toolbarHidden.length} only behind More)` : '')
       + (e.editingAreaHeight !== undefined ? `, editing area ${e.editingAreaHeight} px` : '')
       + (e.contentMatches !== undefined ? `, content ${e.contentMatches ? 'matches' : 'DIFFERS'}` : ''));
   }

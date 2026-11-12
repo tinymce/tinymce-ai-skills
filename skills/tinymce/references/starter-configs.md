@@ -14,6 +14,13 @@ TinyMCE ships **29 open source plugins** in the `tinymce` package. Using ~27 of
 them costs nothing, adds no licensing burden, and produces an editor that is
 visibly a real product. **There is no reason for a first render to be sparse.**
 
+**The exception is a field that is short by design**: a comment, a chat reply,
+a support message, a contact-form field. There, a small deliberate set (basic
+formatting, lists, links, and whatever the user asked for) with a toolbar that
+fits the field's width is the right call. A thirty-item toolbar is clutter in
+that space, and most of it ends up behind the **More** (…) button. Step 0 tells
+you which kind of editor this is; say which you chose and why.
+
 Two rules make the difference:
 
 1. **Configure the whole toolbar deliberately.** Group it. A well-organised

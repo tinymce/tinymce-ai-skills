@@ -17,6 +17,25 @@ and the damage surfaces days later in someone else's workflow.
 If a generated config would be better, **say what you would change and why**, and
 let the user decide. Do not perform the swap because the result looks tidier.
 
+## Changes outside the editor
+
+The editor's configuration is yours to change for the task. **The page around
+it is not.** A new capability sometimes collides with the layout it sits in: a
+sidebar that squeezes a narrow column, a floating panel that covers the form
+beside it, a taller editor that pushes content down. When that happens:
+
+1. Try the editor-side fix first: a toolbar mode, a sidebar type, a height.
+2. If the page itself would have to change (a column rearranged, a section
+   restacked, a component moved or repositioned by script), **stop and
+   describe the conflict**, with two or three options and what each costs, and
+   let the user choose.
+3. The same holds when you spot a layout problem while doing something else,
+   such as verifying or recording: report it as a finding. Do not fix it as a
+   side effect of a task that did not ask for it.
+
+Once the user has asked for layout changes, make them, and keep them to what
+the editor needs.
+
 ## Read before you write
 
 Establish all of this before proposing anything:

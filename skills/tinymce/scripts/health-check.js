@@ -31,7 +31,9 @@
     for (const e of report.editors) {
       lines.push('  [' + e.id + '] mode ' + e.mode + ', plugins ' + e.pluginsLoaded.length + ' loaded'
         + (e.pluginsMissing.length ? ', missing: ' + e.pluginsMissing.join(', ') : '')
-        + ', toolbar buttons ' + e.toolbarButtons.length + ', credential ' + e.credential);
+        + ', toolbar buttons ' + e.toolbarButtons.length
+        + (e.toolbarHidden && e.toolbarHidden.length ? ' (' + e.toolbarHidden.length + ' only behind More)' : '')
+        + ', credential ' + e.credential);
     }
     console.log(
       'TinyMCE health check: ' + (report.ok ? 'PASS' : 'FAIL') + '\n' + lines.join('\n')
@@ -208,6 +210,34 @@
     if (container && container.querySelector && !ed.inline && !toolbarOff && !e.toolbarButtons.length) {
       problem('The toolbar rendered no buttons. An error during editor setup (check the console) or toolbar identifiers '
         + 'that do not exist in this version leave it empty while the editor still looks loaded.');
+    }
+
+    // Buttons only reachable through the toolbar's "More" (…) button. With `toolbar_mode`
+    // 'floating' (the default) or 'sliding', toolbar groups that do not fit the editor's width
+    // move into a drawer that opens only on click, so a configured button can load and still go
+    // unseen. Judged at the width the editor has now, which is reported with it.
+    e.editorWidth = container && container.offsetWidth ? container.offsetWidth : null;
+    e.toolbarHidden = [];
+    const moreButton = container && container.querySelector ? container.querySelector('[data-mce-name="overflow-button"]') : null;
+    if (moreButton && isSet('toolbar') && !toolbarOff) {
+      const configured = (Array.isArray(tbOpt) ? tbOpt : [tbOpt])
+        .map((t) => (t && typeof t === 'object' && Array.isArray(t.items) ? t.items.join(' ') : String(t || '')))
+        .join(' ').split(/[\s,]+/).filter((id) => id && id !== '|');
+      const registry = ed.ui && ed.ui.registry && typeof ed.ui.registry.getAll === 'function' ? ed.ui.registry.getAll() : null;
+      const registered = registry && registry.buttons ? Object.keys(registry.buttons).map((k) => k.toLowerCase()) : null;
+      const inDrawer = (b) => typeof b.closest === 'function' && b.closest('.tox-toolbar__overflow');
+      const shown = Array.prototype.filter.call(container.querySelectorAll('.tox-toolbar__group [data-mce-name]'), (b) => !inDrawer(b))
+        .map((b) => String(b.getAttribute('data-mce-name') || '').toLowerCase());
+      e.toolbarHidden = configured.filter((id, i) => configured.indexOf(id) === i && !shown.includes(id.toLowerCase())
+        && (!registered || registered.includes(id.toLowerCase())));
+      if (e.toolbarHidden.length) {
+        const aiHidden = e.toolbarHidden.some((id) => /^tinymceai-|^ai-(quickactions|chat)-/.test(id))
+          && !shown.some((id) => /^tinymceai-|^ai-(quickactions|chat)-/.test(id));
+        note((many ? '[' + ed.id + '] ' : '') + e.toolbarHidden.length + ' toolbar button(s) are only behind the More (…) button at this width'
+          + (e.editorWidth ? ' (' + e.editorWidth + ' px)' : '') + ': ' + e.toolbarHidden.join(', ') + '.'
+          + (aiHidden ? ' That includes every AI button, so users are unlikely to find TinyMCE AI.' : '')
+          + " To keep them visible, set `toolbar_mode: 'wrap'`, shorten the toolbar, or move those groups nearer the start.");
+      }
     }
 
     // An editing area with no height: the menu bar and toolbar render, but there is nowhere to type.

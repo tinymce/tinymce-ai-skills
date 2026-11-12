@@ -486,6 +486,14 @@ tinymce.init({
 });
 ```
 
+**Listed, and still out of sight.** With `toolbar_mode` set to `'floating'` (the
+default) or `'sliding'`, toolbar groups that do not fit the editor's width move
+behind the **More** (…) button. AI buttons added to the end of a long toolbar in
+a narrow editor are the first to go there. The validator cannot see width; the
+health check names every button that is only behind More at the width it ran.
+Keep them visible with `toolbar_mode: 'wrap'`, a shorter toolbar, or the AI
+group nearer the start.
+
 ## plugin-conflict
 
 **Media Optimizer alongside the image plugins**

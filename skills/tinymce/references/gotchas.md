@@ -22,7 +22,8 @@ Check, in order: is a `license_key` set at all; is it a **v8-format** key
 Classic mode puts content in an **iframe**, so page CSS does not reach it. Three
 distinct things get confused:
 
-1. **Editor UI** (toolbar, dialogs) — controlled by the skin.
+1. **Editor UI** (toolbar, dialogs, plugin panels) — controlled by the skin; see
+   "Editor UI styling" in `configuration.md`.
 2. **Content inside the editor** — `content_css` / `content_style`.
 3. **Saved content rendered on your own page** — your app's CSS, which you must
    keep in sync with `content_css` yourself.
