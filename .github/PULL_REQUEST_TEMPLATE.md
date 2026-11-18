@@ -5,6 +5,7 @@ If this changes what an agent or a developer using the skill will notice, add a 
 
 Sections: New, Validator, Health check, Upgrades, TinyMCE AI, Troubleshooting, Corrections,
 Safety, Maintenance, Other. Internal-only changes (tests, tooling, CI) need no entry; say so below.
+CONTRIBUTING.md explains how to write a good entry.
 -->
 
 ### Summary

@@ -56,31 +56,56 @@ tree, and permission to push to `main` and to push tags.
 1. **Check, then prepare:**
 
    ```bash
-   npm run release:prepare -- 0.8.0 --dry-run  # only the checks: is the project ready?
-   npm run release:prepare -- 0.8.0            # check, then set the version and write the changelog
+   npm run release:prepare -- 0.9.0 --dry-run  # only the checks: is the project ready?
+   npm run release:prepare -- 0.9.0            # check, then set the version and write the changelog
    ```
 
-   The check refuses to go on unless: the branch is `main` and current; the tree
-   is clean; there is something to release; the changelog entries are valid; the
-   version is consistent; the self-test passes; the catalogue matches the latest
-   TinyMCE (exit 2, npm unreachable, also stops it); every newer TinyMCE release
-   has been reviewed for the upgrade data; and every linked docs page exists.
+   The check refuses to go on unless: the version is newer than the current one;
+   the branch is `main` and current; the tree is clean; there is something to
+   release; the changelog entries are valid; the version is consistent; the
+   self-test passes; the catalogue matches the latest TinyMCE (exit 2, npm
+   unreachable, also stops it); every newer TinyMCE release has been reviewed for
+   the upgrade data; and every linked docs page exists. If the upgrade review or
+   the docs links cannot be checked (no network), that is a warning, not a stop.
    Preparing then sets the version everywhere (`scripts/sync-version.mjs`) and
    turns the `## Unreleased` section and the `.changelog/` entries into
-   `## 0.8.0`, deleting the entry files. Nothing has left your machine yet.
+   `## 0.9.0`, deleting the entry files. Nothing has left your machine yet.
 
 2. **Review the diff**, especially the changelog section: it is the release notes.
 
-3. **Commit, tag and push** with the commands `release:prepare` prints. Pushing
-   the tag *is* shipping: `npx skills add tinymce/skills#v0.8.0` resolves it at
-   once, and installs from `main` already have the change.
+3. **Commit, tag and push.** `release:prepare` prints the commands with every
+   changed file listed; naming the `.changelog` folder stages the same deletions
+   in fewer words:
+
+   ```bash
+   git add CHANGELOG.md package.json .claude-plugin/plugin.json .claude-plugin/marketplace.json skills/tinymce/SKILL.md .changelog
+   git commit -m "Release: v0.9.0"
+   git tag -a v0.9.0 -m "v0.9.0"
+   git push origin main v0.9.0
+   ```
+
+   Pushing the tag *is* shipping: `npx skills add tinymce/skills#v0.9.0`
+   resolves it at once, and installs from `main` already have the change.
 
 4. **The Release workflow** (`.github/workflows/release.yml`) runs on the tag. It
    checks that the tag matches the version and that the changelog has the
-   section, runs the self-test, and creates the GitHub release with the
-   changelog section as its notes and `tinymce-skill-<version>.tar.gz` attached.
-   Run it by hand (with the tag as input) to create the release page for a tag
-   that has none.
+   section, runs the self-test, and creates the GitHub release with
+   `tinymce-skill-<version>.tar.gz` attached. The notes are the changelog
+   section followed by an install line. Confirm it with
+   `gh release view v0.9.0`.
+
+   Run the workflow by hand from the Actions tab, with the tag as input, to
+   create the release page for a tag that has none, or to rewrite the notes and
+   re-upload the archive of one that has. It only works for **v0.8.0 and
+   later**: older tags do not contain the workflow or `scripts/release.mjs`.
+
+### Releases before 0.8.0
+
+Tags and release pages before v0.8.0 were made by hand. v0.4.0, v0.5.0 and
+v0.6.0 were released but not tagged at the time; their tags were added later,
+dated to their release commits so the tags and releases pages list them in
+order. v0.4.0 to v0.7.0 have release pages made with `gh release create` from
+their changelog sections, without a `.tar.gz`; install them from the tag.
 
 ## Verifying a release
 
@@ -99,12 +124,16 @@ The release mechanics are the easy part. The skill's value depends entirely on
 its guidance matching the current editor. CI checks the part that can be checked
 mechanically:
 
-* **Verify** (`.github/workflows/verify.yml`) runs the version check, the
-  self-test, and the catalogue check on every push and pull request. Drift fails
-  the build; an npm outage is only a warning.
+* **Verify** (`.github/workflows/verify.yml`) runs on every push and pull
+  request: the version check, the self-test, the changelog entry check, a syntax
+  check of `health-check.js`, and the catalogue check, then the self-test again
+  on every supported Node version (14 to 24). Drift fails the build; an npm
+  outage is only a warning.
 * **Catalogue drift** (`.github/workflows/drift.yml`) re-checks the catalogue
   against the latest TinyMCE release every Thursday, the morning after TinyMCE's
-  usual Wednesday release, and can be run by hand from the Actions tab. On drift it opens a single
+  usual Wednesday release, and can be run by hand from the Actions tab. It also
+  runs on a push to `main` that changes `skills/tinymce/` or one of the check
+  scripts, so the fix for an open issue closes it as soon as it lands. On drift it opens a single
   `catalogue-drift` issue and keeps it updated. On a clean check against a new
   release it records the release in `catalogue.json` and in the skill's
   `verified_against` and `last_validated` front matter — **never edit those two

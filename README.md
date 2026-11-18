@@ -296,6 +296,8 @@ reality contradicts the skill.
 For bugs in TinyMCE itself use [`tinymce/tinymce`](https://github.com/tinymce/tinymce);
 for documentation errors use [`tinymce/tinymce-docs`](https://github.com/tinymce/tinymce-docs).
 
+To change the skill yourself, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## License
 
 MIT — see [LICENSE.md](LICENSE.md). TinyMCE® and Tiny® are registered trademarks of Tiny Technologies, Inc.
