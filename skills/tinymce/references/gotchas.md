@@ -47,12 +47,59 @@ valid for the configured schema is removed **without an error**. Fix order:
 
 ### Editors inside third-party dialogs and modals
 
-Dialog systems (Bootstrap, MUI, Radix, Headless UI) **trap focus**, which fights
-the editor's dialogs and floating toolbars — these render in a body-level layer
-outside the modal DOM. Symptoms: dialogs unclickable, dropdowns closing instantly,
-link/image dialogs that will not accept input. Fixes: exclude TinyMCE's UI from
-the focus trap; check z-index and stacking context. When you find a working fix,
-report it via `skill-feedback.md`.
+TinyMCE renders its own dialogs, menus and floating toolbars in a body-level layer
+(`.tox-tinymce-aux`), **outside the host modal's DOM**. Modal libraries (Bootstrap,
+MUI, Radix / shadcn/ui, Headless UI) treat everything outside their content as
+"outside", in up to three separate ways — check each one, because fixing one does
+not fix the others:
+
+1. **Focus trap.** The modal pulls focus back, so inputs in TinyMCE dialogs (link,
+   template search, merge tag filter) will not accept typing. The documented fix
+   stops the modal seeing focus moves into TinyMCE's UI — register it at page load,
+   before any modal opens, so it runs ahead of the modal's own listener:
+
+   ```js
+   const isTinyMceUi = (el) => el instanceof Element && el.closest('.tox-tinymce, .tox-tinymce-aux') !== null;
+   document.addEventListener('focusin', (e) => {
+     if (isTinyMceUi(e.target)) e.stopImmediatePropagation();
+   });
+   // Traps that also watch focusout (Radix FocusScope) need the same for relatedTarget.
+   document.addEventListener('focusout', (e) => {
+     if (isTinyMceUi(e.relatedTarget)) e.stopImmediatePropagation();
+   });
+   ```
+
+2. **Pointer lock.** Some modals block pointer events outside their content —
+   Radix (and so shadcn/ui) modal dialogs and sheets set `pointer-events: none` on
+   `<body>`. TinyMCE's body-level layer inherits it, so a click inside a TinyMCE
+   dialog or menu **falls through to the modal's overlay and closes the modal**. No
+   focus fix helps here; re-enable pointer events for TinyMCE's layer:
+
+   ```css
+   .tox-tinymce-aux { pointer-events: auto; }
+   ```
+
+   To confirm the diagnosis, `document.elementFromPoint(x, y)` over the TinyMCE
+   dialog returns the modal's overlay instead of the dialog.
+
+3. **Dismiss handlers.** Outside-click and Escape handlers close the modal.
+   Pressing Escape in a TinyMCE menu then closes the whole modal — **losing the
+   user's unsaved edits**. Ignore events that come from TinyMCE's UI; in Radix,
+   on the dialog and sheet content:
+
+   ```jsx
+   <DialogPrimitive.Content
+     onInteractOutside={(e) => { if (isTinyMceUi(e.target)) e.preventDefault(); }}
+     onEscapeKeyDown={(e) => { if (isTinyMceUi(e.target)) e.preventDefault(); }}
+   />
+   ```
+
+Verify inside the modal, not on a plain page: open each TinyMCE dialog and menu
+the modal hosts (templates, merge tags, link, media), click and type inside it,
+and press Escape in a menu — the modal must stay open. Also check z-index and
+stacking context. Source for the focus fix:
+<https://www.tiny.cloud/docs/tinymce/latest/bootstrap-cloud/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce>.
+When a modal library needs a different fix, report it via `skill-feedback.md`.
 
 ## Don'ts — stale patterns models were trained on
 
@@ -126,6 +173,8 @@ while reproducing.
 | Notification or console `TinyMCE AI Error: …` (token, JWT, `aud`, permissions) | The token provider or the token it returns | Section 6 of `tinymceai.md` maps each message to its fix. |
 | Trial license key rejected on a LAN address | Trial keys need a **secure context** | Serve over HTTPS or from `localhost`. |
 | *Unable to initialize uploadcare due to the presence of incompatible plugins* | `uploadcare` alongside `image` or `editimage` | Remove the plugins the console names when Media Optimizer is in use. |
+| Clicking inside a TinyMCE dialog or menu closes the surrounding modal | The modal sets `pointer-events: none` on `<body>` (Radix / shadcn/ui); TinyMCE's body-level layer inherits it and the click lands on the modal's overlay | `.tox-tinymce-aux { pointer-events: auto; }` — see "Editors inside third-party dialogs and modals" above. |
+| Escape in a TinyMCE menu closes the whole modal | The modal's Escape handler sees the key event from TinyMCE's UI | Ignore Escape from `.tox-tinymce, .tox-tinymce-aux` in the modal (Radix: `onEscapeKeyDown`). |
 | CSS ignored inside the editor | Classic mode iframe isolation | Use `content_css` / `content_style`, not page CSS. |
 | Saved content looks wrong on the site | Editor content CSS not applied to the rendering page | Apply the same stylesheet where output is displayed. |
 | Markup stripped on load or paste | Schema filtering; stricter v8 sanitization | Load the relevant plugin; widen with `extended_valid_elements`; check the v7→v8 guide. |

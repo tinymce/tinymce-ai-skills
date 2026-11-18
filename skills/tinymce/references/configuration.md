@@ -26,6 +26,40 @@ a promise resolving to the created editors; `tinymce.remove()` tears them down.
 For a target element you already hold a reference to, use `target` instead of
 `selector`. Do not pass both.
 
+### Configs assembled at runtime
+
+Apps with several editors often build the config in a function (per page, per
+field, per theme), so the validator sees a reference and reports `unverifiable`.
+Render every variant the app builds to a static file and validate that.
+Callbacks become stubs, which still prove each required option is present;
+their behaviour is the health check's job at runtime.
+
+```js
+// snapshot-editor-configs.mjs (run with the project's TypeScript runner if the builder is .ts)
+import { writeFileSync } from 'node:fs';
+import { buildEditorConfig } from './src/editor/config.js'; // the project's own builder
+
+const toJs = (v) =>
+  typeof v === 'function' ? 'async () => ({})'
+  : Array.isArray(v) ? `[${v.map(toJs).join(', ')}]`
+  : v && typeof v === 'object' ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${toJs(x)}`).join(', ')} }`
+  : JSON.stringify(v);
+
+const variants = ['notes', 'email', 'document']; // every variant the app can build
+writeFileSync('editor-configs.snapshot.js', variants
+  .map((name) => `tinymce.init(${toJs({ selector: `#${name}`, ...buildEditorConfig(name) })});`)
+  .join('\n'));
+```
+
+Pass the credential the way the real page does, or every variant is judged
+self-hosted with no key: for Tiny Cloud, an HTML file with the cloud script tag
+(the key read from the environment, the file deleted afterwards — never commit
+it); for self-hosted, the `license_key` the wrapper's prop supplies.
+
+```bash
+node <skill-dir>/scripts/validate-config.mjs editor-configs.snapshot.js editor-page.html
+```
+
 ## Editor modes
 
 The mode is chosen in the core workflow (`SKILL.md`) and changes the DOM shape:

@@ -323,7 +323,10 @@ the floor:
    every error before moving on** — except a credential the user does not have
    yet: never replace it with an invented value; report it as the one thing
    missing. If it reports `unverifiable`, the config is assembled at runtime —
-   check it by hand rather than treating silence as a pass. An `unknown-plugin`
+   do not treat silence as a pass. Render each variant the app builds to a static
+   `tinymce.init({...})` file and validate that instead, with the page that
+   carries the credential (see "Configs assembled at runtime" in
+   `references/configuration.md`); otherwise check it by hand. An `unknown-plugin`
    error on the project's own plugin means the file that registers it was not
    passed: run the check again with that file, and do not restructure working
    code to silence it.

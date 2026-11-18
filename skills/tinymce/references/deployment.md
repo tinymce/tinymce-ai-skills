@@ -36,6 +36,21 @@ Two things that *are* sensitive and should not be committed casually:
   **API Secret** (HS256) for an on-premises TinyMCE AI service. It belongs on the
   server, never in client code.
 
+**A PEM private key in `.env` must be quoted.** A PEM key spans several lines.
+dotenv-style loaders (Next.js, Vite and most Node tools) read an unquoted value
+only up to the end of its first line, so the server gets just
+`-----BEGIN PRIVATE KEY-----`. Signing then fails and the token endpoint errors
+(Node: `error:1E08010C:DECODER routines::unsupported`), which looks like a broken
+service. Wrap the whole value in double quotes, or keep it on one line with `\n`
+escapes and convert them when reading. Before debugging the service, check that
+the server parses it: `crypto.createPrivateKey(process.env.MY_KEY)` must not throw.
+
+```js
+// One-line form: TINYMCE_JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----"
+import { createPrivateKey } from 'node:crypto';
+const privateKey = createPrivateKey(process.env.TINYMCE_JWT_PRIVATE_KEY.replace(/\\n/g, '\n'));
+```
+
 ## Where the key goes, per build tool
 
 Client-side bundlers only expose variables carrying their prefix. A missing
@@ -54,6 +69,10 @@ prefix yields `undefined` at runtime and an unkeyed editor — with no build err
 ```jsx
 <Editor apiKey={import.meta.env.VITE_TINYMCE_API_KEY} init={{ /* ... */ }} />
 ```
+
+Prefixed client variables are inlined when the bundle is built or the dev server
+starts. After setting or changing the key, **restart the dev server or rebuild**;
+a running app keeps the old value, or none.
 
 Add the variable to `.env.example` (or the project's equivalent) as well as
 `.env`, so the next person knows it is required. Check whether `.env` is already

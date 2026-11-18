@@ -35,7 +35,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 | Plugin | Identifier | Toolbar ids | Required config |
 |---|---|---|---|
 | TinyMCE AI | `tinymceai` | `tinymceai-chat`, `tinymceai-quickactions`, `tinymceai-review` | **`tinymceai_token_provider`** — async, must resolve to `{ token: string }`. Self-hosted with a commercial key also **`tinymceai_service_url`**. Everything else: `tinymceai.md` |
-| Merge Tags | `mergetags` | `mergetags` | **`mergetags_list`** — array of tags; without it the button and menu item are hidden |
+| Merge Tags | `mergetags` | `mergetags` | **`mergetags_list`** — array of tags; without it the button and menu item are hidden. Saved content holds plain `{{Tag}}` text; the app fills values in itself (see "Merge tags and mentions in saved content" below) |
 | Templates | `advtemplate` | `inserttemplate`, `addtemplate` | **`advtemplate_list`** — callback returning template categories; every category and template needs a unique `id`. Or **`advtemplate_templates`** for a fixed list, which needs no ids |
 | Markdown | `markdown` | — | none |
 | Autocorrect | `autocorrect` | — | none |
@@ -57,7 +57,7 @@ without its plugin renders nothing. Neither errors. See `configuration.md`.
 | Comments | `tinycomments` | `addcomment`, `showcomments` | **`tinycomments_mode`** — `'embedded'` or `'callback'`. Without it the plugin does not initialize. Default to `'embedded'` unless the user asks for external storage. |
 | Suggested Edits | `suggestededits` | `suggestededits`, `suggestededits-label`, `suggestededits-tracking` | none for single-user; multi-user needs the UserLookup API (`user_id` + `fetch_users`) |
 | Revision History | `revisionhistory` | `revisionhistory` | **`revisionhistory_fetch`** — returns a Promise of revisions. For a first run the docs use `() => Promise.resolve([])` with a comment to replace it. |
-| Mentions | `mentions` | — | requires a user source; check the plugin page |
+| Mentions | `mentions` | — (typing `@`) | **`mentions_fetch`** — `(query, success) => void`; call `success(users)` with `{ id, name }` items. Set `mentions_menu_complete` + `mentions_selector` to control the stored markup (see below) |
 
 `tinycomments_mode: 'callback'` additionally requires seven callbacks
 (`tinycomments_create`, `_reply`, `_delete`, `_delete_all`, `_delete_comment`,
@@ -181,6 +181,48 @@ tinymce.init({
 **Replace the merge tag names with the project's real fields.** Shipping
 `Contact.FirstName` into an app that has no such field produces an editor that
 inserts tokens nothing will ever substitute — worse than not adding the plugin.
+
+### Merge tags and mentions in saved content
+
+Both plugins look different in the editor from what `getContent()` saves, and the
+app has to handle the saved form itself.
+
+- **Merge tags are saved as plain text.** In the editor a tag is a styled,
+  non-editable `<span class="mce-mergetag">`. `getContent()` returns the bare
+  `mergetags_prefix` + value + `mergetags_suffix`, `{{Contact.FirstName}}` by
+  default (observed on 8.10.2). TinyMCE has no API to fill tags in: substitute
+  them where the content is used, usually server-side when an email is sent or a
+  document is generated, from the same field list as `mergetags_list`. Leave
+  unknown or empty tags visible rather than blanking them, and report them, so
+  missing data is noticed.
+- **Decide the mention markup yourself.** The docs do not give the default stored
+  markup as a contract. Create the element in `mentions_menu_complete` and match
+  it with `mentions_selector`, so the app knows exactly what it stores, styles,
+  and parses (for example, to notify the mentioned user):
+
+```js
+const mentions = {
+  mentions_fetch: (query, success) => {
+    fetch(`/api/users?q=${encodeURIComponent(query.term)}`)
+      .then((r) => r.json())
+      .then((users) => success(users.map((u) => ({ id: u.id, name: u.name }))))
+      .catch(() => success([]));
+  },
+  mentions_menu_complete: (editor, user) => {
+    const span = editor.getDoc().createElement('span');
+    span.className = 'mention';
+    span.setAttribute('data-mention-id', user.id);
+    span.textContent = `@${user.name}`;
+    return span;
+  },
+  mentions_selector: 'span.mention',
+};
+```
+
+If the app sanitizes saved HTML before display, allow these: the `mention` class
+and `data-mention-id`, plus tables, inline styles and Enhanced Media Embed's
+wrapper and `iframe` if those plugins are in use. A strict allow-list silently
+strips them from the rendered page even though the editor shows them.
 
 `uploadcare_public_key` has no sample: it must be a real key. See below.
 
