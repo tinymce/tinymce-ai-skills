@@ -84,7 +84,7 @@ if (set.code) { console.log(set.out); process.exit(1); }
 const prep = node('changelog.mjs', 'prepare', version);
 console.log(`\n${set.out.trim()}\n${prep.out.trim()}`);
 if (prep.code) process.exit(1);
-const changed = run('git', ['status', '--porcelain']).out.trim().split('\n').filter(Boolean).map((l) => l.slice(3)).join(' ');
+const changed = run('git', ['status', '--porcelain']).out.trimEnd().split('\n').filter(Boolean).map((l) => l.slice(3)).join(' ');
 console.log(`
 Review the diff (git diff), then:
 
