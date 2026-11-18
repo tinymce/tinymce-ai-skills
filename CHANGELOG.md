@@ -12,7 +12,7 @@ follow this rule of thumb:
 * **major** — a removed or renamed skill, or a change that breaks how the skill
   is installed or consumed.
 
-## Unreleased
+## 0.8.0
 
 ### New: TinyMCE AI setup
 
@@ -71,6 +71,7 @@ follow this rule of thumb:
   changes are found in them too.
 * The `padd_empty_with_br` and `editor.settings` fixes now name
   `pad_empty_with_br` and `editor.options.register`.
+* **Custom styles are checked across an upgrade** (`references/custom-css-check.md`). The project's editor and content CSS is inventoried first; after the upgrade the agent checks each selector still matches in the running editor, and compares computed styles of the old and new skins on a test page, so a rule that silently stopped applying is found. TinyMCE 8's `--tox-private-*` CSS variables are named as private, not a theming interface.
 
 ### Troubleshooting
 
@@ -105,6 +106,8 @@ follow this rule of thumb:
 * **New validator rules** `online-plus-not-self-hosted` (a trial key on a Tiny
   Cloud editor) and `plugin-requires` (`advlist` without `lists`, `mediaembed`
   without `media`).
+* **A PEM private key in `.env` must be quoted.** dotenv-style loaders read only the first line of an unquoted multi-line value, so JWT signing for Export, Import and TinyMCE AI fails with an error that looks like a broken service; `deployment.md` gives both safe forms and a one-line check, and notes that prefixed client keys need a dev-server restart or rebuild.
+* **Editors inside modals cover all three failure modes.** Focus traps, the pointer lock that Radix and shadcn/ui modals put on `<body>` (clicks in TinyMCE's dialogs fell through and closed the modal), and outside-click and Escape handlers (Escape in a TinyMCE menu closed the modal and lost unsaved edits) each get a fix, a way to confirm the diagnosis, and a row in the diagnostic table.
 
 ### Corrections to 0.7.0
 
@@ -135,6 +138,9 @@ follow this rule of thumb:
   between two published releases that the upgrade data does not mention yet. The
   README says how to use it when a new major ships.
 * **Documentation links that agents fetch use the markdown form** (`index.md`).
+* **Changelog entries are one file per change** in `.changelog/` (`npm run changelog:add`), merged into `CHANGELOG.md` at release, and a pull request template lists what a change must not contain.
+* **Documentation requests are tagged** with `utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce`, so the documentation team can see which pages agents read. The parameters carry nothing about the user or the project and are never written into the user's code. `scripts/docs-tracking.mjs` adds them and keeps the rules in sync; the self-test checks both.
+* **Releases are checked and prepared by one command** (`npm run release:prepare -- <version>`), and pushing the tag creates the GitHub release with the changelog section as its notes and the skill as a `.tar.gz`.
 
 ### Safety
 
@@ -147,6 +153,27 @@ follow this rule of thumb:
   Dependabot.
 * **CODEOWNERS** requests a review on every pull request, and the README carries
   the TinyMCE trademark notice.
+
+### Validator
+
+* **API members that do not exist are reported (`unknown-api`).** Member chains from `tinymce` and from an editor are checked against TinyMCE 8's public API, read from the type definitions in the `tinymce` package, so an invented replacement for a removed API (`editor.editorManager.documentBaseURI`) or a misspelling is an error with the right member suggested, instead of an editor with no toolbar. The weekly drift check keeps the API list current.
+* **Configs built at runtime can be validated.** When the validator reports `unverifiable`, `configuration.md` shows how to render each variant the app builds to a static `tinymce.init()` file, with callbacks as stubs, and validate it alongside the page that carries the credential.
+
+### Health check
+
+* **The health check can prove content survived a migration or an upgrade.** Pass the expected HTML (`--expect-content <file.html>`, or `window.TINYMCE_EXPECTED_CONTENT` in the console): the old editor's own rendering of a record, or `getContent()` saved before an upgrade. Text, headings, lists and their nesting, links, images, tables, formatting and alignment are compared, and each loss is named. `references/migration.md` now requires it after converting content, and says not to write a converter of your own.
+* **Toolbar buttons hidden behind the More (…) button are named.** With the default `toolbar_mode`, groups that do not fit the editor's width move into a drawer, so a configured button can load and still go unseen; the report lists each one with the editor's width, and calls out TinyMCE AI when every AI button is hidden. `health-check.mjs` takes `--viewport <width>x<height>` to check at the widths the app is used at.
+
+### TinyMCE AI
+
+* **Layout, menus and public pages are covered in `references/tinymceai.md`.** `tinymceai_sidebar_type` (static or floating, fixed at init) and what each costs in a narrow layout, a height for Review, trimming `tinymceai_reviews` and `tinymceai_quickactions_menu` (the Chat commands stay in Quick Actions unless removed), enforcing a spelling variety with an integrator-defined review, and a token endpoint for pages without signed-in users: a random `sub` per session, only the permissions the toolbar uses, and rate limiting. Verification adds one real review run through `TinyMCEAIReviewProofread`, since no static or runtime check proves the token works.
+
+### Other
+
+* **The README links the AI coding agents guide** at the top and invites requests for new skills.
+* **Changes to the page around the editor are the user's call.** When a feature does not fit its layout, the agent tries an editor-side fix first, then describes the options instead of rearranging the page, and reports layout problems found during other tasks rather than fixing them unasked (`references/existing-setups.md`). Verification screenshots are taken at a typical laptop width with each new panel opened once.
+* **Short fields get short configurations, and the editor UI has styling guidance.** A comment box or contact-form field gets a small deliberate plugin set instead of the full starter config. `references/configuration.md` explains styling the UI with a shipped or custom skin rather than overriding `.tox` rules or `--tox-private-*` variables, and the React `textareaName` prop for plain form submits.
+* **Merge tags and mentions in saved content are explained.** Merge tags save as plain `{{Tag}}` text that the app fills in itself, the Mentions row names its required `mentions_fetch`, and an example sets `mentions_menu_complete` and `mentions_selector` so the app controls the stored markup and keeps it through its HTML sanitizer.
 
 ## 0.7.0
 
