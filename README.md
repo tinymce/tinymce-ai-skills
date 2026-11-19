@@ -16,10 +16,6 @@ configure, upgrade, and troubleshoot the editor in any JavaScript project.
 
 ## Install
 
-> **Private beta.** This repository is not yet public — the commands below work
-> only for users with access to it. They will work for everyone once the repo is
-> published.
-
 ```bash
 npx skills add tinymce/skills
 ```

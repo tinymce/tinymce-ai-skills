@@ -136,8 +136,9 @@ mechanically:
   runs on a push to `main` that changes `skills/tinymce/` or one of the check
   scripts, so the fix for an open issue closes it as soon as it lands. On drift it opens a single
   `catalogue-drift` issue and keeps it updated. On a clean check against a new
-  release it records the release in `catalogue.json` and in the skill's
-  `verified_against` and `last_validated` front matter — **never edit those two
+  release it opens a pull request that records the release in `catalogue.json`
+  and in the skill's `verified_against` and `last_validated` front matter; merge
+  it as it is. **Never edit those two
   fields by hand**; they are only true if CI wrote them. The same workflow lists
   the changelog entries of TinyMCE releases the upgrade data has not been
   reviewed against (`upgrade-review` issue) and checks that every documentation

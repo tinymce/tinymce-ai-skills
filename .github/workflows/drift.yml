@@ -5,13 +5,14 @@ name: Catalogue drift
 # Thursday, the morning after TinyMCE's usual Wednesday release; run it by hand
 # (workflow_dispatch) after a release on any other day. On
 # drift, one issue is opened and then kept up to date, never one per run; a clean
-# check closes it. On a clean check against a new release, the verified release is
-# recorded in catalogue.json and SKILL.md.
+# check closes it. On a clean check against a new release, a pull request records
+# the verified release in catalogue.json and SKILL.md. It is a pull request, not a
+# push, because main only accepts pushes from admins and GITHUB_TOKEN cannot be
+# allowed through that restriction.
 #
 # It also runs when a push to main changes the skill or a check script, so a fix
-# closes its issue as soon as it lands instead of at the next weekly run. The bot's
-# own commits are pushed with GITHUB_TOKEN, which starts no workflow, so this never
-# triggers itself.
+# closes its issue as soon as it lands instead of at the next weekly run. Merging the
+# recording pull request starts it once more, and it finds the release recorded.
 
 on:
   schedule:
@@ -49,8 +50,9 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # records the verified release in catalogue.json and SKILL.md
-      issues: write     # opens, updates and closes the drift issue
+      contents: write        # pushes the branch that records the verified release
+      pull-requests: write   # opens the pull request for it
+      issues: write          # opens, updates and closes the drift issue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -125,19 +127,30 @@ jobs:
       - name: Record the verified release
         if: steps.verify.outputs.code == '0' && !inputs.simulate_drift
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.verify.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if git diff --quiet -- skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json; then
             echo "Already recorded against ${VERSION}."
             exit 0
           fi
+          branch="drift/record-tinymce-${VERSION}"
+          open=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$open" ]; then
+            echo "Already waiting to be merged: $open"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
           git add skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json
           git commit -m "Record catalogue verification against TinyMCE ${VERSION}"
-          # On a push run, main may have moved on since the commit this run checked out.
-          git pull --rebase --quiet origin main
-          git push
+          # A branch left by a closed, unmerged pull request is replaced.
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Record catalogue verification against TinyMCE ${VERSION}" \
+            --body "The catalogue matches \`tinymce@${VERSION}\`. This records it in \`catalogue.json\` and in \`verified_against\` / \`last_validated\` in \`SKILL.md\`. Verified by $RUN_URL. Merge it as it is: these fields are only true if CI wrote them."
 
   # The two other things that drift without a change here: documentation pages the skill links
   # to, and TinyMCE releases whose changelogs the upgrade data has not been reviewed against.
