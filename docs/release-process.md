@@ -51,13 +51,14 @@ not the reviewer of the diff. Purely internal work (CI, tooling) can skip it.
 ## Releasing
 
 Prerequisites: the `main` branch, up to date with the remote, a clean working
-tree, and permission to push to `main` and to push tags.
+tree, and permission to push to `main` and to push tags. `X.Y.Z` below stands
+for the version being released.
 
 1. **Check, then prepare:**
 
    ```bash
-   npm run release:prepare -- 0.9.0 --dry-run  # only the checks: is the project ready?
-   npm run release:prepare -- 0.9.0            # check, then set the version and write the changelog
+   npm run release:prepare -- X.Y.Z --dry-run  # only the checks: is the project ready?
+   npm run release:prepare -- X.Y.Z            # check, then set the version and write the changelog
    ```
 
    The check refuses to go on unless: the version is newer than the current one;
@@ -69,22 +70,22 @@ tree, and permission to push to `main` and to push tags.
    the docs links cannot be checked (no network), that is a warning, not a stop.
    Preparing then sets the version everywhere (`scripts/sync-version.mjs`) and
    turns the `## Unreleased` section and the `.changelog/` entries into
-   `## 0.9.0`, deleting the entry files. Nothing has left your machine yet.
+   `## X.Y.Z`, deleting the entry files. Nothing has left your machine yet.
 
 2. **Review the diff**, especially the changelog section: it is the release notes.
 
-3. **Commit, tag and push.** `release:prepare` prints the commands with every
-   changed file listed; naming the `.changelog` folder stages the same deletions
-   in fewer words:
+3. **Commit, tag and push** with the commands `release:prepare` prints. The
+   `git add` lists exactly the files that preparing changed, which depends on
+   the skills in the repository and the entries being released, so copy it
+   from the output rather than from here. The rest is always:
 
    ```bash
-   git add CHANGELOG.md package.json .claude-plugin/plugin.json .claude-plugin/marketplace.json skills/tinymce/SKILL.md .changelog
-   git commit -m "Release: v0.9.0"
-   git tag -a v0.9.0 -m "v0.9.0"
-   git push origin main v0.9.0
+   git commit -m "Release: vX.Y.Z"
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin main vX.Y.Z
    ```
 
-   Pushing the tag *is* shipping: `npx skills add tinymce/skills#v0.9.0`
+   Pushing the tag *is* shipping: `npx skills add tinymce/skills#vX.Y.Z`
    resolves it at once, and installs from `main` already have the change.
 
 4. **The Release workflow** (`.github/workflows/release.yml`) runs on the tag. It
@@ -92,7 +93,7 @@ tree, and permission to push to `main` and to push tags.
    section, runs the self-test, and creates the GitHub release with
    `tinymce-skill-<version>.tar.gz` attached. The notes are the changelog
    section followed by an install line. Confirm it with
-   `gh release view v0.9.0`.
+   `gh release view vX.Y.Z`.
 
    Run the workflow by hand from the Actions tab, with the tag as input, to
    create the release page for a tag that has none, or to rewrite the notes and
