@@ -126,7 +126,7 @@ site directly, starting from
 ```
 skills/tinymce/
 ├── SKILL.md                          the entry point: discovery, routing, rules
-└── references/
+├── references/
     ├── premium-plugins.md            capability catalogue + required config
     ├── starter-configs.md            full configs to adapt, OSS and premium
     ├── installation.md               cloud / npm / ZIP, tinymce-premium
@@ -261,7 +261,7 @@ npm run catalogue:verify   # check plugin identifiers against published npm pack
 npm test                   # validate shipped configs, regression fixtures, cross-references
 npm run catalogue:verify-upgrade -- --tinymce ../tinymce [--premium ../tinymce-premium]
                            # check the upgrade data against the TinyMCE source at the release tag
-                           # (--premium needs the tinymce-premium source, which only Tiny staff have)
+                           # (--premium needs the tinymce-premium source)
 npm run catalogue:review-changelog
                            # list changelog entries of releases the upgrade data has not been reviewed against
 npm run catalogue:diff-api -- 7.9.3 8.10.1

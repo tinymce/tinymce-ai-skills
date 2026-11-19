@@ -9,6 +9,11 @@ correction or a new piece of guidance in `skills/tinymce/`.
 * **Wrong, stale or missing guidance in the skill:** open an issue with the
   [skill feedback template](https://github.com/tinymce/skills/issues/new?template=skill-feedback.yml).
   Agents file these too.
+* **A request for a new skill**, or for a feature, workflow or integration the
+  skill does not cover: [open an issue](https://github.com/tinymce/skills/issues/new)
+  and say what you need.
+* **A security vulnerability:** do not open an issue. Report it privately as
+  [`SECURITY.md`](SECURITY.md) describes.
 * **A bug in TinyMCE itself:** [`tinymce/tinymce`](https://github.com/tinymce/tinymce).
 * **An error in the documentation:** [`tinymce/tinymce-docs`](https://github.com/tinymce/tinymce-docs).
 * **Accounts, licenses and billing:** the [Tiny Account](https://www.tiny.cloud/my-account)
@@ -21,7 +26,8 @@ placeholders.
 ## Setup
 
 There is nothing to install or build: the repository has no dependencies. Clone
-it and use Node 14 or later.
+it and use Node 14 or later for the self-test, and Node 18 or later for the
+checks that use the network.
 
 ```bash
 npm test                    # the self-test: configs, fixtures, cross-references, links, rules
@@ -33,7 +39,8 @@ npm run catalogue:verify    # the plugin catalogue matches the published npm pac
 
 ## Making a change
 
-1. **Branch from `main`** and keep a pull request to one change.
+1. **Fork the repository and branch from `main`**, and keep a pull request to
+   one change.
 2. **Cite public sources only** for facts about TinyMCE: the `tinymce`
    repository, the changelog in the `tinymce-premium` npm package, or the
    documentation. No private repository paths, commit hashes or source code;
@@ -90,6 +97,11 @@ the GitHub release notes.
 
 Maintainers release by tagging `main`; pushing the tag is what ships. See
 [`docs/release-process.md`](docs/release-process.md).
+
+## Code of conduct
+
+Everyone taking part is expected to follow the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
