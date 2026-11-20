@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Tiny Technologies, Inc.
+Copyright (c) 2026, Ephox Corporation DBA Tiny Technologies, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
