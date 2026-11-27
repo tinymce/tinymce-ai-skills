@@ -623,8 +623,8 @@
   "changes": {
     "reviewedThrough": {
       "_comment": "The last tinymce and tinymce-premium releases whose changelogs were checked against this upgrade data. scripts/verify-upgrade-changelog.mjs lists the entries of every later release.",
-      "tinymce": "8.10.1",
-      "tinymce-premium": "8.10.1"
+      "tinymce": "8.11.0",
+      "tinymce-premium": "8.11.0"
     },
     "_source": "Derived from the TinyMCE and TinyMCE Premium source at the final release of each major version (5.10.9, 6.8.6, 7.9.4, 8.10.1) and their changelogs. Each entry names the changelog line or source file it comes from.",
     "options": [
