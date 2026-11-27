@@ -136,13 +136,21 @@ mechanically:
   runs on a push to `main` that changes `skills/tinymce/` or one of the check
   scripts, so the fix for an open issue closes it as soon as it lands. On drift it opens a single
   `catalogue-drift` issue and keeps it updated. On a clean check against a new
-  release it opens a pull request that records the release in `catalogue.json`
-  and in the skill's `verified_against` and `last_validated` front matter; merge
-  it as it is. **Never edit those two
-  fields by hand**; they are only true if CI wrote them. The same workflow lists
-  the changelog entries of TinyMCE releases the upgrade data has not been
-  reviewed against (`upgrade-review` issue) and checks that every documentation
-  page the skill links to still exists (`docs-links` issue).
+  release it opens **one pull request** with two commits:
+  * one records the release in `catalogue.json` and in the skill's
+    `verified_against` and `last_validated` front matter. **Never edit those two
+    fields by hand**; they are only true if CI wrote them.
+  * one marks the upgrade data as reviewed through the release
+    (`changes.reviewedThrough`), and the description lists the release's
+    changelog entries to review. For each entry that breaks an upgrade, push a
+    catalogue entry to the pull request's branch; the rest need nothing.
+    **Merging the pull request is the sign-off on that review.**
+
+  A newer release replaces an unmerged pull request, because the new one lists
+  every entry since the last review. The same workflow checks that every
+  documentation page the skill links to still exists (`docs-links` issue). Run
+  by hand on a branch other than `main`, it opens its pull request against that
+  branch, which is how to test changes to the workflow.
 
 Two standing obligations remain, because no check can replace them:
 

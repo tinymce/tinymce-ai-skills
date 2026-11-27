@@ -3,16 +3,26 @@ name: Catalogue drift
 # Weekly check against the latest published TinyMCE release — a TinyMCE release
 # cannot trigger this repository, so a schedule stands in for that. It runs on
 # Thursday, the morning after TinyMCE's usual Wednesday release; run it by hand
-# (workflow_dispatch) after a release on any other day. On
-# drift, one issue is opened and then kept up to date, never one per run; a clean
-# check closes it. On a clean check against a new release, a pull request records
-# the verified release in catalogue.json and SKILL.md. It is a pull request, not a
-# push, because main only accepts pushes from admins and GITHUB_TOKEN cannot be
-# allowed through that restriction.
+# (workflow_dispatch) after a release on any other day.
+#
+# A new release produces one pull request, and nothing else when all is well. The
+# pull request records the verified release in catalogue.json and SKILL.md, marks
+# the upgrade data as reviewed through it, and lists the release's changelog
+# entries to review. Merging it is the sign-off on that review. It is a pull
+# request, not a push, because main only accepts pushes from admins and
+# GITHUB_TOKEN cannot be allowed through that restriction. A newer release
+# replaces an unmerged pull request, since the new one lists every entry since the
+# last review.
+#
+# On drift, one issue is opened and then kept up to date, never one per run; a
+# clean check closes it. The same goes for documentation pages that have moved.
 #
 # It also runs when a push to main changes the skill or a check script, so a fix
 # closes its issue as soon as it lands instead of at the next weekly run. Merging the
-# recording pull request starts it once more, and it finds the release recorded.
+# recording pull request starts it once more, and it finds nothing left to do.
+#
+# Run by hand on a branch other than main, it opens its pull request against that
+# branch, so the workflow can be tested without touching main.
 
 on:
   schedule:
@@ -51,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write        # pushes the branch that records the verified release
-      pull-requests: write   # opens the pull request for it
+      pull-requests: write   # opens the pull request for it, and closes the one it replaces
       issues: write          # opens, updates and closes the drift issue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,9 +88,26 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "version=$(npm view tinymce version 2>/dev/null)" >> "$GITHUB_OUTPUT"
 
+      - name: List changelog entries to review
+        id: review
+        env:
+          npm_config_registry: ${{ inputs.simulate_outage && 'http://127.0.0.1:9/' || '' }}
+        run: |
+          set +e
+          [ -z "$npm_config_registry" ] && unset npm_config_registry
+          node scripts/verify-upgrade-changelog.mjs > review.log 2>&1
+          code=$?
+          cat review.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
       - name: Could not check
-        if: steps.verify.outputs.code == '2'
-        run: echo "::warning title=Catalogue not verified::npm could not be reached; trying again tomorrow."
+        if: steps.verify.outputs.code == '2' || steps.review.outputs.code == '2'
+        env:
+          VERIFY_CODE: ${{ steps.verify.outputs.code }}
+          REVIEW_CODE: ${{ steps.review.outputs.code }}
+        run: |
+          [ "$VERIFY_CODE" != 2 ] || echo "::warning title=Catalogue not verified::npm could not be reached; the next run will try again."
+          [ "$REVIEW_CODE" != 2 ] || echo "::warning title=Changelogs not read::npm could not be reached; the next run will try again."
 
       - name: Open or update the drift issue
         if: steps.verify.outputs.code == '1'
@@ -89,17 +116,29 @@ jobs:
           VERSION: ${{ steps.verify.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SIMULATED: ${{ inputs.simulate_drift }}
+          REVIEW_CODE: ${{ steps.review.outputs.code }}
         run: |
           gh label create "$DRIFT_LABEL" --color D93F0B --description "Plugin catalogue out of step with the published packages" 2>/dev/null || true
           {
             echo "The plugin catalogue no longer matches \`tinymce@${VERSION}\` / \`tinymce-premium@${VERSION}\`."
-            [ "$SIMULATED" = "true" ] && echo "" && echo "**This run was a manual test with simulated drift — close this issue.**"
+            if [ "$SIMULATED" = "true" ]; then
+              echo ""
+              echo "**This run was a manual test with simulated drift — close this issue.**"
+            fi
             echo ""
             echo '```'
             sed -n '/Catalogue is out of sync/,$p' verify.log
             echo '```'
             echo ""
             echo "Fix: run \`node scripts/verify-catalogue.mjs --update\`, review the diff, then update \`references/premium-plugins.md\` to match."
+            if [ "$REVIEW_CODE" = 1 ]; then
+              echo ""
+              echo "Once the fix is on main, the pull request that records the release will also list these changelog entries to review:"
+              echo ""
+              echo '```'
+              cat review.log
+              echo '```'
+            fi
             echo ""
             echo "Detected by $RUN_URL"
           } > body.md
@@ -124,19 +163,19 @@ jobs:
             gh issue close "$n" --comment "The catalogue matches \`tinymce@${VERSION}\` again${FIXED_BY:+ after $FIXED_BY}, as of $RUN_URL."
           done
 
-      - name: Record the verified release
+      - name: Record the verified release and the review
         if: steps.verify.outputs.code == '0' && !inputs.simulate_drift
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.verify.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BASE: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          if git diff --quiet -- skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json; then
-            echo "Already recorded against ${VERSION}."
-            exit 0
-          fi
           branch="drift/record-tinymce-${VERSION}"
-          open=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          # A manual run on another branch records into that branch (see the top of this file).
+          [ "$BASE" = "$DEFAULT_BRANCH" ] || branch="${branch}-into-${BASE//\//-}"
+          open=$(gh pr list --head "$branch" --base "$BASE" --state open --json url --jq '.[0].url // empty')
           if [ -n "$open" ]; then
             echo "Already waiting to be merged: $open"
             exit 0
@@ -144,17 +183,80 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json
-          git commit -m "Record catalogue verification against TinyMCE ${VERSION}"
+
+          # Commit 1, written by CI: the release the catalogue was verified against.
+          recorded=
+          if ! git diff --quiet -- skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json; then
+            git add skills/tinymce/SKILL.md skills/tinymce/scripts/catalogue.json
+            git commit -q -m "Record catalogue verification against TinyMCE ${VERSION}"
+            recorded=1
+          fi
+
+          # Commit 2, proposed for sign-off: the upgrade data reviewed through the new release.
+          set +e
+          node scripts/verify-upgrade-changelog.mjs --record --json > review.json
+          review=$?
+          set -e
+          reviewed=
+          count=0
+          if [ "$review" != 2 ] && ! git diff --quiet -- skills/tinymce/scripts/catalogue.json; then
+            through=$(jq -r '.recorded | to_entries | map("\(.key) \(.value)") | join(", ")' review.json)
+            count=$(jq '.toReview | length' review.json)
+            git add skills/tinymce/scripts/catalogue.json
+            git commit -q -m "Mark the upgrade data as reviewed through ${through}"
+            reviewed=1
+          fi
+
+          if [ -z "$recorded$reviewed" ]; then
+            echo "Already recorded and reviewed through ${VERSION}; nothing to do."
+            exit 0
+          fi
+
+          {
+            echo "The catalogue matches \`tinymce@${VERSION}\`, verified by ${RUN_URL}. This pull request:"
+            echo ""
+            if [ -n "$recorded" ]; then
+              echo "* records that verification in \`catalogue.json\` and in \`verified_against\` / \`last_validated\` in \`SKILL.md\`. CI wrote these fields; don't edit them."
+            fi
+            if [ -n "$reviewed" ]; then
+              echo "* marks the upgrade data as reviewed through ${through} (\`changes.reviewedThrough\` in \`catalogue.json\`)."
+            fi
+            echo ""
+            if [ -n "$reviewed" ] && [ "$count" -gt 0 ]; then
+              echo "## Review before merging"
+              echo ""
+              echo "Merging this pull request confirms that someone has read these changelog entries against the upgrade data. For each one that breaks an upgrade, push an entry to \`changes.options\`, \`changes.apis\` or \`changes.defaults\` in \`catalogue.json\` to this branch first, citing \`tinymce CHANGELOG.md@<version>:<line>\`. The rest need nothing."
+              echo ""
+              jq -r '.toReview[] | "- [ ] `\(.package)@\(.version)`\(if .section then " · \(.section)" else "" end) · CHANGELOG.md@\(.to):\(.line): \(.text)"' review.json
+            elif [ -n "$reviewed" ]; then
+              echo "No changelog entry in these releases is a Changed, Removed or Deprecated entry, or mentions a default, a rename or a removal, so there is nothing to review. Merge it as it is."
+            elif [ "$review" = 2 ]; then
+              echo "The changelogs could not be read, so the upgrade review is not in this pull request. Merge it as it is; the run after the merge opens a pull request for the review."
+            else
+              echo "The upgrade data is already reviewed through this release. Merge it as it is."
+            fi
+          } > body.md
+
+          if [ -n "$reviewed" ] && [ "$count" -gt 0 ]; then
+            title="Record TinyMCE ${VERSION}: ${count} changelog $( [ "$count" = 1 ] && echo entry || echo entries ) to review"
+          else
+            title="Record TinyMCE ${VERSION}"
+          fi
+
           # A branch left by a closed, unmerged pull request is replaced.
           git push --force origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "Record catalogue verification against TinyMCE ${VERSION}" \
-            --body "The catalogue matches \`tinymce@${VERSION}\`. This records it in \`catalogue.json\` and in \`verified_against\` / \`last_validated\` in \`SKILL.md\`. Verified by $RUN_URL. Merge it as it is: these fields are only true if CI wrote them."
+          url=$(gh pr create --base "$BASE" --head "$branch" --title "$title" --body-file body.md)
+          echo "Opened $url"
 
-  # The two other things that drift without a change here: documentation pages the skill links
-  # to, and TinyMCE releases whose changelogs the upgrade data has not been reviewed against.
-  # One issue each, kept up to date, closed when the check is clean again.
+          # An unmerged pull request for an earlier release is replaced by this one, which
+          # lists every changelog entry since the last review.
+          for n in $(gh pr list --base "$BASE" --state open --json number,headRefName \
+              | jq -r --arg b "$branch" '.[] | select(.headRefName | startswith("drift/record-tinymce-")) | select(.headRefName != $b) | .number'); do
+            gh pr close "$n" --comment "Replaced by $url, which records TinyMCE ${VERSION} and lists every changelog entry since the last review. If you pushed review changes to this branch, move them there."
+          done
+
+  # Documentation pages the skill links to drift without a change here too. One issue,
+  # kept up to date, closed when the check is clean again.
   references:
     runs-on: ubuntu-latest
     permissions:
@@ -168,10 +270,6 @@ jobs:
             script: scripts/verify-docs-links.mjs
             title: Documentation pages the skill links to have moved
             fix: Find each page's replacement in https://www.tiny.cloud/docs/sitemap.md and update the links.
-          - check: upgrade-review
-            script: scripts/verify-upgrade-changelog.mjs
-            title: New TinyMCE releases to review for the upgrade data
-            fix: Add catalogue entries for the changes that break an upgrade, then set changes.reviewedThrough in catalogue.json.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -190,7 +288,7 @@ jobs:
 
       - name: Could not check
         if: steps.run.outputs.code == '2'
-        run: echo "::warning title=${{ matrix.check }} not checked::The documentation or npm could not be reached; trying again tomorrow."
+        run: echo "::warning title=${{ matrix.check }} not checked::The documentation could not be reached; the next run will try again."
 
       - name: Open or update the issue
         if: steps.run.outputs.code == '1'

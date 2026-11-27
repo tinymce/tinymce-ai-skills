@@ -271,8 +271,11 @@ npm run docs:verify-links  # check every documentation page the skill links to s
 
 `catalogue:verify` fails on drift, so a plugin renamed or removed upstream breaks
 the build rather than quietly becoming wrong advice. The weekly drift workflow
-(Thursdays, after TinyMCE's usual Wednesday release) also runs `catalogue:review-changelog` and `docs:verify-links`, and keeps one
-issue open for each while it has something to report.
+(Thursdays, after TinyMCE's usual Wednesday release) opens one pull request per
+new release: it records the verified release, and lists the changelog entries
+from `catalogue:review-changelog` to review before merging. It also runs
+`docs:verify-links`, and keeps an issue open while either check has something to
+report.
 
 **When a new major version ships:** run `catalogue:diff-api` from the last
 release of the previous major, and `catalogue:review-changelog`; add a catalogue

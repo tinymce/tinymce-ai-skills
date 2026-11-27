@@ -72,7 +72,7 @@ node('self-test.mjs').code === 0 ? pass('the self-test passes') : fail('the self
 const cat = node('verify-catalogue.mjs');
 cat.code === 0 ? pass('the catalogue matches the latest TinyMCE') : cat.code === 2 ? fail('npm could not be reached to verify the catalogue; try again') : fail('the catalogue has drifted: node scripts/verify-catalogue.mjs --update');
 const up = node('verify-upgrade-changelog.mjs');
-up.code === 0 ? pass('every TinyMCE release has been reviewed for the upgrade data') : up.code === 2 ? warn('could not check for unreviewed TinyMCE releases') : fail('newer TinyMCE releases are not reviewed yet: npm run catalogue:review-changelog');
+up.code === 0 ? pass('every TinyMCE release has been reviewed for the upgrade data') : up.code === 2 ? warn('could not check for unreviewed TinyMCE releases') : fail('newer TinyMCE releases are not reviewed yet: merge the drift pull request that records them, or see npm run catalogue:review-changelog');
 const links = node('verify-docs-links.mjs');
 links.code === 0 ? pass('every linked docs page exists') : links.code === 2 ? warn('could not read the docs manifest') : fail('linked docs pages are missing: npm run docs:verify-links');
 
