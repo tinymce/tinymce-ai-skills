@@ -4,11 +4,14 @@
  *
  *   node scripts/release.mjs <version>             check, then set the version and write the changelog
  *   node scripts/release.mjs <version> --dry-run   only the checks: is the project ready to release?
+ *   node scripts/release.mjs --pr                  commit what preparing changed and open the release pull request
+ *   node scripts/release.mjs --tag                 after that pull request merges: tag the release commit and push the tag
  *   node scripts/release.mjs --verify-tag <tag>    the release workflow's check of a pushed tag
  *
- * Preparing never commits, tags or pushes: it prints the commands, so a person decides when
- * the release leaves the machine. Pushing the tag starts .github/workflows/release.yml, which
- * creates the GitHub release with the changelog section and the skill as a .tar.gz.
+ * Each step is its own command, so a person decides when the release leaves the machine:
+ * preparing changes files only, --pr opens a pull request (main is protected), and --tag pushes
+ * the tag. The tag starts .github/workflows/release.yml, which creates the GitHub release with the
+ * changelog section and the skill as a .tar.gz.
  *
  * Exit codes: 0 done (or ready), 1 not ready, 2 bad usage.
  */
@@ -34,6 +37,54 @@ const pass = (m) => console.log(`  ✓ ${m}`);
 const fail = (m) => { failed++; console.log(`  ✗ ${m}`); };
 const warn = (m) => console.log(`  ! ${m}`);
 
+// What preparing changes, and so all the release commit may contain.
+const RELEASE_FILES = /^(package\.json|\.claude-plugin\/(plugin|marketplace)\.json|skills\/tinymce\/SKILL\.md|CHANGELOG\.md|\.changelog\/[^/]+\.md)$/;
+const versionAt = () => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const step = (cmd, a) => {
+  const r = run(cmd, a);
+  if (r.code) { console.error(`\n✗ ${cmd} ${a.join(' ')} failed:\n${r.out.trim()}`); process.exit(1); }
+  return r.out.trim();
+};
+const stop = (m) => { console.error(`✗ ${m}`); process.exit(1); };
+
+if (args[0] === '--pr') {
+  const v = versionAt(); // release:prepare has already set the new version
+  const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD']).out.trim();
+  if (branch !== 'main') stop(`on ${branch}: run npm run release:prepare -- X.Y.Z on main first, then this.`);
+  const changed = run('git', ['status', '--porcelain']).out.trimEnd().split('\n').filter(Boolean).map((l) => l.slice(3));
+  if (!changed.length) stop('nothing to release: run npm run release:prepare -- X.Y.Z first.');
+  const stray = changed.filter((f) => !RELEASE_FILES.test(f));
+  if (stray.length) stop(`these changes are not part of a release; commit or discard them first:\n  ${stray.join('\n  ')}`);
+  if (!new RegExp(`^## ${v.replace(/\./g, '\\.')}$`, 'm').test(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'))) stop(`CHANGELOG.md has no ## ${v} section: run npm run release:prepare -- ${v}.`);
+  console.log(`Opening the release pull request for v${v}`);
+  step('git', ['switch', '-c', `release/v${v}`]); pass(`branch release/v${v}`);
+  step('git', ['add', '--', ...changed]);
+  step('git', ['commit', '-q', '-m', `Release: v${v}`]); pass(`commit "Release: v${v}" (${changed.length} files)`);
+  step('git', ['push', '-q', '-u', 'origin', `release/v${v}`]); pass('pushed');
+  const notes = node('changelog.mjs', 'notes', v).out.trim();
+  const url = step('gh', ['api', 'repos/{owner}/{repo}/pulls', '-f', `title=Release: v${v}`, '-f', `head=release/v${v}`, '-f', 'base=main',
+    '-f', `body=Release v${v}. The notes below are the \`## ${v}\` section of CHANGELOG.md; merging this and then running \`npm run release:tag\` publishes them.\n\n${notes}`, '--jq', '.html_url']);
+  pass(`pull request: ${url}`);
+  console.log(`\nOnce it is merged, and before anything else is merged into main, run: npm run release:tag`);
+  process.exit(0);
+}
+
+if (args[0] === '--tag') {
+  if (run('git', ['status', '--porcelain']).out.trim()) stop('the working tree has uncommitted changes.');
+  step('git', ['switch', '-q', 'main']);
+  step('git', ['pull', '-q', '--ff-only', 'origin', 'main']);
+  const v = versionAt();
+  const sha = run('git', ['log', '-1', '--format=%H', '-E', `--grep=^Release: v${v.replace(/\./g, '\\.')}( \\(#[0-9]+\\))?$`]).out.trim();
+  if (!sha) stop(`main is at ${v} and has no "Release: v${v}" commit: merge the release pull request, then run this again.`);
+  if (run('git', ['rev-parse', '-q', '--verify', `refs/tags/v${v}`]).code === 0 || run('git', ['ls-remote', '--tags', 'origin', `v${v}`]).out.trim()) stop(`v${v} is already tagged.`);
+  console.log(`Tagging v${v}`);
+  pass(`release commit ${sha.slice(0, 7)}`);
+  step('git', ['tag', '-a', `v${v}`, '-m', `v${v}`, sha]);
+  step('git', ['push', '-q', 'origin', `v${v}`]); pass(`pushed v${v}`);
+  console.log(`\nThe Release workflow is now creating the release. Follow it with: gh run watch\nThen confirm with: gh release view v${v}`);
+  process.exit(0);
+}
+
 if (args[0] === '--verify-tag') {
   const tag = args[1] ?? '';
   const version = tag.replace(/^v/, '');
@@ -50,7 +101,7 @@ if (args[0] === '--verify-tag') {
 const version = args.find((a) => !a.startsWith('--'));
 const dryRun = args.includes('--dry-run');
 if (!version || !SEMVER.test(version)) {
-  console.error('usage: node scripts/release.mjs <version> [--dry-run] | --verify-tag <tag>');
+  console.error('usage: node scripts/release.mjs <version> [--dry-run] | --pr | --tag | --verify-tag <tag>');
   process.exit(2);
 }
 
@@ -84,20 +135,8 @@ if (set.code) { console.log(set.out); process.exit(1); }
 const prep = node('changelog.mjs', 'prepare', version);
 console.log(`\n${set.out.trim()}\n${prep.out.trim()}`);
 if (prep.code) process.exit(1);
-const changed = run('git', ['status', '--porcelain']).out.trimEnd().split('\n').filter(Boolean).map((l) => l.slice(3)).join(' ');
 console.log(`
-Review the diff (git diff), then open the release pull request (main is protected):
+Review the diff (git diff); the ## ${version} section of CHANGELOG.md becomes the release notes. Then:
 
-  git switch -c release/v${version}
-  git add ${changed}
-  git commit -m "Release: v${version}"
-  git push -u origin release/v${version}
-  gh pr create --base main --title "Release: v${version}" --body "Release v${version}. The notes are the ## ${version} section of CHANGELOG.md."
-
-Once it is merged, tag the release commit on main and push the tag:
-
-  git switch main && git pull
-  git tag -a v${version} -m "v${version}" "$(git log -1 --format=%H --grep='^Release: v${version}')"
-  git push origin v${version}
-
-Pushing the tag runs the Release workflow, which creates the GitHub release.`);
+  npm run release:pr    commit, push and open the release pull request
+  npm run release:tag   once it is merged: tag the release commit and push the tag`);

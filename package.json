@@ -26,6 +26,8 @@
     "changelog:add": "node ./scripts/changelog.mjs add",
     "changelog:check": "node ./scripts/changelog.mjs check",
     "docs:tracking": "node ./scripts/docs-tracking.mjs",
-    "release:prepare": "node ./scripts/release.mjs"
+    "release:prepare": "node ./scripts/release.mjs",
+    "release:pr": "node ./scripts/release.mjs --pr",
+    "release:tag": "node ./scripts/release.mjs --tag"
   }
 }

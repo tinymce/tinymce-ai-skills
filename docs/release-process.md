@@ -53,10 +53,18 @@ not the reviewer of the diff. Purely internal work (CI, tooling) can skip it.
 ## Releasing
 
 Prerequisites: the `main` branch, up to date with the remote, a clean working
-tree, and permission to open pull requests and push tags. `main` is protected
-(pull requests with two approvals, for admins too), so the release commit goes
-through a pull request and only the tag is pushed directly. `X.Y.Z` below stands
-for the version being released.
+tree, the GitHub CLI (`gh`) signed in, and permission to open pull requests and
+push tags. `main` is protected (pull requests with two approvals, for admins
+too), so the release commit goes through a pull request and only the tag is
+pushed directly. `X.Y.Z` below stands for the version being released.
+
+The whole release is three commands, each run when you decide:
+
+```bash
+npm run release:prepare -- X.Y.Z   # check, set the version, write the changelog section
+npm run release:pr                 # commit, push and open the release pull request
+npm run release:tag                # once it is merged: tag the release commit and push the tag
+```
 
 1. **Check, then prepare:**
 
@@ -78,28 +86,20 @@ for the version being released.
 
 2. **Review the diff**, especially the changelog section: it is the release notes.
 
-3. **Open the release pull request** with the commands `release:prepare`
-   prints. The `git add` lists exactly the files that preparing changed, which
-   depends on the entries being released, so copy it from the output rather
-   than from here. The rest is always:
-
-   ```bash
-   git switch -c release/vX.Y.Z
-   git commit -m "Release: vX.Y.Z"
-   git push -u origin release/vX.Y.Z
-   gh pr create --base main --title "Release: vX.Y.Z"
-   ```
+3. **Open the release pull request:** `npm run release:pr`. It refuses to
+   run unless every change in the working tree is one that preparing makes
+   (the version files, `CHANGELOG.md` and the released `.changelog/` entries).
+   It then creates `release/vX.Y.Z`, commits those files as
+   `Release: vX.Y.Z`, pushes the branch, and opens the pull request with the
+   release notes in its description.
 
    Merge nothing else into `main` between preparing and merging this pull
    request; if something does land first, close it and prepare again.
 
-4. **Once it is merged, tag the release commit and push the tag:**
-
-   ```bash
-   git switch main && git pull
-   git tag -a vX.Y.Z -m "vX.Y.Z" "$(git log -1 --format=%H --grep='^Release: vX.Y.Z')"
-   git push origin vX.Y.Z
-   ```
+4. **Once it is merged, push the tag:** `npm run release:tag`. It switches to
+   `main`, pulls, finds the `Release: vX.Y.Z` commit (whichever merge method
+   was used), tags it `vX.Y.Z` and pushes only the tag. It refuses if the pull
+   request is not merged yet or the tag already exists.
 
    Pushing the tag *is* shipping: `npx skills add tinymce/tinymce-ai-skills#vX.Y.Z --skill tinymce`
    resolves it at once. Installs from `main` already had the change when the

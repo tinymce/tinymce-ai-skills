@@ -218,7 +218,7 @@ scripts/                              maintainer tooling, not installed
 ├── verify-docs-links.mjs             check every linked docs page still exists (weekly in CI)
 ├── docs-tracking.mjs                 tag the skill's docs links and keep the tagging rules in sync
 ├── changelog.mjs                     changelog entries as one file per change
-├── release.mjs                       check and prepare a release; verify a release tag
+├── release.mjs                       prepare a release, open its pull request, tag it; verify a release tag
 ├── self-test.mjs                     assert the skill's own content is correct
 └── sync-version.mjs                  keep the version consistent everywhere
 ```
