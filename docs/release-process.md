@@ -53,7 +53,9 @@ not the reviewer of the diff. Purely internal work (CI, tooling) can skip it.
 ## Releasing
 
 Prerequisites: the `main` branch, up to date with the remote, a clean working
-tree, and permission to push to `main` and to push tags. `X.Y.Z` below stands
+tree, and permission to open pull requests and push tags. `main` is protected
+(pull requests with two approvals, for admins too), so the release commit goes
+through a pull request and only the tag is pushed directly. `X.Y.Z` below stands
 for the version being released.
 
 1. **Check, then prepare:**
@@ -76,21 +78,34 @@ for the version being released.
 
 2. **Review the diff**, especially the changelog section: it is the release notes.
 
-3. **Commit, tag and push** with the commands `release:prepare` prints. The
-   `git add` lists exactly the files that preparing changed, which depends on
-   the skills in the repository and the entries being released, so copy it
-   from the output rather than from here. The rest is always:
+3. **Open the release pull request** with the commands `release:prepare`
+   prints. The `git add` lists exactly the files that preparing changed, which
+   depends on the entries being released, so copy it from the output rather
+   than from here. The rest is always:
 
    ```bash
+   git switch -c release/vX.Y.Z
    git commit -m "Release: vX.Y.Z"
-   git tag -a vX.Y.Z -m "vX.Y.Z"
-   git push origin main vX.Y.Z
+   git push -u origin release/vX.Y.Z
+   gh pr create --base main --title "Release: vX.Y.Z"
+   ```
+
+   Merge nothing else into `main` between preparing and merging this pull
+   request; if something does land first, close it and prepare again.
+
+4. **Once it is merged, tag the release commit and push the tag:**
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z" "$(git log -1 --format=%H --grep='^Release: vX.Y.Z')"
+   git push origin vX.Y.Z
    ```
 
    Pushing the tag *is* shipping: `npx skills add tinymce/tinymce-ai-skills#vX.Y.Z --skill tinymce`
-   resolves it at once, and installs from `main` already have the change.
+   resolves it at once. Installs from `main` already had the change when the
+   pull request merged.
 
-4. **The Release workflow** (`.github/workflows/release.yml`) runs on the tag. It
+5. **The Release workflow** (`.github/workflows/release.yml`) runs on the tag. It
    checks that the tag matches the version and that the changelog has the
    section, runs the self-test, and creates the GitHub release with
    `tinymce-skill-<version>.tar.gz` attached. The notes are the changelog

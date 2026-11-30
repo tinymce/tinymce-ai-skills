@@ -86,11 +86,18 @@ console.log(`\n${set.out.trim()}\n${prep.out.trim()}`);
 if (prep.code) process.exit(1);
 const changed = run('git', ['status', '--porcelain']).out.trimEnd().split('\n').filter(Boolean).map((l) => l.slice(3)).join(' ');
 console.log(`
-Review the diff (git diff), then:
+Review the diff (git diff), then open the release pull request (main is protected):
 
+  git switch -c release/v${version}
   git add ${changed}
   git commit -m "Release: v${version}"
-  git tag -a v${version} -m "v${version}"
-  git push origin main v${version}
+  git push -u origin release/v${version}
+  gh pr create --base main --title "Release: v${version}" --body "Release v${version}. The notes are the ## ${version} section of CHANGELOG.md."
+
+Once it is merged, tag the release commit on main and push the tag:
+
+  git switch main && git pull
+  git tag -a v${version} -m "v${version}" "$(git log -1 --format=%H --grep='^Release: v${version}')"
+  git push origin v${version}
 
 Pushing the tag runs the Release workflow, which creates the GitHub release.`);
