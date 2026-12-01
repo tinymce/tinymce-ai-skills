@@ -133,7 +133,11 @@ Three things to establish, asked conversationally, not as a form:
    macros, course material, product descriptions, internal notes. Who writes them
    and who reviews them.
 2. **Any hard constraints?** Must be self-hosted or air-gapped; no build step;
-   strict CSP; an existing editor to match or replace.
+   strict CSP; an existing editor to match or replace. If TinyMCE AI is wanted
+   on a self-hosted editor, also ask **where the AI service runs**: Tiny Cloud,
+   or the on-premises service in the user's own Docker or Kubernetes.
+   "Self-hosted" alone does not say, and the service URL, token signing and
+   deployment differ completely (`references/tinymceai.md`, section 1).
 3. **What do they already have?** A Tiny account, an API or license key, a trial
    running, or nothing yet. This is a practical prerequisite — without it you
    reach step 7 with no credential — and it is the natural moment to offer a

@@ -78,6 +78,16 @@ Add the variable to `.env.example` (or the project's equivalent) as well as
 `.env`, so the next person knows it is required. Check whether `.env` is already
 gitignored rather than assuming.
 
+**Keep values out of the template, and out of the conversation.** `.env.example`
+is committed, so leave its values empty. When the user has to supply a
+credential, create the gitignored file yourself (for Vite, `.env.local`) with
+the variable names and empty values, and tell them to type the values there.
+One obvious place stops keys landing in the committed template, and it keeps
+them out of the chat transcript, logs and shell history. Never ask the user to
+paste a license key, private key or secret into the conversation. To confirm a
+value is set, check that it is non-empty, or check its length or prefix,
+without printing it.
+
 ## Self-hosted: serve the assets
 
 A self-hosted build needs skins, icons, plugin files, and content CSS reachable
@@ -89,15 +99,26 @@ at runtime. Local dev often works by accident and production 404s.
 - **After any change to the `tinymce` version, run the copy step again.**
   `npm install tinymce@<version>` and `pnpm add` do not run the project's own
   `postinstall`, so a copy made there keeps the old version while the build and
-  type check pass. Run the copy from `predev` and `prebuild` as well, and check
-  `tinymce.majorVersion` in the browser. The validator reports a served copy
-  that does not match (`failure-modes.md` → `stale-self-hosted-copy`).
+  type check pass. Run the copy before every dev server start and every build
+  as well, and check `tinymce.majorVersion` in the browser. The validator
+  reports a served copy that does not match (`failure-modes.md` →
+  `stale-self-hosted-copy`).
+- **Chain the copy into the `dev` and `build` scripts themselves**, for example
+  `"dev": "node copy-tinymce.mjs && vite"`, rather than relying only on
+  `predev` and `prebuild` hooks. Not every package manager runs those hooks for
+  a user script: pnpm 8 skipped them in testing, while pnpm 9 and 10 and npm
+  ran them. A skipped hook raises no error; the copy just never happens.
 - Set `base_url` to where those files are actually served from in each
   environment.
 - Confirm the deployed path really serves them: request
   `<base_url>/skins/ui/oxide/skin.css` and expect 200, not the SPA fallback
   page. A SPA catch-all route returning `index.html` with a 200 is the classic
-  false pass here.
+  false pass here. Check the `Content-Type` as well as the status: a dev server
+  that was already running when the files were first copied can keep answering
+  some of them with its HTML fallback (seen with Vite for a premium plugin
+  copied into `public/`). Restart the dev server after the first copy, and
+  request one premium plugin file too, for example
+  `<base_url>/plugins/tinymceai/plugin.min.js`, expecting `text/javascript`.
 
 ## Hybrid: self-hosted editor, premium plugins from Tiny Cloud
 

@@ -23,6 +23,12 @@ token is signed.
 | **Self-hosted** editor, **commercial** key, using Tiny Cloud AI | **`tinymceai_service_url: 'https://tinymceai.api.tiny.cloud'`**: required. The opt-in fills it in for trial keys only, so moving from trial to a paid key breaks AI without it. | As for Tiny Cloud | The Tiny Cloud API key |
 | **On-premises** AI service | The service's **base URL only**, e.g. `https://ai.example.com`. No `/v1/…` path. | HS256 with the **API Secret** of an access key created in the service's Management Panel. Not the environments management secret: that gives `invalid-jwt-signature`. | The **Environment ID**, as a string (not an array) |
 
+**Ask which setup it is; do not infer it.** A user who says "self-hosted" may
+mean the editor only, or the AI service as well. Settle it before writing the
+token endpoint: it decides the service URL, RS256 or HS256 signing, and whether
+a Docker deployment is part of the job. Changing course after the token
+endpoint is written means rewriting it.
+
 Version floors: a self-hosted editor needs TinyMCE and `tinymce-premium`
 **8.7.0 or later** for `tinymceai`; several editors sharing one AI session
 (`tinymceai_group`) needs **8.10 or later**.
@@ -124,6 +130,20 @@ deployment need:
   errors), a Content Security Policy needs the service in `connect-src`, and a
   reverse proxy must not buffer responses (streamed answers stall).
 - Models other than the default need their own `ai:models:…` permissions.
+- **Registry access.** The image comes from Tiny's private registry, using a
+  `docker login` access token. Have the user run the login themselves, with
+  `--password-stdin` or at the interactive prompt. Never ask them to paste the
+  token into the conversation, and never suggest `-p`, which leaves the token
+  in shell history.
+- **The service has its own license key** (`LICENSE_KEY`), separate from the
+  editor's `license_key`. Set it to the key alone, on one line. At startup,
+  `[FATAL] License Error: License key not found!` means the variable is empty
+  or holds more than the key, for example text pasted along with it.
+- **Secrets the user supplies** (the service license key, LLM provider keys,
+  the Management Panel secret, the access key's API Secret) go into gitignored
+  env files that you create with empty named variables. Not into `.env.example`,
+  and not into the chat. See "Keep values out of the template" in
+  `deployment.md`.
 
 Errors and fixes: https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-troubleshooting/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce
 and the common integration errors on
@@ -189,6 +209,7 @@ console before changing the configuration.
 | `Invalid API key provided in JWT token (aud) claim` | `aud` is not the API key (Cloud) or not an existing Environment ID (on-premises) | Fix `aud`; on-premises, create the environment first |
 | `invalid-jwt-signature` (on-premises) | Signed with the wrong secret or algorithm | HS256 with the access key's API Secret |
 | CORS error in the console (on-premises) | The page's origin is not allowed by the service | Add it to the service's allowed origins |
+| `[FATAL] License Error: License key not found!` in the on-premises service log | `LICENSE_KEY` is empty, or holds more than the key | Set it to the service license key alone, on one line (section 4) |
 
 ## 7. What the checks catch
 

@@ -115,7 +115,15 @@ import 'tinymce-premium/plugins/tinycomments';
 ```
 
 …or serve them alongside the core plugins and load them with `external_plugins`.
-Both are fully supported. Premium skins live in `tinymce-premium/skins/` and
+Both are fully supported.
+
+**Hosting rather than bundling?** The framework guides' copy scripts copy only
+`node_modules/tinymce`. Copy each premium plugin the editor uses from
+`node_modules/tinymce-premium/plugins/<name>/` into the served
+`tinymce/plugins/<name>/` in the same step, so the editor resolves it from
+`base_url` like a core plugin. With a commercial key, always include
+`licensekeymanager`. Without this step a premium plugin named in `plugins`
+fails to load. Pointing `external_plugins` at the copied files works too. Premium skins live in `tinymce-premium/skins/` and
 premium language packs in `tinymce-premium/langs/` — when hosting from
 `node_modules`, these need copying into the matching `tinymce/` directories, or
 `skin_url` pointed at them.
