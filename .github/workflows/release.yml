@@ -1,0 +1,65 @@
+name: Release
+
+# Pushing a vX.Y.Z tag is the release: this workflow checks the tag against the version and the
+# changelog, runs the self-test, and creates the GitHub release with the changelog section as its
+# notes and the skill as a .tar.gz. Run it by hand to create the release page for an existing tag.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'An existing tag to create (or update) the GitHub release for. The tag must contain this workflow and scripts/release.mjs.'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # creates the release and uploads its archive
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: The tag matches the version and the changelog
+        run: node scripts/release.mjs --verify-tag "$TAG"
+
+      - name: Self-test
+        run: node scripts/self-test.mjs
+
+      - name: Build the archive and the notes
+        run: |
+          version="${TAG#v}"
+          tar -czf "tinymce-skill-${version}.tar.gz" -C skills tinymce
+          node scripts/changelog.mjs notes "$version" > notes.md
+          {
+            echo ""
+            echo "Install: \`npx skills add tinymce/tinymce-ai-skills#${TAG} --skill tinymce\`, or download \`tinymce-skill-${version}.tar.gz\` and extract it into the agent's skills directory."
+          } >> notes.md
+
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md
+            gh release upload "$TAG" "tinymce-skill-${version}.tar.gz" --clobber
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md "tinymce-skill-${version}.tar.gz"
+          fi

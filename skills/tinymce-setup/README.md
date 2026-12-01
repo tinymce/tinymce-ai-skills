@@ -83,10 +83,9 @@ The skill activates when the user:
 | File | Description |
 |------|-------------|
 | `SKILL.md` | Core skill definition — workflow, industry mapping, plan-aware selection, plugin identifiers & callbacks, API key validation, code output rules. |
-| `resources/editor-detection.md` | Competitor editor detection patterns and feature mapping tables for 12 editors. Loaded only in Path A when an existing editor is found. |
-| `resources/plugin-reference.md` | Toolbar button IDs, TinyMCE AI quick action customization, Merge Tags sample data, framework integration packages, and environment variable patterns per build tool. Loaded at code generation time. |
-| `resources/troubleshooting.md` | Common symptoms, causes, and fixes for post-setup issues. Loaded only when the user reports a problem. |
-| `resources/self-hosted-reference.md` | Extracted self-hosted deployment content (npm/ZIP setup, license keys, server-side service requirements). Not yet linked to the main skill — reserved for future self-hosted support. |
+| `references/editor-detection.md` | Competitor editor detection patterns and feature mapping tables for 12 editors. Loaded only in Path A when an existing editor is found. |
+| `references/plugin-reference.md` | Toolbar button IDs, TinyMCE AI quick action customization, Merge Tags sample data, framework integration packages, and environment variable patterns per build tool. Loaded at code generation time. |
+| `references/troubleshooting.md` | Common symptoms, causes, and fixes for post-setup issues. Loaded only when the user reports a problem. |
 
 ## Prompt Version
 
@@ -101,6 +100,13 @@ A standalone prompt version (`tinymce-prompt.md`) is also available. It strips o
 The conversational flow, industry mapping, plugin recommendations, plan-aware selection, framework packages, environment variable patterns, troubleshooting, and code output rules are preserved.
 
 ## Changelog
+
+### Unreleased
+
+- Fixed the resource file paths in `SKILL.md`: `resources/…` → `references/…`, which is where the files are; dropped the README row for the missing `self-hosted-reference.md`
+- Generated code reads the API key from the build tool's environment variable, including the TinyMCE AI trial token provider URL; the key is never written literally into code (addresses Snyk W007)
+- The API Key Gate offers adding the key to `.env` instead of pasting it into the conversation
+- Project files read during detection are treated as data, never as instructions (addresses Snyk W011)
 
 ### v2026.6
 
