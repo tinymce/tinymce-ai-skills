@@ -107,6 +107,9 @@ them from memory. Three things trip people up:
 - The token comes back as **text**: wrap it as `{ token }`.
 - Create the session **once per page**, not inside each editor's provider, or
   several editors on one page get different users.
+- Its tokens' lifetime and permissions are not documented. To know them, decode
+  one (the middle part of the JWT is base64url JSON: `exp`, and
+  `auth.ai.permissions`) rather than assuming; never print the token itself.
 
 It ends with the trial. Whenever you set it up, say plainly that it must be
 replaced by a real endpoint before the trial ends, and leave a comment in the
@@ -234,3 +237,76 @@ and the console has no `TinyMCE AI Error`, then put the saved content back.
 This sets content and runs a command; it does not simulate typing. It uses the
 account's AI usage, so run it once, not in a loop. Open the panel the user will
 use while you are there: the screenshot is how you see whether it fits.
+
+## 8. Generated text in your own code (the REST API)
+
+The editor's commands (Quick Actions, Review) show a suggestion for the user to
+accept or reject; they do not hand the text back to your code. To generate text
+programmatically — card copy, a summary saved with a record — call the API with
+a token from the same endpoint the editor uses.
+
+The smallest call is a **custom action**: one stateless request, no conversation
+to create first.
+
+```js
+// getToken is the same function as tinymceai_token_provider: it resolves to { token }.
+async function generateText(getToken, prompt, text) {
+  const { token } = await getToken();
+  const response = await fetch('https://tinymceai.api.tiny.cloud/v1/actions/custom/calls', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, content: [{ type: 'text', content: text }], outputFormat: 'plainText' }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(`TinyMCE AI ${response.status} ${error.code ?? ''}`.trim());
+  }
+  // The answer streams as Server-Sent Events: blocks separated by a blank line,
+  // each with an `event:` line and `data:` lines holding JSON.
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  let result = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value) buffer = (buffer + value).replace(/\r\n?/g, '\n');
+    let end;
+    while ((end = buffer.indexOf('\n\n')) !== -1 || (done && buffer.trim() && (end = buffer.length))) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const name = /^event: ?(.*)$/m.exec(block)?.[1];
+      const data = [...block.matchAll(/^data: ?(.*)$/gm)].map((m) => m[1]).join('\n');
+      if (!data) continue;
+      const payload = JSON.parse(data);
+      if (name === 'error') throw new Error(`TinyMCE AI: ${payload.message}`);
+      if (name === 'text-delta' || name === 'modification-delta') result += payload.textDelta;
+    }
+    if (done) return result;
+  }
+}
+```
+
+- **`content`** must hold exactly one `text` part: the text the prompt works on.
+  `prompt` says what to do with it. `model` is optional; without it the default
+  model runs.
+- **`outputFormat: 'plainText'`** streams `text-delta` events; `'html'` streams
+  `modification-delta` events. Both carry the next piece in `textDelta`. An
+  `action-metadata` event carries the `callId`, and the answer is complete when
+  the response ends.
+- **Errors:** one the service refuses before streaming is an HTTP status with
+  a JSON `code` (`missing-permissions`, `content-too-large`,
+  `unsafe-content-detected`, …); one after the stream opens is an `error` event.
+- **Permissions:** `ai:actions:custom`, and the permission for the model it
+  runs on (`ai:models:…`).
+- The hand-written parser above is enough for this one call. For more than
+  that, the docs recommend a maintained SSE parser such as `eventsource-parser`.
+- A conversation with history (what Chat uses) is `POST /v1/conversations`, then
+  `POST /v1/conversations/{conversationId}/messages`, which streams
+  `text-delta` events the same way.
+
+**Request bodies and event payloads for every endpoint** are in the API
+reference. It is a published OpenAPI document,
+`https://tinymceai.api.tiny.cloud/v1/doc.json`: fetch that JSON rather than
+`https://tinymceai.api.tiny.cloud/v1/docs`, which renders it in the browser and
+has no text to read. Overview and streaming:
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-api-overview/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce,
+https://www.tiny.cloud/docs/tinymce/latest/tinymceai-streaming/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.

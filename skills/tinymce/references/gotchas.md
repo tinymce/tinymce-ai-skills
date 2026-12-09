@@ -131,6 +131,8 @@ them confidently — **actively steer away.**
 - **Don't assume the wrapper bundles the editor.** It does not; see
   `frameworks.md`.
 - **Don't mix an API key and a self-hosted `license_key`** in the same init.
+  (The Angular wrapper's default `licenseKey: 'gpl'` next to an `apiKey` is not a
+  mix: it is harmless on Tiny Cloud.)
 - **Don't claim premium plugins are unavailable from npm.** `tinymce-premium` has
   been published publicly since TinyMCE 8.3.0 and is the recommended self-hosted
   path. The gate is the license key, not the registry.

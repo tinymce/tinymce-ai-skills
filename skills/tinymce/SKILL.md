@@ -53,7 +53,8 @@ changes — it needs no other skill. It covers first-time Tiny Cloud setup too.
 
 **Upgrading TinyMCE?** A project on TinyMCE 5, 6, or 7 moving to 8, a wrapper
 major-version bump, or errors that started after a TinyMCE version change: follow
-`references/upgrading.md` from its first step. It replaces Step 0 below — the
+`references/upgrading.md` from its first step (a bump within 8, such as 8.10 to
+8.11, has a short path there: "Within TinyMCE 8"). It replaces Step 0 below — the
 project already says what is being built.
 
 **Do NOT apply** for: writing a new custom TinyMCE plugin from scratch (updating
@@ -141,7 +142,11 @@ Three things to establish, asked conversationally, not as a form:
 3. **What do they already have?** A Tiny account, an API or license key, a trial
    running, or nothing yet. This is a practical prerequisite — without it you
    reach step 7 with no credential — and it is the natural moment to offer a
-   trial rather than quietly configuring less.
+   trial rather than quietly configuring less. **Ask even when the request
+   already says how it is hosted:** "self-hosted" does not say which license, so
+   ask whether it is open source under the GPL or a commercial license key, and
+   "Tiny Cloud" does not say whether there is a key yet. Do not choose `gpl` for
+   the user; if they will not say, use it, and state that as an assumption.
 
 Wording that works, to adapt rather than recite:
 
@@ -326,21 +331,37 @@ the floor:
    corrected configuration; license findings are always reported first. **Fix
    every error before moving on** — except a credential the user does not have
    yet: never replace it with an invented value; report it as the one thing
-   missing. If it reports `unverifiable`, the config is assembled at runtime —
-   do not treat silence as a pass. Render each variant the app builds to a static
-   `tinymce.init({...})` file and validate that instead, with the page that
-   carries the credential (see "Configs assembled at runtime" in
-   `references/configuration.md`); otherwise check it by hand. An `unknown-plugin`
+   missing. If it reports `unverifiable` or `spread-detected`, the config is
+   assembled at runtime — Angular `[init]="editorConfig"`, React
+   `init={config}`, `{ ...baseInit(), … }`, a builder function — and silence is
+   not a pass. **Do not hand-write a copy of it**: snapshot what the app really
+   builds with the short script in "Configs assembled at runtime"
+   (`references/configuration.md`), run with the project's own TypeScript
+   runner if the builder is `.ts`, and validate the snapshot with the page that
+   carries the credential. Quoted keys (`"plugins": …`, as `JSON.stringify`
+   writes them) are read like unquoted ones. An `unknown-plugin`
    error on the project's own plugin means the file that registers it was not
    passed: run the check again with that file, and do not restructure working
    code to silence it.
+
+   **Cannot run commands** (a read-only or chat-only session)? Do not answer
+   from memory, and do not hedge with "not confirmed for v8": read
+   `<skill-dir>/scripts/catalogue.json` instead. `changes.options` lists every
+   option removed, renamed or deprecated, with the version and the fix (for
+   example `forced_root_block: false`, not allowed since 6.0); the
+   `RawEditorOptions` entry under `apiSurface.types` lists every core option
+   TinyMCE 8 has. An option in neither, and not one of a loaded plugin's own
+   options, does nothing on TinyMCE 8 — say so. Say too that the validator was
+   not run, and give the user the command.
 3. **If a browser MCP (Playwright or Chrome DevTools) is available:** render the
    page at a **typical laptop width** (1280–1440 px, not whatever size the
    browser happens to be), take a **screenshot** to confirm the editor UI
    appears and fits, and **open once each panel or dialog you added** (the AI
    sidebar, for example) and screenshot that too. Then run the
    **runtime health check** — evaluate `<skill-dir>/scripts/health-check.js` in the page and
-   read the report it returns. Its `version` must match the `tinymce` version
+   read the report it returns. Rather than pasting the whole script through the
+   browser tool, run `node <skill-dir>/scripts/health-check.mjs --serve` (in the
+   background) and evaluate the one line it prints; it returns the same report. Its `version` must match the `tinymce` version
    the project installs; an older one means the served copy is stale. It covers
    what a screenshot cannot: read-only mode, configured-versus-loaded plugins,
    missing required options, AI buttons absent from a custom toolbar, buttons
@@ -355,7 +376,10 @@ the floor:
    `--screenshot <file.png>` saves a picture to look at, and
    `--viewport 1440x900` sets the page size (default 1280x720). It uses the project's
    own Playwright and never installs one: exit code 2 with "Playwright is not
-   installed" means ask the user before adding it, or fall through to step 4.
+   installed" means ask the user. Rather than adding a dependency to the project,
+   offer to install `playwright-core` in a scratch directory outside it and run
+   with `--playwright <that dir> --channel chrome` (an installed Google Chrome,
+   so no browser download either); if they decline, fall through to step 4.
 4. **With no runtime at all:** hand the check to the **user** — ask them to start
    the app, paste the contents of `<skill-dir>/scripts/health-check.js` into the console, and report the
    result along with whether the editor **accepts typing**.
@@ -395,6 +419,9 @@ Do not trail off after the last edit. Close with these, briefly — full detail 
 - **Do not mix an API key and a self-hosted `license_key`** in the same config —
   pick the channel. The exception is a hybrid deployment, a self-hosted editor
   that loads premium plugins from Tiny Cloud: see `references/deployment.md`.
+  `@tinymce/tinymce-angular` on Tiny Cloud is not a mix either: its `licenseKey`
+  input defaults to `'gpl'` and is always sent, and with an `apiKey` it is
+  harmless (premium plugins load). Leave the default alone.
 - **Never emit a premium plugin without its required config.** `tinymceai` needs
   `tinymceai_token_provider`; `tinycomments` needs `tinycomments_mode`;
   `revisionhistory` needs `revisionhistory_fetch`; `mergetags` needs

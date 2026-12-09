@@ -17,6 +17,14 @@ and the damage surfaces days later in someone else's workflow.
 If a generated config would be better, **say what you would change and why**, and
 let the user decide. Do not perform the swap because the result looks tidier.
 
+**Asked to review or improve an integration?** Judge it against what the app
+does with the editor, not against a checklist of options. Raise what is broken,
+what costs the users something now (a lost edit, a hidden button, content the
+submission API cannot take), and what they asked about. A plugin the app does
+not load yet, or a default nobody has changed, is not a problem: do not advise
+against it, and do not cite release notes to justify a change nobody needs. Keep
+a review short and ranked; the user can ask for more.
+
 ## Changes outside the editor
 
 The editor's configuration is yours to change for the task. **The page around

@@ -8,6 +8,11 @@ plugins, and a missing license key all fail without an error.
 
 Work through the steps in order. Steps 1 and 2 change nothing in the project.
 
+**Already on TinyMCE 8, moving to a newer 8.x?** A minor or patch bump inside 8
+needs no license decision, no migration guide and no wrapper major, so use the
+short path in "Within TinyMCE 8" at the end of this file instead of the steps
+below.
+
 ## Where the facts come from
 
 Three sources, used together:
@@ -357,3 +362,29 @@ Two changes that are easy to miss:
 - **TypeScript may reject `cloudChannel: '8'`** on older wrapper versions (React
   before 6.3, Angular before 9.1, Svelte before 3.2). Upgrade the wrapper rather
   than casting the type away.
+
+## Within TinyMCE 8
+
+A bump from one 8.x release to another (8.10.2 to 8.11.1, say) keeps the
+license key, the wrapper major and the plugin identifiers. The validator has
+nothing to list (`--upgrade` reports `already-on-8`), so the release notes are
+the worklist:
+
+1. **Current and target.** The installed version from
+   `node_modules/tinymce/package.json` (and `tinymce-premium`, which moves with
+   it), the target from `npm view tinymce version` unless the user named one.
+2. **Baseline.** Run the validator without `--upgrade` and keep its findings:
+   they were there before you. With a browser available, take the health check
+   and save each editor's `getContent()`, as in step 1.
+3. **Read the release notes of every 8.x release after the installed one, up to
+   the target** — the list is on the changelog page (step 4, item 3), each page
+   through the sub-agent prompt in `guide-reader-prompt.md`. Check each
+   *Changes*, *Removed*, *Deprecated* and *Known issues* item against the
+   project, and note what does not apply and why: that note is the report.
+4. **Bump `tinymce`, and `tinymce-premium` to the same version**, with the
+   project's package manager. Check the wrapper's `peerDependencies` still accept
+   it. Clear the bundler's cache (Vite: `node_modules/.vite`), and for a
+   self-hosted copy, re-run the step that copies the files.
+5. **Verify** as in step 7: build, validator, and the health check, whose
+   `version` must be the target. Compare the content with the baseline.
+
