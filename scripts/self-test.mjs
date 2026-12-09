@@ -488,6 +488,21 @@ for (const [name, tinymce, want, expected] of health) {
   r.ok === want ? ok(name) : bad(`${name}: expected ok=${want}, got ok=${r.ok} (${r.problems.join('; ')})`);
 }
 
+// A premium plugin the API key does not unlock: Tiny Cloud serves a stand-in with `isStub`, which
+// registers none of the plugin's options (seen with an invalid key on TinyMCE 8.11.1). Its options
+// are in the configuration, so the report must name the key, not a missing option.
+{
+  const stubbed = v8({ ...v8Editor({ plugins: ['lists', 'tinymceai'], license_key: 'gpl' }), plugins: { lists: {}, tinymceai: { isStub: true } } });
+  const r = runHealth(stubbed);
+  !r.ok && /Stand-in only.*tinymceai/.test(r.problems.join()) && !/required option/.test(r.problems.join())
+    ? ok('a stand-in premium plugin is reported as the key not unlocking it, not as a missing option')
+    : bad(`stand-in plugin: ${r.problems.join('; ')}`);
+  const real = runHealth(v8({ ...v8Editor({ plugins: ['tinymceai'], license_key: 'T8LK:x' }), plugins: { tinymceai: {} } }));
+  /required option: tinymceai/.test(real.problems.join()) && !/Stand-in/.test(real.problems.join())
+    ? ok('the real plugin without its option is still reported as a missing option')
+    : bad(`real plugin without option: ${real.problems.join('; ')}`);
+}
+
 // Toolbar buttons pushed behind the "More" (…) button are named in a note, not a problem.
 // `shown` are the buttons in the main toolbar; `drawer` sit inside a sliding drawer.
 {

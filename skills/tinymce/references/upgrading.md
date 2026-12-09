@@ -190,6 +190,23 @@ plugins, toolbar and menu identifiers, commands, events, APIs, CSS classes. A
 change that names nothing (a changed default, a styling change) needs a reason
 tied to this project, not "probably fine".
 
+**A feature whose open source plugin became premium** (`imagetools` → `editimage`,
+`toc` → `tableofcontents`, `template` → `advtemplate`, and the others the
+validator reports as removed with a premium replacement) is **the user's
+decision, not an entry to apply.** Before changing anything, list each one with
+three choices and what each costs:
+
+- **The premium plugin**: the same feature, maintained, and it needs a
+  commercial license or Tiny Cloud.
+- **Drop the feature**: say what users lose, and whether existing content that
+  uses it still displays (a `mce-toc` block is still HTML).
+- **Keep a copy in the project**: port the old plugin's source as a custom
+  plugin. It works, but the project now maintains it, and the old source's
+  license (LGPL 2.1 for TinyMCE 5) comes with it.
+
+Do not port old plugin source on your own initiative, even when the user asked
+to stay on open source: that rules out the first choice, not the other two.
+
 ## 6. Apply the upgrade
 
 1. **Packages.** Move `tinymce` and `tinymce-premium` to the **same** target

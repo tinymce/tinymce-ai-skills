@@ -185,9 +185,19 @@
         + 'a plugin removed in this version, or a wrong identifier.');
     }
 
+    // Tiny Cloud serves a stand-in (`isStub`) for a premium plugin the API key does not unlock: an
+    // invalid key, a domain not approved for it, or a plan without that plugin. The stand-in
+    // registers none of the plugin's options, so it is reported as that, not as missing options.
+    e.pluginsStubbed = e.pluginsLoaded.filter((p) => !!(ed.plugins[p] && ed.plugins[p].isStub));
+    if (e.pluginsStubbed.length) {
+      problem('Stand-in only, the real plugin did not load: ' + e.pluginsStubbed.join(', ')
+        + ' — Tiny Cloud serves a stand-in when the API key does not unlock a premium plugin: the key is not valid, '
+        + 'this domain is not approved for it, or the plan does not include it. Check the console and the Tiny Account.');
+    }
+
     e.missingRequiredOptions = [];
     for (const [plugin, options] of Object.entries(required)) {
-      if (e.pluginsLoaded.includes(plugin) && !options.some(isSet)) e.missingRequiredOptions.push(plugin + ' → ' + options.join(' or '));
+      if (e.pluginsLoaded.includes(plugin) && !e.pluginsStubbed.includes(plugin) && !options.some(isSet)) e.missingRequiredOptions.push(plugin + ' → ' + options.join(' or '));
     }
     if (e.missingRequiredOptions.length) problem('Loaded without required option: ' + e.missingRequiredOptions.join('; '));
 
