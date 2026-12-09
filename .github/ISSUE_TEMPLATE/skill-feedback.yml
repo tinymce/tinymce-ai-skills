@@ -26,6 +26,7 @@ body:
         - Guidance was stale (no longer matches the current editor)
         - Something was missing (path / framework / gotcha not covered)
         - A fix the documentation does not explain
+        - Other (explain below)
     validations:
       required: true
   - type: dropdown
