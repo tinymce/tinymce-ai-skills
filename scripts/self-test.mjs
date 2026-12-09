@@ -707,5 +707,23 @@ for (const s of scriptRefs) {
 }
 if (!failures) ok('all reference links resolve');
 
+// Every skill's front matter must parse, or `npx skills add` skips the skill with a YAML error.
+// An unquoted value cannot contain ": " or " #"; long text goes in a `>-` block.
+console.log('\nSkill front matter');
+for (const name of readdirSync(join(root, 'skills'))) {
+  const file = join(root, 'skills', name, 'SKILL.md');
+  if (!existsSync(file)) continue;
+  const fm = readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1];
+  if (!fm) { bad(`skills/${name}/SKILL.md has no front matter`); continue; }
+  const broken = fm.split('\n').filter((l) => {
+    const m = /^\s*[\w-]+:\s+(.+)$/.exec(l);
+    return m && !/^["'>|[{]/.test(m[1]) && /: |\s#/.test(m[1]);
+  });
+  const named = new RegExp(`^name: ${name}$`, 'm').test(fm) && /^description:/m.test(fm);
+  broken.length ? bad(`skills/${name}/SKILL.md: unquoted front matter value with ": " or " #" (use a >- block): ${broken[0].slice(0, 60)}`)
+    : named ? ok(`skills/${name}/SKILL.md front matter parses, with name and description`)
+    : bad(`skills/${name}/SKILL.md front matter needs name: ${name} and a description`);
+}
+
 console.log(failures ? `\n✗ ${failures} failure(s)\n` : '\n✓ All self-tests passed\n');
 process.exit(failures ? 1 : 0);
