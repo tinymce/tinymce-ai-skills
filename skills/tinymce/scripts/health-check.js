@@ -32,7 +32,8 @@
       lines.push('  [' + e.id + '] mode ' + e.mode + ', plugins ' + e.pluginsLoaded.length + ' loaded'
         + (e.pluginsMissing.length ? ', missing: ' + e.pluginsMissing.join(', ') : '')
         + ', toolbar buttons ' + e.toolbarButtons.length
-        + (e.toolbarHidden && e.toolbarHidden.length ? ' (' + e.toolbarHidden.length + ' only behind More)' : '')
+        + (e.toolbarHidden === null ? ' (behind More: not measured on this version)'
+          : e.toolbarHidden && e.toolbarHidden.length ? ' (' + e.toolbarHidden.length + ' only behind More)' : '')
         + ', credential ' + e.credential);
     }
     console.log(
@@ -196,12 +197,21 @@
 
     // The buttons actually rendered, by their accessible label. Unlike the toolbar
     // option, this shows what the user sees, including buttons a removed plugin dropped.
+    // One entry per button the user sees: a split button is one button, although TinyMCE 5–7
+    // render it as a wrapper around two parts and TinyMCE 8 as a main button plus a chevron, and
+    // the More (…) button is not one of the configured buttons.
     const container = typeof ed.getContainer === 'function' ? ed.getContainer() : null;
-    e.toolbarButtons = container && container.querySelectorAll
-      ? Array.prototype.map.call(
-        container.querySelectorAll('.tox-toolbar__group .tox-tbtn, .tox-toolbar__group .tox-split-button'),
-        (b) => b.getAttribute('aria-label') || b.getAttribute('title') || '?')
+    const hasClass = (b, c) => !!(b.classList && b.classList.contains(c));
+    const isMore = (b) => b.getAttribute('data-mce-name') === 'overflow-button'
+      || /^(?:More\.\.\.|Reveal or hide additional toolbar items)$/.test(b.getAttribute('aria-label') || '');
+    const isSplitPart = (b) => hasClass(b, 'tox-split-button__chevron')
+      || (!hasClass(b, 'tox-split-button') && typeof b.closest === 'function' && !!b.closest('.tox-split-button'));
+    const rendered = container && container.querySelectorAll
+      ? Array.prototype.slice.call(container.querySelectorAll('.tox-toolbar__group .tox-tbtn, .tox-toolbar__group .tox-split-button'))
       : [];
+    const moreShown = rendered.some((b) => isMore(b) || (typeof b.closest === 'function' && !!b.closest('.tox-toolbar__overflow')));
+    e.toolbarButtons = rendered.filter((b) => !isMore(b) && !isSplitPart(b))
+      .map((b) => b.getAttribute('aria-label') || b.getAttribute('title') || '?');
 
     // A configured toolbar that rendered no buttons: the editor looks like it loaded, but an
     // error during setup or a toolbar of identifiers that no longer exist left it empty. An
@@ -219,7 +229,14 @@
     e.editorWidth = container && container.offsetWidth ? container.offsetWidth : null;
     e.toolbarHidden = [];
     const moreButton = container && container.querySelector ? container.querySelector('[data-mce-name="overflow-button"]') : null;
-    if (moreButton && isSet('toolbar') && !toolbarOff) {
+    // TinyMCE 5 and 6 do not name their toolbar buttons (`data-mce-name` arrived in 7), so the
+    // buttons behind More cannot be told apart: report "not measured" rather than none.
+    const named = rendered.some((b) => !!b.getAttribute('data-mce-name'));
+    if (!named && moreShown && isSet('toolbar') && !toolbarOff) {
+      e.toolbarHidden = null;
+      note((many ? '[' + ed.id + '] ' : '') + 'The toolbar has a More (…) button, but TinyMCE ' + tinymce.majorVersion
+        + ' does not name its buttons, so which ones are behind it is not measured. Open More to see them; compare toolbar identifiers, not this count, across an upgrade.');
+    } else if (moreButton && isSet('toolbar') && !toolbarOff) {
       const configured = (Array.isArray(tbOpt) ? tbOpt : [tbOpt])
         .map((t) => (t && typeof t === 'object' && Array.isArray(t.items) ? t.items.join(' ') : String(t || '')))
         .join(' ').split(/[\s,]+/).filter((id) => id && id !== '|');

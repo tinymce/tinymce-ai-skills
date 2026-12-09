@@ -193,7 +193,14 @@ const extractAttr = (src, name) => src.match(new RegExp(`\\s${name}\\s*=\\s*(['"
 
 /** Strip line and block comments so commented plugin lists do not yield phantom identifiers. */
 const blank = (m) => m.replace(/[^\n]/g, ' ');   // keep line numbers: blank a comment, keep its line breaks
-const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[^:'"`=\w])\/\/[^\n]*/g, '$1 ').replace(/<!--[\s\S]*?-->/g, blank);
+/**
+ * `"plugins": […]` and `'toolbar': '…'` are the same options as their unquoted forms (JSON-style
+ * configs, and configs built by a script that quotes every key). Every check below looks for
+ * `name:`, so unquote option keys first, keeping the length so line numbers stay right. Only a key
+ * after `{` or `,` counts, so a quoted string in a ternary (`a ? 'x' : 'y'`) is left alone.
+ */
+const unquoteKeys = (s) => s.replace(/(^|[{,]\s*)(['"])([A-Za-z_$][\w$]*)\2(?=\s*:)/g, (m, pre, q, k) => `${pre} ${k} `);
+const stripComments = (s) => unquoteKeys(s.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[^:'"`=\w])\/\/[^\n]*/g, '$1 ').replace(/<!--[\s\S]*?-->/g, blank));
 
 /**
  * extractValue returns array *source* (still quoted) for `plugins: [...]`, but
@@ -697,7 +704,15 @@ const validateOne = (src, file, context) => {
 
   // 7. loaded but invisible
   if (toolbarRaw !== null) {
-    const shown = new Set(buttons);
+    // A button also shows where a context toolbar (`editimage_toolbar`, `table_toolbar`, …), a quick
+    // toolbar or the context menu lists it: there the user meets it on the content it acts on.
+    const contextual = [...code.matchAll(/\b([a-z]+(?:_[a-z]+)*_toolbar)\s*:/g)]
+      .filter((m) => m[1] !== 'toolbar')
+      .flatMap((m) => tokens(extractValue(code, m[1])));
+    const shown = new Set([...buttons, ...contextual, ...tokens(extractValue(code, 'contextmenu'))]);
+    // `editimage` brings its own context toolbar on a selected image (default
+    // `editimage_toolbar: 'rotateleft rotateright | flipv fliph | editimage imageoptions'`).
+    if (!/\beditimage_toolbar\s*:\s*(?:false\b|''|""|``)/.test(code)) for (const b of ['editimage', 'imageoptions']) shown.add(b);
     for (const p of plugins) {
       // Only premium plugins are worth flagging: a free plugin reached from the
       // menu bar is a normal setup, but an invisible premium plugin is a paid
@@ -1057,7 +1072,8 @@ const newer = (v, than) => String(v).localeCompare(String(than), undefined, { nu
 if (upgradeMode && startMajor !== null && startMajor >= 8) {
   all.push({ level: 'info', rule: 'already-on-8', file: files[0],
     message: 'The project is already on TinyMCE 8, so this is checked as TinyMCE 8.',
-    fix: 'For errors that started after a version bump, pass the last version that worked: --from 5, 6, or 7.' });
+    fix: 'For a bump within TinyMCE 8, the release notes are the worklist: see references/upgrading.md → Within TinyMCE 8. '
+      + 'For errors that started after a bump from 5, 6, or 7, pass the last version that worked: --from 5, 6, or 7.' });
 }
 // Defaults that changed between the starting version and 8 alter behavior or saved HTML with
 // no change to the code — one summary per release, for the upgrade report.

@@ -317,6 +317,19 @@ const edge = [
   // The comment author options gave way to the User Lookup API in TinyMCE 8.
   ['tinycomments_author is deprecated', `<Editor apiKey="abc123def456" init={{plugins:['tinycomments'],toolbar:'addcomment',tinycomments_mode:'embedded',tinycomments_author:'pat'}} />`, ['warn', 'deprecated-option']],
   ['user_id and fetch_users are fine', `<Editor apiKey="abc123def456" init={{plugins:['tinycomments'],toolbar:'addcomment',tinycomments_mode:'embedded',user_id:'pat',fetch_users:(ids)=>Promise.resolve(ids.map((id)=>({id,name:id})))}} />`, null],
+  // Quoted option keys (JSON-style, or a config rendered by a script) are the same options.
+  ['quoted keys: removed plugin', `tinymce.init({"selector":'#t',"license_key":'gpl',"plugins":['paste']})`, 'removed-plugin'],
+  ['quoted keys: button without its plugin', `tinymce.init({'selector':'#t','license_key':'gpl','plugins':['lists'],'toolbar':'a11ycheck'})`, 'button-without-plugin'],
+  ['quoted keys: renamed button on an upgrade', `tinymce.init({"selector":'#t',"license_key":'gpl',"plugins":['lists'],"toolbar":'styleselect'})`, 'renamed-button'],
+  ['quoted keys: a known-good config stays clean', `tinymce.init({"selector":'#t',"license_key":'gpl',"plugins":['lists','link'],"toolbar":'bullist link'})`, null],
+  // The shape configuration.md's snapshot recipe writes ("Configs assembled at runtime").
+  ['runtime-config snapshot: removed plugin and renamed button', `tinymce.init({ "selector": "#notes", "license_key": "gpl", "plugins": ["paste", "lists"], "toolbar": "styleselect bullist", "setup": async () => ({}) });`, 'removed-plugin'],
+  ['runtime-config snapshot: a required option given as a stub counts', `tinymce.init({ "selector": "#notes", "plugins": ["tinycomments"], "toolbar": "addcomment", "tinycomments_mode": "callback", "tinycomments_create": async () => ({}), "tinycomments_reply": async () => ({}), "tinycomments_edit_comment": async () => ({}), "tinycomments_delete": async () => ({}), "tinycomments_delete_all": async () => ({}), "tinycomments_delete_comment": async () => ({}), "tinycomments_lookup": async () => ({}) });`, null, { related: CLOUD }],
+  ['a quoted string in a ternary is not a key', `const t = wide ? 'plugins' : 'x';\ntinymce.init({selector:'#t',license_key:'gpl',plugins:['lists'],toolbar:'bullist'})`, null],
+  // A premium plugin shown in a context toolbar or by its own default context toolbar is surfaced.
+  ['editimage surfaces through its own context toolbar', `<Editor apiKey="abc123def456" init={{plugins:['image','editimage'],toolbar:'image'}} />`, null],
+  ['editimage with its context toolbar turned off', `<Editor apiKey="abc123def456" init={{plugins:['image','editimage'],toolbar:'image',editimage_toolbar:false}} />`, ['warn', 'plugin-not-surfaced']],
+  ['a premium button in a quick toolbar is surfaced', `<Editor apiKey="abc123def456" init={{plugins:['quickbars','casechange'],toolbar:'bold',quickbars_selection_toolbar:'bold casechange'}} />`, null],
   // A variable or comparison named like a prop is not the prop.
   ['a variable named apiKey is not the apiKey prop', `import { Editor } from '@tinymce/tinymce-react';\nimport 'tinymce/tinymce';\nconst apiKey = 'abc';\nif (apiKey === '') throw new Error('x');\n<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, null],
 ];
@@ -508,6 +521,36 @@ for (const [name, tinymce, want, expected] of health) {
     const r = runHealth(tinymce);
     check(r) ? ok(name) : bad(`${name}: got hidden=${JSON.stringify(r.editors[0]?.toolbarHidden)}, notes=${r.notes.join(' | ')}`);
   }
+
+  // Markup as TinyMCE renders it (checked on 5.10.9, 6.8.6, 7.9.3 and 8.11.1): a split button is
+  // a wrapper around two parts on 5–7 and a main button plus a chevron on 8; 5 and 6 name no buttons.
+  const el = ({ name = null, label = '', cls = [], split = false, drawer = false } = {}) => ({
+    getAttribute: (a) => (a === 'data-mce-name' ? name : a === 'aria-label' ? label : null),
+    classList: { contains: (c) => cls.includes(c) },
+    closest: (s) => ((s === '.tox-split-button' && split) || (s === '.tox-toolbar__overflow' && drawer) ? {} : null),
+  });
+  const realDom = (els) => ({ offsetHeight: 300, offsetWidth: 420,
+    querySelector: (s) => els.find((b) => s === '[data-mce-name="overflow-button"]' && b.getAttribute('data-mce-name') === 'overflow-button') ?? null,
+    querySelectorAll: () => els });
+  const v5Split = (label, drawer) => [el({ label, cls: ['tox-split-button'], split: true, drawer }), el({ cls: ['tox-tbtn'], split: true, drawer }), el({ cls: ['tox-tbtn', 'tox-split-button__chevron'], split: true, drawer })];
+  const v5Dom = [el({ label: 'Bold', cls: ['tox-tbtn'] }), ...v5Split('Text color'), el({ label: 'More...', cls: ['tox-tbtn'] }), el({ label: 'Link', cls: ['tox-tbtn'], drawer: true })];
+  const v8Dom = [el({ name: 'bold', label: 'Bold', cls: ['tox-tbtn'] }), el({ name: 'forecolor', label: 'Text color', cls: ['tox-tbtn', 'tox-split-button__main'] }),
+    el({ name: 'forecolor-chevron', label: 'Text color menu', cls: ['tox-tbtn', 'tox-split-button__chevron'] }), el({ name: 'overflow-button', label: 'Reveal or hide additional toolbar items', cls: ['tox-tbtn'] }),
+    el({ name: 'link', label: 'Link', cls: ['tox-tbtn'], drawer: true })];
+  const real = [
+    ['TinyMCE 5: a split button counts once and More is not a button', toolbarEditor('bold forecolor | link', realDom(v5Dom)),
+      (r) => r.editors[0].toolbarButtons.length === 3],
+    ['TinyMCE 5: buttons behind More are reported as not measured, not as none', toolbarEditor('bold forecolor | link', realDom(v5Dom)),
+      (r) => r.editors[0].toolbarHidden === null && /not measured/.test(r.notes.join())],
+    ['TinyMCE 5: no More button, no note', toolbarEditor('bold forecolor', realDom([el({ label: 'Bold', cls: ['tox-tbtn'] }), ...v5Split('Text color')])),
+      (r) => r.editors[0].toolbarHidden.length === 0 && !/More/.test(r.notes.join())],
+    ['TinyMCE 8: the chevron is part of its split button', toolbarEditor('bold forecolor | link', realDom(v8Dom)),
+      (r) => r.editors[0].toolbarButtons.length === 3 && r.editors[0].toolbarHidden.join() === 'link'],
+  ];
+  for (const [name, tinymce, check] of real) {
+    const r = runHealth(tinymce);
+    check(r) ? ok(name) : bad(`${name}: got buttons=${r.editors[0]?.toolbarButtons.length} hidden=${JSON.stringify(r.editors[0]?.toolbarHidden)}, notes=${r.notes.join(' | ')}`);
+  }
 }
 
 // The headless runner needs a URL, and never installs Playwright: from a directory with none
@@ -524,7 +567,29 @@ for (const [name, tinymce, want, expected] of health) {
     noUrl.code === 2 && /usage:/.test(noUrl.out) ? ok('headless health check: no URL prints usage, exit 2') : bad(`headless health check without a URL: exit ${noUrl.code}`);
     const noPw = run(empty, 'http://localhost:9/');
     noPw.code === 2 && /Playwright is not installed/.test(noPw.out) ? ok('headless health check: no Playwright in the project, exit 2') : bad(`headless health check without Playwright: exit ${noPw.code} (${noPw.out.trim().split('\n')[0]})`);
+    /--serve/.test(noPw.out) && /--playwright <dir>/.test(noPw.out) ? ok('headless health check: without Playwright it names --serve and --playwright') : bad('headless health check without Playwright does not offer --serve and --playwright');
+    const elsewhere = run(empty, 'http://localhost:9/', '--playwright', empty);
+    elsewhere.code === 2 && elsewhere.out.includes(`Playwright was not found in ${empty}`) ? ok('headless health check: --playwright resolves from the directory it names') : bad(`headless health check --playwright: exit ${elsewhere.code} (${elsewhere.out.trim().split('\n')[0]})`);
   } finally { rmSync(empty, { recursive: true, force: true }); }
+
+  // --serve hands health-check.js to a browser tool: it serves that one file, nothing else.
+  const { spawn } = await import('node:child_process');
+  const { get } = await import('node:http');
+  const fetchText = (u) => new Promise((res, rej) => get(u, (r) => { let b = ''; r.on('data', (d) => { b += d; }); r.on('end', () => res({ status: r.statusCode, body: b, cors: r.headers['access-control-allow-origin'] })); }).on('error', rej));
+  const server = spawn('node', [runner, '--serve', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    const at = await new Promise((res, rej) => {
+      let out = '';
+      server.stdout.on('data', (d) => { out += d; const m = out.match(/fetch\('([^']+)'\)/); if (m) res(m[1]); });
+      server.on('exit', () => rej(new Error(out)));
+      setTimeout(() => rej(new Error('no URL printed')), 5000);
+    });
+    const file = await fetchText(at);
+    file.status === 200 && file.body === healthSrc && file.cors === '*' ? ok('headless health check --serve: serves health-check.js, readable from any page') : bad(`--serve returned ${file.status}`);
+    const other = await fetchText(at.replace('/health-check.js', '/health-check.mjs'));
+    other.status === 404 ? ok('headless health check --serve: serves no other file') : bad(`--serve served another path (${other.status})`);
+  } catch (e) { bad(`headless health check --serve: ${e.message.split('\n')[0]}`); }
+  finally { server.kill(); }
 }
 
 // Behavior that changed is reported only by an upgrade that crosses the release, and stylesheets

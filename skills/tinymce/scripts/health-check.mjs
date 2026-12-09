@@ -7,12 +7,21 @@
  *
  *   node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>]
  *        [--channel chrome] [--screenshot <file.png>] [--viewport <width>x<height>]
- *        [--expect-content <file.html> [--editor <id>]]
+ *        [--expect-content <file.html> [--editor <id>]] [--playwright <dir>]
+ *   node <skill-dir>/scripts/health-check.mjs --serve [<port>]
  *
  * It uses the Playwright the project already has (`playwright`, `playwright-core` or
  * `@playwright/test`, resolved from the current directory) and installs nothing. Without
  * one it says so and exits 2, so the agent can ask the user before installing anything.
- * `--channel chrome` uses an installed Google Chrome instead of Playwright's Chromium.
+ * `--playwright <dir>` resolves Playwright from another directory instead, such as a scratch
+ * directory outside the project where the user agreed to install it, so the project itself
+ * gains no dependency. `--channel chrome` uses an installed Google Chrome instead of
+ * Playwright's Chromium, so no browser download is needed either.
+ *
+ * `--serve` needs no Playwright: for an agent with a browser tool (a browser MCP), it serves
+ * health-check.js on 127.0.0.1 and prints a one-line expression to evaluate in the page instead
+ * of pasting the whole script. The expression returns the same report. It serves only that
+ * file, and stops after 15 minutes or on Ctrl-C.
  * `--viewport 1440x900` sets the page size (default 1280x720). The report's toolbar check is
  * judged at the editor's width, so check at the widths the app is used at.
  *
@@ -32,11 +41,12 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>] [--viewport <width>x<height>] [--expect-content <file.html> [--editor <id>]]';
+const usage = 'usage: node <skill-dir>/scripts/health-check.mjs <url> [--json] [--timeout <ms>] [--channel chrome] [--screenshot <file.png>] [--viewport <width>x<height>] [--expect-content <file.html> [--editor <id>]] [--playwright <dir>]\n'
+  + '       node <skill-dir>/scripts/health-check.mjs --serve [<port>]';
 const args = process.argv.slice(2);
 const value = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] ?? ''; };
 const flags = new Set(['--json']);
-const withValue = new Set(['--timeout', '--channel', '--screenshot', '--viewport', '--expect-content', '--editor']);
+const withValue = new Set(['--timeout', '--channel', '--screenshot', '--viewport', '--expect-content', '--editor', '--playwright']);
 const positional = args.filter((a, i) => !flags.has(a) && !withValue.has(a) && !withValue.has(args[i - 1]));
 const url = positional[0];
 const json = args.includes('--json');
@@ -47,12 +57,40 @@ const expectFile = value('--expect-content');
 const editorId = value('--editor');
 const viewportArg = value('--viewport');
 const viewportMatch = viewportArg === null ? null : /^(\d{2,5})x(\d{2,5})$/.exec(viewportArg);
+const playwrightDir = value('--playwright');
+const healthPath = join(dirname(fileURLToPath(import.meta.url)), 'health-check.js');
 
 const stop = (message) => {
   if (json) console.log(JSON.stringify({ ok: false, ran: false, error: message }, null, 2));
   else console.error(message);
   process.exit(2);
 };
+// --serve: hand health-check.js to a browser tool without pasting it.
+if (args[0] === '--serve') {
+  const port = args[1] === undefined ? 0 : Number(args[1]);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) stop(`--serve takes a port number.\n${usage}`);
+  const { createServer } = await import('node:http');
+  const server = createServer((req, res) => {
+    // Any page may fetch it (the page under test is on another origin); Chrome asks a public
+    // page's permission to reach 127.0.0.1 with a preflight, answered here.
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-private-network': 'true', 'cache-control': 'no-store' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, { ...headers, 'access-control-allow-methods': 'GET' }); return res.end(); }
+    if (req.method !== 'GET' || req.url.split('?')[0] !== '/health-check.js') { res.writeHead(404, headers); return res.end(); }
+    res.writeHead(200, { ...headers, 'content-type': 'text/javascript; charset=utf-8' });
+    res.end(readFileSync(healthPath, 'utf8'));
+  });
+  server.on('error', (e) => stop(`Could not serve on port ${port}: ${e.code ?? e.message}`));
+  server.listen(port, '127.0.0.1', () => {
+    const at = `http://127.0.0.1:${server.address().port}/health-check.js`;
+    console.log(`Serving ${at} for 15 minutes (Ctrl-C to stop).\n`
+      + 'Evaluate this in the page with the browser tool; it returns the report:\n\n'
+      + `fetch('${at}').then((r) => r.text()).then((s) => (0, eval)(s))\n\n`
+      + 'If the page sets window.TINYMCE_EXPECTED_CONTENT first, the content is compared too. '
+      + 'A page whose Content-Security-Policy blocks eval or this fetch needs the console instead.');
+    // the listening server keeps the process alive; this only ends it
+    setTimeout(() => process.exit(0), 15 * 60 * 1000).unref();
+  });
+} else {
 if (!url || args.includes('--help') || !Number.isFinite(timeout)) stop(usage);
 if (viewportArg !== null && !viewportMatch) stop(`--viewport takes <width>x<height>, for example 1440x900.\n${usage}`);
 if (!/^https?:\/\//.test(url)) stop(`The URL must start with http:// or https:// — got "${url}".\n${usage}`);
@@ -66,22 +104,25 @@ if (expectFile !== null) {
   expected = editorId ? { [editorId]: html } : html;
 } else if (editorId !== null) stop(`--editor needs --expect-content.\n${usage}`);
 
-// Playwright from the project, never installed by this script.
-const projectRequire = createRequire(join(process.cwd(), 'package.json'));
+// Playwright from the project (or the directory --playwright names), never installed by this script.
+const projectRequire = createRequire(join(resolve(playwrightDir ?? process.cwd()), 'package.json'));
 let playwright = null;
 for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
   try { playwright = await import(pathToFileURL(projectRequire.resolve(name)).href); break; } catch { /* try the next */ }
 }
 if (!playwright) {
-  stop('Playwright is not installed in this project, so the health check cannot run headless.\n'
-    + 'Either ask the user to open the page and paste scripts/health-check.js into the browser console, '
-    + 'or, with the user\'s agreement, install it (for example `npm install --save-dev playwright` and '
-    + '`npx playwright install chromium`) and run this again.');
+  stop((playwrightDir ? `Playwright was not found in ${resolve(playwrightDir)}` : 'Playwright is not installed in this project')
+    + ', so the health check cannot run headless. In order of preference:\n'
+    + '- With a browser tool: run this script with --serve and evaluate the one line it prints in the page.\n'
+    + '- With the user\'s agreement, install playwright-core in a scratch directory outside the project '
+    + '(`npm install --prefix <dir> playwright-core`) and run this again with --playwright <dir> --channel chrome: '
+    + 'the project gains no dependency and an installed Google Chrome needs no browser download.\n'
+    + '- Otherwise ask the user to open the page and paste scripts/health-check.js into the browser console.');
 }
 const chromium = playwright.chromium ?? playwright.default?.chromium;
 if (!chromium) stop('The installed Playwright package has no Chromium launcher.');
 
-const healthSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'health-check.js'), 'utf8');
+const healthSrc = readFileSync(healthPath, 'utf8');
 
 let browser;
 try {
@@ -156,7 +197,8 @@ if (json) {
     out.push(`  [${e.id}] mode ${e.mode}, plugins ${e.pluginsLoaded?.length ?? 0} loaded`
       + (e.pluginsMissing?.length ? `, missing: ${e.pluginsMissing.join(', ')}` : '')
       + `, toolbar buttons ${e.toolbarButtons?.length ?? 0}`
-      + (e.toolbarHidden?.length ? ` (${e.toolbarHidden.length} only behind More)` : '')
+      + (e.toolbarHidden === null ? ' (behind More: not measured on this version)'
+        : e.toolbarHidden?.length ? ` (${e.toolbarHidden.length} only behind More)` : '')
       + (e.editingAreaHeight !== undefined ? `, editing area ${e.editingAreaHeight} px` : '')
       + (e.contentMatches !== undefined ? `, content ${e.contentMatches ? 'matches' : 'DIFFERS'}` : ''));
   }
@@ -169,3 +211,4 @@ if (json) {
   console.log(out.join('\n'));
 }
 process.exit(ok ? 0 : 1);
+}
