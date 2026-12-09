@@ -39,6 +39,7 @@ body:
         - Upgrading TinyMCE (5, 6 or 7 to 8)
         - Switching from another editor
         - Deployment or troubleshooting
+        - Other (explain below)
     validations:
       required: true
   - type: textarea
