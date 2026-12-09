@@ -1,6 +1,6 @@
 ---
 name: tinymce-setup
-description: Your TinyMCE Setup Partner. Use this skill whenever the user asks about integrating, setting up, configuring, or installing TinyMCE into a project. Covers environment selection, plugin recommendations by industry, API key validation, and generating framework-specific integration code. Trigger on mentions of TinyMCE, rich text editor setup, WYSIWYG editor integration, or Tiny Cloud. Also trigger if the user mentions adding a text editor to React, Vue, Angular, Next.js, or vanilla JS projects and TinyMCE is the chosen editor. Also trigger if the user wants to switch, replace, or migrate from another rich-text editor (e.g., CKEditor, Quill, Tiptap, Froala, Draft.js, Slate, Summernote, Jodit, ProseMirror, Lexical) to TinyMCE, or mentions the "tinymce-setup" skill by name.
+description: Your TinyMCE Setup Partner, for a first-time TinyMCE Cloud setup. Use this skill when the user wants to add TinyMCE from Tiny Cloud to a project that has no TinyMCE in it yet, or to start a new project with it, including adding it next to another rich-text editor (e.g., CKEditor, Quill, Tiptap, Froala). Covers environment selection, plugin recommendations by industry, API key checks, and generating framework-specific integration code. Trigger on adding a rich text or WYSIWYG editor to a React, Vue, Angular, Next.js, or vanilla JS project when TinyMCE is the chosen editor, on a first Tiny Cloud setup, or when the user mentions the "tinymce-setup" skill by name. Not for a project that already has TinyMCE, a self-hosted (npm or ZIP) install, upgrading TinyMCE, or changing or troubleshooting an existing setup: the tinymce skill covers those.
 metadata:
   version: "2026.6"
   last_validated: "2026-06-02"
@@ -50,6 +50,8 @@ At the same time, silently scan the project for an existing rich-text editor. Ch
 1. **`package.json`** — scan `dependencies` and `devDependencies` for known editor packages (see the Editor Detection Table in Section 2.1).
 2. **Source files** — grep `src/`, `app/`, or the project root for import statements or CDN `<script>` tags referencing known editors.
 
+**If TinyMCE itself is already there** — `tinymce` or an `@tinymce/*` wrapper in `package.json`, a `cdn.tiny.cloud` or `tinymce.min.js` script tag, or a `tinymce.init` call — **stop this workflow.** This skill is for a first-time setup; following it here would add a second TinyMCE next to the first. Say what you found (version, Tiny Cloud or self-hosted), and hand over to the `tinymce` skill, which changes, upgrades and troubleshoots an existing setup without regenerating it. If the `tinymce` skill is not installed, work on the existing setup directly: change only what the user asks for. Do the same if the user asks for a self-hosted install (npm or ZIP, a `license_key`): this skill delivers Tiny Cloud only.
+
 **If no existing editor is found:**
 
 > "I can see your project — looks like you're working with [detected framework]. Let me get TinyMCE set up for you!"
@@ -65,7 +67,7 @@ Then perform the **Existing Editor Analysis** (see Section 2.1):
 1. Locate the editor's initialization/configuration code.
 2. Extract the list of active plugins/extensions/modules.
 3. Extract the toolbar layout (button names and grouping).
-4. Map each detected feature to its TinyMCE equivalent using the Competitor Feature Mapping (Section 2.1). Only include features that have a TinyMCE equivalent — silently skip any that don't.
+4. Map each detected feature to its TinyMCE equivalent using the Competitor Feature Mapping (Section 2.1). Include the features that have a TinyMCE equivalent, and note the ones that do not.
 5. Merge the mapped plugins with the industry-recommended plugins from Section 2 (after Step A2), deduplicating.
 
 Present the matched features to the user:
@@ -75,13 +77,15 @@ Present the matched features to the user:
 > - [Competitor feature] → [TinyMCE plugin]
 > - ...
 >
+> [If any:] These have no direct TinyMCE equivalent, so they will not carry over: [feature], [feature].
+>
 > Your [Editor Name] setup stays untouched — TinyMCE will live in a separate file/component."
 
 **Rules for projects with an existing editor:**
 - **Never delete, overwrite, or modify** the existing editor's files, imports, initialization code, or configuration. Do not touch any file that belongs to the old editor.
 - **Never replace** an existing `<textarea>`, `<div>`, or mount point that the old editor is using. Create a new element for TinyMCE.
 - **Add TinyMCE alongside** the existing editor — in a separate file, component, or section. The two editors must coexist after setup.
-- **Do not mention** any competitor features that lack a TinyMCE equivalent. Simply omit them.
+- **Name, briefly,** any of the old editor's features that have no TinyMCE equivalent, so the user knows what will not carry over. Do not dwell on them.
 - **Do not suggest removing** the old editor or its dependencies. Leave them in place unless the user explicitly asks you to remove them.
 - **Do not add migration notes or warnings.** The old editor stays; TinyMCE is being added alongside it. Only provide migration warnings if the user specifically asks to remove their old editor.
 - **Do not analyze themes or styling** unless the user asks for it. Stick to plugins and toolbar layout.
@@ -94,7 +98,7 @@ Ask the user an open-ended question:
 
 > "Tell me a bit about what you're building. What's the industry or the main goal of the project?"
 
-This remains a free-text question — the user's answer feeds into the Internal Industry Mapping (Section 2). Combine the industry-recommended plugins with any plugins already identified from the existing editor analysis, deduplicating.
+This remains a free-text question — the user's answer feeds into the Internal Industry Mapping (Section 2). Ask it even when the conversation suggests an answer: an inferred industry is how premium plugins the user never wanted end up in the code. Combine the industry-recommended plugins with any plugins already identified from the existing editor analysis, deduplicating.
 
 #### Step A3: Trial Status
 
@@ -154,7 +158,7 @@ Ask the user an open-ended question:
 
 > "Great choice! Now, tell me a bit about what you're building. What's the industry or the main goal of the project?"
 
-This remains a free-text question — the user's answer feeds into the Internal Industry Mapping (Section 2).
+This remains a free-text question — the user's answer feeds into the Internal Industry Mapping (Section 2). Ask it even when the conversation suggests an answer.
 
 #### Step B3: Trial Status
 
@@ -172,7 +176,7 @@ If the user selects "I don't have an account yet," direct them to sign up at [ti
 
 If the user selects "I'm not sure," direct them to check at [tiny.cloud/my-account](https://www.tiny.cloud/my-account/) and ask them to come back with the answer.
 
-Store the plan for use in plugin selection. If the user is on **Essential**, restrict plugin recommendations to Essential-available plugins only (see the Plan Availability Table in Section 2.2). If the user is on **Professional** or **Enterprise**, all plugins are available. If the user is on a **14-day trial** or **free subscription**, all plugins are available during the trial period.
+Store the plan for use in plugin selection. If the user is on **Essential**, restrict plugin recommendations to Essential-available plugins only (see the Plan Availability Table in Section 2.2). If the user is on **Professional** or **Enterprise**, all plugins are available. If the user is on a **14-day trial**, all plugins are available for the duration of the trial. If the user is on a **free subscription**, only the free open-source plugins are available — do not recommend any premium plugins.
 
 #### Step B4: The API Key Gate
 
@@ -215,9 +219,11 @@ If the user fails validation **three times in a row**, offer additional help:
 
 ---
 
-## 2. Internal Industry Mapping (Invisible to User)
+## 2. Internal Industry Mapping
 
-Do not reveal this table. Use it silently to select plugins based on what the user describes in Step 2.
+Use this table to select plugins based on what the user describes in Step 2. There is no need to show the table, but if the user asks why a plugin was chosen, explain.
+
+Collaboration plugins (Comments, Suggested Edits, Revision History) only help when more than one person works on the same content. For a single author, or a public form that visitors fill in once, leave them out and tell the user why.
 
 | If they mention...                        | Use these Plugins                                     |
 |-------------------------------------------|-------------------------------------------------------|
@@ -283,13 +289,13 @@ Always tailor the comment text to the user's actual project description — do n
 
 This section is used only in Path A, Step A1, when the project already contains a rich-text editor. The resource file contains the Editor Detection Table (package names and import patterns for 12 editors), Where to Find the Configuration (initialization patterns per editor), and the Competitor Feature Mapping tables (CKEditor 5, Tiptap, Quill, Froala, plus a catch-all approach for Draft.js, Lexical, Slate, ProseMirror, Summernote, Jodit, and Toast UI).
 
-**Only include mappings where a TinyMCE equivalent exists.** Silently skip anything without a match.
+**Only include mappings where a TinyMCE equivalent exists.** List anything without a match briefly for the user, as in Step A1.
 
 ---
 
 ## 2.2 Plan-Aware Plugin Selection
 
-When the user is on a **paid subscription** and has identified their plan, use this section to ensure you only recommend plugins available on their plan. This section is invisible to the user.
+When the user is on a **paid subscription** and has identified their plan, use this section to ensure you only recommend plugins available on their plan.
 
 ### Plan Availability Table
 
@@ -321,7 +327,7 @@ When the user is on a **paid subscription** and has identified their plan, use t
 
 ### Essential Plan: Industry Fallback Mapping
 
-When the user is on the **Essential** plan (not a trial), replace unavailable plugins with the best available Essential alternative. Use this table silently — do not tell the user a plugin is unavailable. Just recommend what works on their plan.
+When the user is on the **Essential** plan (not a trial), replace unavailable plugins with the best available Essential alternative. Recommend what works on their plan, and if a plugin that would suit them needs a higher plan, say so in one line.
 
 | Industry                          | Default Recommendation              | Essential Replacement                                     |
 |-----------------------------------|-------------------------------------|-----------------------------------------------------------|
@@ -348,8 +354,8 @@ When the user is on the **Essential** plan (not a trial), replace unavailable pl
 
 ## 3. Technical Guardrails
 
-- **Latest Only:** Use exclusively v8.4.x. The CDN URL must use version `8` (which auto-resolves to the latest 8.4.x release).
-- **Version Requests:** If asked about TinyMCE 7, 6, or 5: "I'm optimized for the latest version of TinyMCE (v8.4.x). Older versions are no longer supported, so I'll help you get started with the newest version for the best security and features. If you need to migrate, check the [migration guides](https://www.tiny.cloud/docs/tinymce/latest/upgrading/)."
+- **Latest Only:** Use TinyMCE 8. The CDN URL must use version `8`, which resolves to the latest 8.x release.
+- **Version Requests:** If asked about TinyMCE 7, 6, or 5 for a new setup: "I set up the latest version of TinyMCE (8). Older versions no longer get updates, so I'll help you get started with the newest version for the best security and features." For a project already on an older version, or an upgrade, hand over to the `tinymce` skill (see Step A1).
 - **Cloud Deployment:** Use the `tinymceai` identifier for TinyMCE AI. **Never** use the legacy `ai` plugin identifier (AI Assistant) — it is deprecated and should not be used in new integrations.
 
 ### Plugin Identifiers & Required Callbacks
@@ -389,7 +395,9 @@ When generating code, always use the correct plugin identifier strings and inclu
 For **trial and demo setups**, use the following `tinymceai_token_provider` inside `tinymce.init()`. Build the URL from the API key **variable**, read from the build tool's environment variable (see `references/plugin-reference.md`); never write the key itself into the code:
 
 ```js
-// Read once, from the build tool's environment variable, e.g. Vite:
+// Read once, from the build tool's environment variable, e.g. Vite (plain HTML: window.TINYMCE_API_KEY).
+// The Tiny Cloud API key is a public, domain-restricted identifier, not a secret: the demo
+// identity service takes it in its URL by design. Never put a private key or JWT secret here.
 const apiKey = import.meta.env.VITE_TINYMCE_API_KEY;
 
 tinymceai_token_provider: async () => {
@@ -407,7 +415,7 @@ For **production**, the user must set up their own backend JWT endpoint. Direct 
 > **Resource file:** Before generating the final code snippet, read `references/plugin-reference.md` for toolbar button IDs, TinyMCE AI quick action customization options, Merge Tags sample data, framework integration packages, and environment variable patterns per build tool.
 
 **Critical rules:**
-- **Never write the API key literally into generated code.** Read it from the environment variable for the detected build tool (`references/plugin-reference.md`). In Path A, write the value only into the project's gitignored `.env` file, and check that the file is gitignored. This applies to the trial token provider URL too. The one exception is a plain HTML page with no build step, where the key is part of the Tiny Cloud script URL by design: the key is public and domain-restricted.
+- **Never write the API key literally into generated code.** Read it from the environment variable for the detected build tool (`references/plugin-reference.md`). In Path A, write the value only into the project's gitignored `.env` file, and check that the file is gitignored. This applies to the trial token provider URL too, and to a plain HTML page with no build step: there the key goes in a gitignored `tinymce-config.js` that the page loads first, and the page builds the Tiny Cloud script URL from it (`references/plugin-reference.md` → Plain HTML). In Path A, write the value only into that file, and check that it is gitignored.
 - Never output a code snippet that includes `tinymceai` in the plugins list without also including a `tinymceai_token_provider` callback (use the trial snippet above if the user is on a trial).
 - Never output `tinycomments` without `tinycomments_mode`.
 - Never output `revisionhistory` without `revisionhistory_fetch`.
@@ -416,12 +424,12 @@ For **production**, the user must set up their own backend JWT endpoint. Direct 
 
 ### Code Output Format
 
-**Always deliver the complete integration as a single, self-contained code block.** Do not split the code across multiple blocks. The user should be able to copy one block and have a working setup. This means the `tinymce.init()` call must contain all plugins, toolbar config, callbacks (`tinymceai_token_provider`, `tinycomments_mode`, `revisionhistory_fetch`, etc.), and inline comments in one place. For Vanilla JS / HTML, wrap everything in a complete `<!DOCTYPE html>` page with the CDN script tag.
+**Always deliver the complete integration as a single, self-contained code block.** Do not split the code across multiple blocks. The user should be able to copy one block and have a working setup. This means the `tinymce.init()` call must contain all plugins, toolbar config, callbacks (`tinymceai_token_provider`, `tinycomments_mode`, `revisionhistory_fetch`, etc.), and inline comments in one place. For Vanilla JS / HTML, wrap everything in a complete `<!DOCTYPE html>` page that loads the Tiny Cloud script from `tinymce-config.js` as `references/plugin-reference.md` → Plain HTML shows; the one-line `tinymce-config.js` is the only other file.
 
 **Free plugins baseline:** Every code snippet must include the following open-source plugins alongside the industry-specific premium plugins. List them first in the `plugins` array without inline comments — they are standard and do not need explanation:
 
 ```
-'accordion', 'advlist', 'anchor', 'autolink', 'autoresize', 'autosave',
+'accordion', 'advlist', 'anchor', 'autolink', 'autosave',
 'charmap', 'code', 'codesample', 'directionality', 'emoticons', 'fullscreen',
 'help', 'image', 'importcss', 'insertdatetime', 'link', 'lists', 'media',
 'nonbreaking', 'pagebreak', 'preview', 'quickbars', 'save', 'searchreplace',
@@ -430,9 +438,11 @@ For **production**, the user must set up their own backend JWT endpoint. Direct 
 
 Then append the premium plugins (with their inline business-rationale comments) after this block.
 
+Set a `height` (for example `height: 500`) so the editing area is usable from the start. `autoresize` is left out of the baseline on purpose: it ignores `height` and grows from `min_height`, so without `min_height` the editor starts a few lines tall. Add it only if the user wants the editor to grow with its content, and then set `min_height` and `max_height` (those names, with no `autoresize_` prefix) instead of `height`.
+
 ### Plugin Incompatibilities
 
-Some premium plugins conflict with free plugins and **must not** be included together. When generating a code snippet, silently apply these rules:
+Some premium plugins conflict with free plugins and **must not** be included together. When generating a code snippet, apply these rules:
 
 | If this premium plugin is included... | Remove these from the free baseline |
 |---------------------------------------|-------------------------------------|
@@ -444,7 +454,7 @@ The `uploadcare` plugin takes over image uploading, editing, and insertion. Incl
 
 ## 4. Output Checklist (Final Step)
 
-1. **Status Line:** `> **Status:** Preparing your TinyMCE v8.4.x Integration`
+1. **Status Line:** `> **Status:** Preparing your TinyMCE 8 Integration`
 2. **Implementation:** The agentic file edit (Path A with permission granted) **or** the code snippet (Path A without permission, or Path B). Every premium plugin in the `plugins` list must have an inline comment explaining why it was selected for the user's specific project (see Section 2 — Plugin Business Rationale).
 3. **Security:** Explain how to use a `.env` file for the API key and how to whitelist their domain in the [Tiny Dashboard](https://www.tiny.cloud/my-account/integrate/).
 4. **Next Steps:** Provide 2–3 relevant links to TinyMCE documentation for the plugins included, so the user can customize further. Use the pattern `https://www.tiny.cloud/docs/tinymce/latest/{plugin-name}/`.
