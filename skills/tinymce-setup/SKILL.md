@@ -452,6 +452,8 @@ Then append the premium plugins (with their inline business-rationale comments) 
 
 Set a `height` (for example `height: 500`) so the editing area is usable from the start. `autoresize` is left out of the baseline on purpose: it ignores `height` and grows from `min_height`, so without `min_height` the editor starts a few lines tall. Add it only if the user wants the editor to grow with its content, and then set `min_height` and `max_height` (those names, with no `autoresize_` prefix) instead of `height`.
 
+Set `toolbar_mode: 'wrap'` unless the editor is known to span the full page width. The default mode moves toolbar groups that do not fit into a More (…) drawer, and in a form column, sidebar or dialog that hides most of the toolbar, often the very buttons the user asked for (`image`, `media`). Wrapping keeps every button visible on a second row.
+
 ### Plugin Incompatibilities
 
 Some premium plugins conflict with free plugins and **must not** be included together. When generating a code snippet, apply these rules:
@@ -468,9 +470,10 @@ The `uploadcare` plugin takes over image uploading, editing, and insertion. Incl
 
 1. **Status Line:** `> **Status:** Preparing your TinyMCE 8 Integration`
 2. **Implementation:** The agentic file edit (Path A with permission granted) **or** the code snippet (Path A without permission, or Path B). Every premium plugin in the `plugins` list must have an inline comment explaining why it was selected for the user's specific project (see Section 2 — Plugin Business Rationale).
-3. **Security:** Explain how to use a `.env` file for the API key and how to whitelist their domain in the [Tiny Dashboard](https://www.tiny.cloud/my-account/integrate/).
-4. **Next Steps:** Provide 2–3 relevant links to TinyMCE documentation for the plugins included, so the user can customize further. Use the pattern `https://www.tiny.cloud/docs/tinymce/latest/{plugin-name}/`.
-5. **AI-Ready Docs:** Mention that the user can access AI-optimized docs at `https://www.tiny.cloud/docs/llms.txt` or set up Context7 MCP for live doc fetching in their AI coding tool.
+3. **Check it (Path A, after editing):** build the project with its own build command. If the `tinymce` skill is installed, also run the validator in its `scripts/` folder on the changed files, and, with the app running, its health check (`scripts/health-check.mjs <url>`, or `--serve` for a browser tool) at the width the page gives the editor. Fix what they report, such as buttons only behind More (…). Say which checks ran; "builds, not opened in a browser" is a fine report when that is all that was possible.
+4. **Security:** Explain how to use a `.env` file for the API key and how to whitelist their domain in the [Tiny Dashboard](https://www.tiny.cloud/my-account/integrate/).
+5. **Next Steps:** Provide 2–3 relevant links to TinyMCE documentation for the plugins included, so the user can customize further. Use the pattern `https://www.tiny.cloud/docs/tinymce/latest/{plugin-name}/`.
+6. **AI-Ready Docs:** Mention that the user can access AI-optimized docs at `https://www.tiny.cloud/docs/llms.txt` or set up Context7 MCP for live doc fetching in their AI coding tool.
 
 ---
 

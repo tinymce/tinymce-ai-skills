@@ -113,6 +113,8 @@ The conversational flow, industry mapping, plugin recommendations, plan-aware se
 - Features with no TinyMCE equivalent, and plugins that need a higher plan, are named to the user instead of withheld
 - `autoresize` left the free plugin baseline: it ignores `height`, and without `min_height` the editor started a few lines tall
 - TinyMCE 8 (the CDN's latest 8.x) instead of the stale 8.4.x pin; Path B's free-subscription rule now matches Path A (open source plugins only)
+- Generated configs set `toolbar_mode: 'wrap'` unless the editor spans the full page width, so buttons such as image and media are not hidden behind More (…) in a form column
+- The output checklist has a check step for Path A: build, and with the `tinymce` skill installed, its validator and browser health check, saying which checks ran
 
 ### v2026.6
 
