@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for improving the TinyMCE skill. Please keep it concrete so it is actionable.
+        Thanks for improving the TinyMCE skill. Please keep feedback concrete and actionable.
 
         For **TinyMCE product bugs** use [`tinymce/tinymce`](https://github.com/tinymce/tinymce)
         (or the relevant integration repo); for **documentation errors** use
