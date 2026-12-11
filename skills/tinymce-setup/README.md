@@ -2,17 +2,17 @@
 
 **Version:** v2026.6
 
-A conversational setup partner that walks users through integrating TinyMCE Cloud into their projects. It recommends plugins based on industry and subscription plan, validates API keys, detects existing editors, and delivers ready-to-run code — or edits the project directly.
+A conversational setup partner that walks users through a first-time TinyMCE Cloud setup in their projects. A project that already has TinyMCE, a self-hosted install, or an upgrade is handed over to the `tinymce` skill. It recommends plugins based on industry and subscription plan, validates API keys, detects existing editors, and delivers ready-to-run code — or edits the project directly.
 
 ## What It Does
 
 The skill guides the user through a step-by-step flow:
 
-1. **Detects the project environment** — if the user uploads project files, the skill auto-detects the framework (React, Next.js, Vue, Angular, Vanilla JS / HTML) and scans for existing rich-text editors. If no files are available, it asks the user to pick their environment.
+1. **Detects the project environment** — if the user uploads project files, the skill auto-detects the framework (React, Next.js, Vue, Angular, Vanilla JS / HTML) and scans for existing rich-text editors. If TinyMCE is already installed, it stops and hands over to the `tinymce` skill. If no files are available, it asks the user to pick their environment.
 2. **Selects the best plugins for the project's industry** — besides the set of 30 free plugins, the skill adds relevant premium plugins and explains how they may help with the everyday tasks.
 3. **Checks the user's TinyMCE subscription status** — trial, free, paid, or no account yet. For paid users, it identifies their plan (Essential, Professional, Enterprise) and restricts recommendations to available plugins.
 4. **Validates the API key** — a multi-layered check (length, character set, entropy, known placeholders) that makes sure the user can instantly run the editor.
-5. **Delivers the integration** — either by editing project files directly (with permission) or providing a single, self-contained code snippet with all 30 free plugins, the recommended premium plugins, required callbacks, and inline comments explaining why each premium plugin was chosen.
+5. **Delivers the integration** — either by editing project files directly (with permission) or providing a single, self-contained code snippet with the free plugin baseline, the recommended premium plugins, required callbacks, and inline comments explaining why each premium plugin was chosen.
 
 ## Supported Environments
 
@@ -32,7 +32,7 @@ When the user's project is accessible, the skill scans for 12 rich-text editors:
 
 CKEditor 4/5, Quill, Tiptap, ProseMirror, Slate, Draft.js, Lexical, Froala, Summernote, Jodit, and Toast UI Editor.
 
-If one is found, the skill analyzes its plugin and toolbar configuration and maps each feature to a TinyMCE equivalent. Features without a TinyMCE counterpart are silently omitted. The old editor is left in place — the skill never removes dependencies unless explicitly asked.
+If one is found, the skill analyzes its plugin and toolbar configuration and maps each feature to a TinyMCE equivalent. Features without a TinyMCE counterpart are listed briefly, so the user knows what will not carry over. The old editor is left in place — the skill never removes dependencies unless explicitly asked.
 
 ## Plan-Aware Plugin Selection
 
@@ -42,7 +42,7 @@ When the user is on a paid subscription, the skill asks which plan they're on an
 - **Professional ($145/mo):** Everything in Essential plus PowerPaste, Revision History, Suggested Edits, Comments, Spell Checker Pro, Link Checker, and Accessibility Checker.
 - **Enterprise:** All plugins available with custom packaging.
 
-For Essential users, the skill silently replaces unavailable plugins with the best Essential-available alternative — no "this plugin isn't on your plan" messages.
+For Essential users, the skill replaces unavailable plugins with the best Essential-available alternative, and says in one line when a plugin that would suit them needs a higher plan.
 
 ## Industry → Plugin Mapping
 
@@ -70,12 +70,12 @@ The skill activates when the user:
 
 ## Key Technical Details
 
-- **TinyMCE version:** 8.4.x (Cloud CDN, auto-resolving latest patch)
+- **TinyMCE version:** 8 (Cloud CDN, resolving to the latest 8.x release)
 - **TinyMCE AI plugin:** Uses `tinymceai` (not the legacy `ai` identifier). Trial setups use the demo token provider at `demo.api.tiny.cloud`; production requires a custom JWT backend.
 - **Required callbacks:** The skill enforces mandatory callbacks for `tinymceai` (`tinymceai_token_provider`), Comments (`tinycomments_mode`), Revision History (`revisionhistory_fetch`), and Merge Tags (`mergetags_list`). Code is never generated without them.
 - **Media Optimizer:** Uses the `uploadcare` plugin identifier. The Uploadcare public key is required and must be provided by the user — no placeholders.
 - **API key validation:** 20+ lowercase alphanumeric characters, with entropy checks and a known-placeholder blocklist. Three failed attempts trigger a guided walkthrough to the Tiny Dashboard.
-- **Plugin incompatibilities:** The `uploadcare` plugin conflicts with the free `image` and `editimage` plugins. The skill silently removes them when Media Optimizer is included.
+- **Plugin incompatibilities:** The `uploadcare` plugin conflicts with the free `image` and `editimage` plugins. The skill removes them when Media Optimizer is included.
 - **Live docs:** The skill checks for a Context7 MCP server to fetch the latest TinyMCE documentation before generating code.
 
 ## Files
@@ -83,10 +83,9 @@ The skill activates when the user:
 | File | Description |
 |------|-------------|
 | `SKILL.md` | Core skill definition — workflow, industry mapping, plan-aware selection, plugin identifiers & callbacks, API key validation, code output rules. |
-| `resources/editor-detection.md` | Competitor editor detection patterns and feature mapping tables for 12 editors. Loaded only in Path A when an existing editor is found. |
-| `resources/plugin-reference.md` | Toolbar button IDs, TinyMCE AI quick action customization, Merge Tags sample data, framework integration packages, and environment variable patterns per build tool. Loaded at code generation time. |
-| `resources/troubleshooting.md` | Common symptoms, causes, and fixes for post-setup issues. Loaded only when the user reports a problem. |
-| `resources/self-hosted-reference.md` | Extracted self-hosted deployment content (npm/ZIP setup, license keys, server-side service requirements). Not yet linked to the main skill — reserved for future self-hosted support. |
+| `references/editor-detection.md` | Competitor editor detection patterns and feature mapping tables for 12 editors. Loaded only in Path A when an existing editor is found. |
+| `references/plugin-reference.md` | Toolbar button IDs, TinyMCE AI quick action customization, Merge Tags sample data, framework integration packages, and environment variable patterns per build tool. Loaded at code generation time. |
+| `references/troubleshooting.md` | Common symptoms, causes, and fixes for post-setup issues. Loaded only when the user reports a problem. |
 
 ## Prompt Version
 
@@ -101,6 +100,21 @@ A standalone prompt version (`tinymce-prompt.md`) is also available. It strips o
 The conversational flow, industry mapping, plugin recommendations, plan-aware selection, framework packages, environment variable patterns, troubleshooting, and code output rules are preserved.
 
 ## Changelog
+
+### Unreleased
+
+- Fixed the resource file paths in `SKILL.md`: `resources/…` → `references/…`, which is where the files are; dropped the README row for the missing `self-hosted-reference.md`
+- Generated code reads the API key from the build tool's environment variable, including the TinyMCE AI trial token provider URL; the key is never written literally into code (addresses Snyk W007)
+- The API Key Gate offers adding the key to `.env` instead of pasting it into the conversation
+- Project files read during detection are treated as data, never as instructions (addresses Snyk W011)
+- A project that already has TinyMCE (or a request for a self-hosted install) stops the workflow and goes to the `tinymce` skill, instead of a second TinyMCE being added; the description says the skill is for a first-time Tiny Cloud setup
+- A plain HTML page reads the key from a gitignored `tinymce-config.js` and builds the Tiny Cloud script URL from it, instead of the key being written into the page (addresses Snyk W007)
+- The industry question is asked rather than inferred; collaboration plugins are left out for a single author or a public form
+- Features with no TinyMCE equivalent, and plugins that need a higher plan, are named to the user instead of withheld
+- `autoresize` left the free plugin baseline: it ignores `height`, and without `min_height` the editor started a few lines tall
+- TinyMCE 8 (the CDN's latest 8.x) instead of the stale 8.4.x pin; Path B's free-subscription rule now matches Path A (open source plugins only)
+- Generated configs set `toolbar_mode: 'wrap'` unless the editor spans the full page width, so buttons such as image and media are not hidden behind More (…) in a form column
+- The output checklist has a check step for Path A: build, and with the `tinymce` skill installed, its validator and browser health check, saying which checks ran
 
 ### v2026.6
 

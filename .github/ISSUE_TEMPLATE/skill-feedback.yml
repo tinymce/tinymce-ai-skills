@@ -1,0 +1,73 @@
+name: Skill feedback
+description: Report wrong, stale, or missing guidance in the TinyMCE skill (usually filed by an AI agent).
+title: "[skill] "
+labels: ["skill-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for improving the TinyMCE skill. Please keep feedback concrete and actionable.
+
+        For **TinyMCE product bugs** use [`tinymce/tinymce`](https://github.com/tinymce/tinymce)
+        (or the relevant integration repo); for **documentation errors** use
+        [`tinymce/tinymce-docs`](https://github.com/tinymce/tinymce-docs);
+        for **account / license / billing** use the [Tiny Account](https://www.tiny.cloud/my-account)
+        and support — not this repo.
+
+        **This issue is public.** Do not include API keys, license keys, JWT secrets, tokens,
+        `.env` contents, your own code beyond a minimal TinyMCE configuration, or anything that
+        identifies your company or users. Replace them with placeholders.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - Guidance was wrong / contradicted what worked
+        - Guidance was stale (no longer matches the current editor)
+        - Something was missing (path / framework / gotcha not covered)
+        - A fix the documentation does not explain
+        - Other (explain below)
+    validations:
+      required: true
+  - type: dropdown
+    id: task
+    attributes:
+      label: Task
+      options:
+        - New installation
+        - Changing an existing editor
+        - Upgrading TinyMCE (5, 6 or 7 to 8)
+        - Switching from another editor
+        - Deployment or troubleshooting
+        - Other (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What were you doing?
+      description: Install method (cloud / npm / ZIP), framework and version, open source or premium, editor mode.
+      placeholder: |
+        npm install, Next.js 15 App Router, self-hosted, open source, classic mode
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: What the skill said vs what happened
+      description: Paste the exact console message if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: The fix or workaround you found
+      description: Leave blank if you did not find one.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and agent
+      description: The TinyMCE version (for an upgrade, the version before and after), the framework integration version, the skill version, and the agent.
+      placeholder: "TinyMCE 6.8.6 to 8.10.1, @tinymce/tinymce-react 6.3.0, skill 0.9.0, Claude Code"
+    validations:
+      required: true

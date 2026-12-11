@@ -1,0 +1,2081 @@
+{
+  "_comment": "Machine-readable TinyMCE plugin catalogue. Verified by scripts/verify-catalogue.mjs. Do not hand-edit identifiers.",
+  "verifiedAgainst": {
+    "tinymce": "8.11.0",
+    "tinymce-premium": "8.11.0",
+    "date": "2026-11-26"
+  },
+  "freePlugins": [
+    "accordion",
+    "advlist",
+    "anchor",
+    "autolink",
+    "autoresize",
+    "autosave",
+    "charmap",
+    "code",
+    "codesample",
+    "directionality",
+    "emoticons",
+    "fullscreen",
+    "help",
+    "image",
+    "importcss",
+    "insertdatetime",
+    "link",
+    "lists",
+    "media",
+    "nonbreaking",
+    "pagebreak",
+    "preview",
+    "quickbars",
+    "save",
+    "searchreplace",
+    "table",
+    "visualblocks",
+    "visualchars",
+    "wordcount"
+  ],
+  "premiumPlugins": [
+    "a11ychecker",
+    "advcode",
+    "advtable",
+    "advtemplate",
+    "ai",
+    "autocorrect",
+    "casechange",
+    "checklist",
+    "editimage",
+    "exportpdf",
+    "exportword",
+    "footnotes",
+    "formatpainter",
+    "fullpagehtml",
+    "importword",
+    "inlinecss",
+    "licensekeymanager",
+    "linkchecker",
+    "markdown",
+    "math",
+    "mediaembed",
+    "mentions",
+    "mergetags",
+    "pageembed",
+    "permanentpen",
+    "powerpaste",
+    "revisionhistory",
+    "suggestededits",
+    "tableofcontents",
+    "tinycomments",
+    "tinymceai",
+    "tinymcespellchecker",
+    "typography",
+    "uploadcare"
+  ],
+  "requiredOptions": {
+    "tinymceai": [
+      "tinymceai_token_provider"
+    ],
+    "tinycomments": [
+      "tinycomments_mode"
+    ],
+    "revisionhistory": [
+      "revisionhistory_fetch"
+    ],
+    "mergetags": [
+      "mergetags_list"
+    ],
+    "advtemplate": [
+      "advtemplate_list|advtemplate_templates"
+    ],
+    "uploadcare": [
+      "uploadcare_public_key"
+    ]
+  },
+  "conflicts": [
+    {
+      "plugin": "uploadcare",
+      "conflictsWith": [
+        "image",
+        "editimage"
+      ],
+      "reason": "Media Optimizer takes over upload, edit and insert; keeping these causes duplicate handlers"
+    }
+  ],
+  "classicOnly": {
+    "_source": "Plugins whose documentation says they are not supported in inline mode (`inline: true`, including distraction-free). Checked 2026-12-11 against each plugin's page and https://www.tiny.cloud/docs/tinymce/latest/use-tinymce-inline/. Pages that do not mention inline mode (footnotes, exportpdf, importword, a11ychecker, markdown, pageembed) are not listed.",
+    "fullscreen": "Full screen is only supported in classic mode.",
+    "fullpagehtml": "Full Page HTML is only supported in classic mode.",
+    "tinymceai": "TinyMCE AI is only supported in classic mode, with either `tinymceai_sidebar_type`. Loaded in an inline editor, its toolbar setup can throw and leave the whole toolbar empty.",
+    "suggestededits": "Suggested Edits is only supported in classic mode.",
+    "revisionhistory": "Revision History is only supported in classic mode.",
+    "tinycomments": "Comments need the sidebar, and inline and distraction-free editors have no sidebar."
+  },
+  "coreToolbarButtons": [
+    "aligncenter",
+    "alignjustify",
+    "alignleft",
+    "alignnone",
+    "alignright",
+    "backcolor",
+    "blockquote",
+    "blocks",
+    "bold",
+    "content_langs",
+    "copy",
+    "cut",
+    "fontfamily",
+    "fontsize",
+    "fontsizeinput",
+    "forecolor",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "indent",
+    "italic",
+    "language",
+    "lineheight",
+    "navigateback",
+    "newdocument",
+    "outdent",
+    "paste",
+    "pastetext",
+    "print",
+    "redo",
+    "remove",
+    "removeformat",
+    "selectall",
+    "strikethrough",
+    "styles",
+    "subscript",
+    "superscript",
+    "underline",
+    "undo",
+    "visualaid"
+  ],
+  "toolbarButtonProviders": {
+    "a11ycheck": [
+      "a11ychecker"
+    ],
+    "accordion": [
+      "accordion"
+    ],
+    "accordionremove": [
+      "accordion"
+    ],
+    "accordiontoggle": [
+      "accordion"
+    ],
+    "addcomment": [
+      "tinycomments"
+    ],
+    "addtemplate": [
+      "advtemplate"
+    ],
+    "advtablerownumbering": [
+      "advtable"
+    ],
+    "ai-chat-explain": [
+      "tinymceai"
+    ],
+    "ai-quickactions-improve-writing": [
+      "tinymceai"
+    ],
+    "aidialog": [
+      "ai"
+    ],
+    "aishortcuts": [
+      "ai"
+    ],
+    "anchor": [
+      "anchor"
+    ],
+    "bullist": [
+      "lists"
+    ],
+    "cancel": [
+      "save"
+    ],
+    "casechange": [
+      "casechange"
+    ],
+    "charmap": [
+      "charmap"
+    ],
+    "checklist": [
+      "checklist"
+    ],
+    "code": [
+      "code",
+      "advcode"
+    ],
+    "codesample": [
+      "codesample"
+    ],
+    "editimage": [
+      "editimage"
+    ],
+    "emoticons": [
+      "emoticons"
+    ],
+    "exportpdf": [
+      "exportpdf"
+    ],
+    "exportword": [
+      "exportword"
+    ],
+    "fliph": [
+      "editimage"
+    ],
+    "flipv": [
+      "editimage"
+    ],
+    "footnotes": [
+      "footnotes"
+    ],
+    "footnotesupdate": [
+      "footnotes"
+    ],
+    "formatpainter": [
+      "formatpainter"
+    ],
+    "fullpagehtml": [
+      "fullpagehtml"
+    ],
+    "fullscreen": [
+      "fullscreen"
+    ],
+    "help": [
+      "help"
+    ],
+    "image": [
+      "image"
+    ],
+    "imageoptions": [
+      "editimage"
+    ],
+    "importword": [
+      "importword"
+    ],
+    "insertdatetime": [
+      "insertdatetime"
+    ],
+    "inserttemplate": [
+      "advtemplate"
+    ],
+    "link": [
+      "link"
+    ],
+    "ltr": [
+      "directionality"
+    ],
+    "math": [
+      "math"
+    ],
+    "media": [
+      "media"
+    ],
+    "mergetags": [
+      "mergetags"
+    ],
+    "nonbreaking": [
+      "nonbreaking"
+    ],
+    "numlist": [
+      "lists"
+    ],
+    "openlink": [
+      "link"
+    ],
+    "pagebreak": [
+      "pagebreak"
+    ],
+    "pageembed": [
+      "pageembed"
+    ],
+    "permanentpen": [
+      "permanentpen"
+    ],
+    "preview": [
+      "preview"
+    ],
+    "quickimage": [
+      "quickbars"
+    ],
+    "quicklink": [
+      "link"
+    ],
+    "quicktable": [
+      "quickbars"
+    ],
+    "restoredraft": [
+      "autosave"
+    ],
+    "revisionhistory": [
+      "revisionhistory"
+    ],
+    "rotateleft": [
+      "editimage"
+    ],
+    "rotateright": [
+      "editimage"
+    ],
+    "rtl": [
+      "directionality"
+    ],
+    "save": [
+      "save"
+    ],
+    "searchreplace": [
+      "searchreplace"
+    ],
+    "showcomments": [
+      "tinycomments"
+    ],
+    "spellcheckdialog": [
+      "tinymcespellchecker"
+    ],
+    "spellchecker": [
+      "tinymcespellchecker"
+    ],
+    "suggestededits": [
+      "suggestededits"
+    ],
+    "suggestededits-label": [
+      "suggestededits"
+    ],
+    "suggestededits-tracking": [
+      "suggestededits"
+    ],
+    "table": [
+      "table"
+    ],
+    "tablecaption": [
+      "table"
+    ],
+    "tablecellbackgroundcolor": [
+      "table"
+    ],
+    "tablecellbordercolor": [
+      "table"
+    ],
+    "tablecellborderstyle": [
+      "table"
+    ],
+    "tablecellborderwidth": [
+      "table"
+    ],
+    "tablecellclass": [
+      "table"
+    ],
+    "tablecellprops": [
+      "table"
+    ],
+    "tablecellvalign": [
+      "table"
+    ],
+    "tableclass": [
+      "table"
+    ],
+    "tablecolheader": [
+      "table"
+    ],
+    "tablecopyrow": [
+      "table"
+    ],
+    "tablecutrow": [
+      "table"
+    ],
+    "tabledelete": [
+      "table"
+    ],
+    "tabledeletecol": [
+      "table"
+    ],
+    "tabledeleterow": [
+      "table"
+    ],
+    "tableinsertcolafter": [
+      "table"
+    ],
+    "tableinsertcolbefore": [
+      "table"
+    ],
+    "tableinsertdialog": [
+      "table"
+    ],
+    "tableinsertrowafter": [
+      "table"
+    ],
+    "tableinsertrowbefore": [
+      "table"
+    ],
+    "tablemergecells": [
+      "table"
+    ],
+    "tableofcontents": [
+      "tableofcontents"
+    ],
+    "tableofcontentsupdate": [
+      "tableofcontents"
+    ],
+    "tablepasterowafter": [
+      "table"
+    ],
+    "tablepasterowbefore": [
+      "table"
+    ],
+    "tableprops": [
+      "table"
+    ],
+    "tablerowheader": [
+      "table"
+    ],
+    "tablerowprops": [
+      "table"
+    ],
+    "tablesplitcells": [
+      "table"
+    ],
+    "tinymceai-chat": [
+      "tinymceai"
+    ],
+    "tinymceai-quickactions": [
+      "tinymceai"
+    ],
+    "tinymceai-review": [
+      "tinymceai"
+    ],
+    "unlink": [
+      "link"
+    ],
+    "uploadcare": [
+      "uploadcare"
+    ],
+    "uploadcare-video": [
+      "uploadcare"
+    ],
+    "visualblocks": [
+      "visualblocks"
+    ],
+    "visualchars": [
+      "visualchars"
+    ],
+    "wordcount": [
+      "wordcount"
+    ],
+    "typography": [
+      "typography"
+    ]
+  },
+  "deprecated": {
+    "ai": "Deprecated AI Assistant. Use tinymceai with tinymceai_token_provider.",
+    "aidialog": "Deprecated. Use tinymceai-chat.",
+    "aishortcuts": "Deprecated. Use tinymceai-quickactions.",
+    "export": "Deprecated since TinyMCE 7.9 in favor of Export to PDF: use `exportpdf` and its `exportpdf` toolbar button."
+  },
+  "notInPackage": {
+    "tinydrive": "Tiny Drive - separate product with its own account and service"
+  },
+  "removedPlugins": {
+    "_source": "TinyMCE migration guides (migration-from-4x-to-8x, migration-from-5x-to-8x, migration-from-6x-to-8x)",
+    "paste": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "hr": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "print": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "noneditable": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "colorpicker": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "contextmenu": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — remove it from `plugins`."
+    },
+    "textcolor": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — use the `forecolor` and `backcolor` toolbar buttons, no plugin needed."
+    },
+    "textpattern": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Folded into core — configure with the `text_patterns` option, on by default."
+    },
+    "tabfocus": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Removed — remove it from `plugins`. Tab follows the browser's focus order; inside lists and tables it indents or moves between cells (`lists_indent_on_tab`, `table_tab_navigation`). There is no option to name the next element."
+    },
+    "imagetools": {
+      "removedIn": "6.0",
+      "replacement": "editimage",
+      "note": "Replaced by the premium Image Editing plugin."
+    },
+    "fullpage": {
+      "removedIn": "6.0",
+      "replacement": "fullpagehtml",
+      "note": "Replaced by the premium Full Page HTML plugin."
+    },
+    "toc": {
+      "removedIn": "6.0",
+      "replacement": "tableofcontents",
+      "note": "Renamed and moved to premium."
+    },
+    "bbcode": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Removed with no replacement."
+    },
+    "legacyoutput": {
+      "removedIn": "6.0",
+      "replacement": null,
+      "note": "Removed with no replacement."
+    },
+    "spellchecker": {
+      "removedIn": "6.0",
+      "replacement": "tinymcespellchecker",
+      "note": "Spell checking is the premium Spell Checker."
+    },
+    "template": {
+      "removedIn": "7.0",
+      "replacement": "advtemplate",
+      "note": "Replaced by the premium Templates plugin."
+    },
+    "rtc": {
+      "removedIn": "7.0",
+      "replacement": null,
+      "note": "Real-time collaboration was deprecated in TinyMCE 6 and removed in 7.0; TinyMCE reports `rtc` as a removed plugin. Remove it from `plugins` and its `rtc_*` options."
+    }
+  },
+  "renamedToolbarButtons": {
+    "_source": "TinyMCE migration guide migration-from-5x-to-8x, \"Toolbar and Menu name changes\"",
+    "formatselect": {
+      "renamedIn": "6.0",
+      "now": "blocks"
+    },
+    "styleselect": {
+      "renamedIn": "6.0",
+      "now": "styles"
+    },
+    "fontselect": {
+      "renamedIn": "6.0",
+      "now": "fontfamily"
+    },
+    "fontsizeselect": {
+      "renamedIn": "6.0",
+      "now": "fontsize"
+    },
+    "tocupdate": {
+      "renamedIn": "6.0",
+      "now": "tableofcontentsupdate"
+    },
+    "toc": {
+      "renamedIn": "6.0",
+      "now": "tableofcontents"
+    },
+    "template": {
+      "renamedIn": "7.0",
+      "now": "inserttemplate",
+      "note": "The `template` plugin was removed; `inserttemplate` belongs to the premium Templates plugin (`advtemplate`)."
+    }
+  },
+  "renamedMenuItems": {
+    "_source": "TinyMCE migration guide migration-from-5x-to-8x, \"Toolbar and Menu name changes\"",
+    "blockformats": {
+      "renamedIn": "6.0",
+      "now": "blocks"
+    },
+    "formats": {
+      "renamedIn": "6.0",
+      "now": "styles"
+    },
+    "fontformats": {
+      "renamedIn": "6.0",
+      "now": "fontfamily"
+    },
+    "fontsizes": {
+      "renamedIn": "6.0",
+      "now": "fontsize"
+    },
+    "toc": {
+      "renamedIn": "6.0",
+      "now": "tableofcontents"
+    },
+    "template": {
+      "renamedIn": "7.0",
+      "now": "inserttemplate",
+      "note": "The `template` plugin was removed; `inserttemplate` belongs to the premium Templates plugin (`advtemplate`)."
+    }
+  },
+  "changes": {
+    "reviewedThrough": {
+      "_comment": "The last tinymce and tinymce-premium releases whose changelogs were checked against this upgrade data. scripts/verify-upgrade-changelog.mjs lists the entries of every later release.",
+      "tinymce": "8.11.0",
+      "tinymce-premium": "8.11.0"
+    },
+    "_source": "Derived from the TinyMCE and TinyMCE Premium source at the final release of each major version (5.10.9, 6.8.6, 7.9.4, 8.10.1) and their changelogs. Each entry names the changelog line or source file it comes from.",
+    "options": [
+      {
+        "id": "font_formats",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "font_family_formats",
+        "fix": "Rename it to `font_family_formats`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:698"
+      },
+      {
+        "id": "fontsize_formats",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "font_size_formats",
+        "fix": "Rename it to `font_size_formats`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:700"
+      },
+      {
+        "id": "lineheight_formats",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "line_height_formats",
+        "fix": "Rename it to `line_height_formats`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:704"
+      },
+      {
+        "id": "default_link_target",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "link_default_target",
+        "fix": "Rename it to `link_default_target`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:707"
+      },
+      {
+        "id": "rel_list",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "link_rel_list",
+        "fix": "Rename it to `link_rel_list`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:708",
+        "detect": "(?<![\\w$.])['\\\"]?rel_list['\\\"]?\\s*:\\s*\\[\\s*\\{[^}]*\\b(?:title|text)\\s*:"
+      },
+      {
+        "id": "target_list",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "link_target_list",
+        "fix": "Rename it to `link_target_list`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:709",
+        "detect": "(?<![\\w$.])['\\\"]?target_list['\\\"]?\\s*:\\s*(?:\\[\\s*\\{[^}]*\\b(?:title|text)\\s*:|false\\b)"
+      },
+      {
+        "id": "textpattern_patterns",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "text_patterns",
+        "fix": "Rename it to `text_patterns`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:663"
+      },
+      {
+        "id": "noneditable_noneditable_class",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "noneditable_class",
+        "fix": "Rename it to `noneditable_class`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:660"
+      },
+      {
+        "id": "noneditable_editable_class",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editable_class",
+        "fix": "Rename it to `editable_class`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:661"
+      },
+      {
+        "id": "formatpainter_blacklisted_formats",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "formatpainter_ignored_formats",
+        "fix": "Rename it to `formatpainter_ignored_formats`.",
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#premium-plugin-components-we-renamed"
+      },
+      {
+        "id": "spellchecker_select_languages",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "List the languages for the spell checker menu in `spellchecker_languages`. To mark the language of content, use `content_langs` (an array of `{ title, code }`) with the `language` toolbar button; the spell checker follows `lang` attributes.",
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#spell-checker-pro"
+      },
+      {
+        "id": "imagetools_cors_hosts",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_cors_hosts",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_cors_hosts`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:19"
+      },
+      {
+        "id": "imagetools_credentials_hosts",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_credentials_hosts",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_credentials_hosts`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:22"
+      },
+      {
+        "id": "imagetools_fetch_image",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_fetch_image",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_fetch_image`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:25"
+      },
+      {
+        "id": "imagetools_proxy",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_proxy",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_proxy`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:16"
+      },
+      {
+        "id": "imagetools_toolbar",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_toolbar",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_toolbar`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:13"
+      },
+      {
+        "id": "imagetools_api_key",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_api_key",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_api_key`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:28"
+      },
+      {
+        "id": "images_upload_timeout",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "editimage_upload_timeout",
+        "fix": "The open source plugin became the premium `editimage` plugin. With `editimage` loaded, rename it to `editimage_upload_timeout`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Settings.ts@5.10.9:31"
+      },
+      {
+        "id": "toc_class",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "tableofcontents_class",
+        "fix": "The open source plugin became the premium `tableofcontents` plugin. With `tableofcontents` loaded, rename it to `tableofcontents_class`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/toc/main/ts/api/Settings.ts@5.10.9:11"
+      },
+      {
+        "id": "toc_depth",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "tableofcontents_depth",
+        "fix": "The open source plugin became the premium `tableofcontents` plugin. With `tableofcontents` loaded, rename it to `tableofcontents_depth`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/toc/main/ts/api/Settings.ts@5.10.9:19"
+      },
+      {
+        "id": "toc_header",
+        "version": "6.0",
+        "type": "renamed",
+        "now": "tableofcontents_header",
+        "fix": "The open source plugin became the premium `tableofcontents` plugin. With `tableofcontents` loaded, rename it to `tableofcontents_header`; without a premium license, remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/toc/main/ts/api/Settings.ts@5.10.9:14"
+      },
+      {
+        "id": "toolbar_drawer",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Use `toolbar_mode` instead (`floating`, `sliding`, `scrolling`, or `wrap`).",
+        "source": "tinymce CHANGELOG.md@6.8.6:770"
+      },
+      {
+        "id": "table_responsive_width",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Use `table_sizing_mode` instead.",
+        "source": "tinymce CHANGELOG.md@6.8.6:770"
+      },
+      {
+        "id": "force_hex_style_colors",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it: since TinyMCE 7.0, RGB style colors are always converted to lowercase hex.",
+        "source": "tinymce CHANGELOG.md@6.8.6:769"
+      },
+      {
+        "id": "tabfocus_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `tabfocus` plugin. Tab follows the browser's focus order; inside lists and tables it indents or moves between cells (`lists_indent_on_tab`, `table_tab_navigation`). There is no option to name the next element.",
+        "source": "tinymce:modules/tinymce/src/plugins/tabfocus/main/ts/api/Settings.ts@5.10.9:11"
+      },
+      {
+        "id": "tab_focus",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it. Tab follows the browser's focus order; inside lists and tables it indents or moves between cells (`lists_indent_on_tab`, `table_tab_navigation`). There is no option to name the next element.",
+        "source": "tinymce CHANGELOG.md@6.8.6:770"
+      },
+      {
+        "id": "paste_word_valid_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it: since TinyMCE 6.0, core paste has no Microsoft Word cleanup. For Word content, use the premium PowerPaste plugin (`powerpaste_word_import`).",
+        "source": "tinymce:modules/tinymce/src/plugins/paste/main/ts/api/Settings.ts@5.10.9:56"
+      },
+      {
+        "id": "paste_retain_style_properties",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it: since TinyMCE 6.0, core paste has no Microsoft Word cleanup. For Word content, use the premium PowerPaste plugin (`powerpaste_word_import`).",
+        "source": "tinymce:modules/tinymce/src/plugins/paste/main/ts/api/Settings.ts@5.10.9:47"
+      },
+      {
+        "id": "paste_convert_word_fake_lists",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it: since TinyMCE 6.0, core paste has no Microsoft Word cleanup. For Word content, use the premium PowerPaste plugin (`powerpaste_word_import`).",
+        "source": "tinymce:modules/tinymce/src/plugins/paste/main/ts/api/Settings.ts@5.10.9:60"
+      },
+      {
+        "id": "paste_enable_default_filters",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce:modules/tinymce/src/plugins/paste/main/ts/api/Settings.ts@5.10.9:63"
+      },
+      {
+        "id": "paste_filter_drop",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:758"
+      },
+      {
+        "id": "images_dataimg_filter",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:769"
+      },
+      {
+        "id": "filepicker_validator_handler",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:770"
+      },
+      {
+        "id": "file_browser_callback_types",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; `file_picker_types` controls which dialogs show the file picker.",
+        "source": "tinymce CHANGELOG.md@6.8.6:769"
+      },
+      {
+        "id": "force_p_newlines",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; `forced_root_block` controls the block element.",
+        "source": "tinymce CHANGELOG.md@6.8.6:770"
+      },
+      {
+        "id": "gecko_spellcheck",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; use `browser_spellcheck`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:770"
+      },
+      {
+        "id": "media_scripts",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:771"
+      },
+      {
+        "id": "editor_selector",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Use `selector` with a CSS selector instead.",
+        "source": "tinymce CHANGELOG.md@6.8.6:772"
+      },
+      {
+        "id": "editor_deselector",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Use `selector` with a CSS selector (for example `textarea:not(.no-editor)`) instead.",
+        "source": "tinymce CHANGELOG.md@6.8.6:772"
+      },
+      {
+        "id": "content_editable_state",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:773"
+      },
+      {
+        "id": "padd_empty_with_br",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it. Since 6.6.1, `pad_empty_with_br: true` pads empty blocks with `<br>` as it did.",
+        "source": "tinymce CHANGELOG.md@6.8.6:773"
+      },
+      {
+        "id": "autoresize_on_init",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:774"
+      },
+      {
+        "id": "move_caret_before_on_enter_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "spellchecker_whitelist",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Use `spellchecker_ignore_list` (premium Spell Checker).",
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#spell-checker-pro"
+      },
+      {
+        "id": "bbcode_dialect",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `bbcode` plugin.",
+        "source": "tinymce:modules/tinymce/src/plugins/bbcode/main/ts/api/Settings.ts@5.10.9:12"
+      },
+      {
+        "id": "spellchecker_callback",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the open source `spellchecker` plugin; spell checking is the premium `tinymcespellchecker` plugin or the browser's own (`browser_spellcheck: true`).",
+        "source": "tinymce:modules/tinymce/src/plugins/spellchecker/main/ts/api/Settings.ts@5.10.9:26"
+      },
+      {
+        "id": "spellchecker_wordchar_pattern",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the open source `spellchecker` plugin.",
+        "source": "tinymce:modules/tinymce/src/plugins/spellchecker/main/ts/api/Settings.ts@5.10.9:34"
+      },
+      {
+        "id": "block_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "boolean_attributes",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "non_empty_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "self_closing_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "short_ended_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "text_block_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "text_inline_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "whitespace_elements",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, `valid_children`, and `custom_elements`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "fullpage_default_doctype",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:32"
+      },
+      {
+        "id": "fullpage_default_encoding",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:17"
+      },
+      {
+        "id": "fullpage_default_font_family",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:20"
+      },
+      {
+        "id": "fullpage_default_font_size",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:23"
+      },
+      {
+        "id": "fullpage_default_text_color",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:26"
+      },
+      {
+        "id": "fullpage_default_title",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:29"
+      },
+      {
+        "id": "fullpage_default_xml_pi",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:14"
+      },
+      {
+        "id": "fullpage_hide_in_source_view",
+        "version": "6.0",
+        "type": "removed",
+        "fix": "Remove it, with the `fullpage` plugin. The premium Full Page HTML plugin (`fullpagehtml`) has its own options.",
+        "source": "tinymce:modules/tinymce/src/plugins/fullpage/main/ts/api/Settings.ts@5.10.9:11"
+      },
+      {
+        "id": "mode",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?<![\\w$.])['\\\"]?mode['\\\"]?\\s*:\\s*['\\\"](?:textareas|specific_textareas|exact|none)['\\\"]",
+        "what": "The `mode` option was removed in TinyMCE 6.0, with `elements` and `editor_selector`.",
+        "fix": "Use `selector` instead: `mode: \"textareas\"` is `selector: \"textarea\"`, and `mode: \"exact\"` with `elements` is a selector for those ids.",
+        "source": "tinymce CHANGELOG.md@6.8.6:772"
+      },
+      {
+        "id": "special",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?<![\\w$.])['\\\"]?special['\\\"]?\\s*:\\s*['\\\"][a-z][a-z0-9]*(?:\\s*,\\s*[a-z][a-z0-9]*)+['\\\"]",
+        "what": "The `special` schema option was removed in TinyMCE 6.0.",
+        "fix": "Remove it; the schema is configured with `valid_elements`, `extended_valid_elements`, and `valid_children`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:768"
+      },
+      {
+        "id": "forced_root_block",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?<![\\w$.])['\\\"]?forced_root_block['\\\"]?\\s*:\\s*(?:false\\b|''|\\\"\\\")",
+        "what": "`forced_root_block: false` is no longer allowed since TinyMCE 6.0.",
+        "fix": "`forced_root_block: false` (or empty) is no longer allowed; remove it, or set a block element such as `p` or `div`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:739"
+      },
+      {
+        "id": "theme",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?<![\\w$.])['\\\"]?theme['\\\"]?\\s*:\\s*['\\\"]mobile['\\\"]",
+        "what": "The `mobile` theme was removed in TinyMCE 6.0.",
+        "fix": "Remove `theme: \"mobile\"`. The default `silver` theme adapts to mobile devices, and per-device settings go in the `mobile` option.",
+        "source": "tinymce CHANGELOG.md@6.8.6:759"
+      },
+      {
+        "id": "plugins",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?<![\\w$.])plugins\\s*:\\s*\\[[^\\]]*['\\\"][\\w-]+\\s+[\\w-]+[^'\\\"\\]]*['\\\"]",
+        "what": "Since TinyMCE 6.0, an entry of a `plugins` array that contains spaces is read as one plugin name, so none of those plugins load.",
+        "fix": "A `plugins` array cannot mix single names and space-separated lists any more: give one plugin per array entry, or one space-separated string.",
+        "source": "tinymce CHANGELOG.md@6.8.6:738"
+      },
+      {
+        "id": "templates",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Removed with the `template` plugin. The premium Templates plugin (`advtemplate`) replaces it: a static list goes in `advtemplate_templates`, or supply `advtemplate_list` and `advtemplate_get_template` to load templates from a server.",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:42",
+        "detect": "(?<![\\w$.])['\\\"]?templates['\\\"]?\\s*:\\s*(?:\\[|['\\\"`])"
+      },
+      {
+        "id": "template_cdate_classes",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:19"
+      },
+      {
+        "id": "template_mdate_classes",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:24"
+      },
+      {
+        "id": "template_selected_content_classes",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:29"
+      },
+      {
+        "id": "template_preview_replace_values",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:34"
+      },
+      {
+        "id": "template_replace_values",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:38"
+      },
+      {
+        "id": "template_cdate_format",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:47"
+      },
+      {
+        "id": "template_mdate_format",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: it was removed with the `template` plugin and has no equivalent in the premium Templates plugin (`advtemplate`).",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Options.ts@6.8.6:52"
+      },
+      {
+        "id": "force_hex_color",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it: colors are always converted to lowercase hex.",
+        "source": "tinymce CHANGELOG.md@8.10.1:628"
+      },
+      {
+        "id": "codemirror_css",
+        "version": "7.0",
+        "type": "removed",
+        "fix": "Remove it.",
+        "source": "tinymce-premium CHANGELOG.md@7.9.4:515 (npm package)"
+      },
+      {
+        "id": "a11ychecker_css_url",
+        "version": "8.0",
+        "type": "removed",
+        "fix": "Remove it; the plugin no longer loads a separate stylesheet.",
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:495 (npm package)"
+      },
+      {
+        "id": "mentions_css_url",
+        "version": "8.0",
+        "type": "removed",
+        "fix": "Remove it; the plugin no longer loads a separate stylesheet.",
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:499 (npm package)"
+      },
+      {
+        "id": "tinycomments_css_url",
+        "version": "8.0",
+        "type": "removed",
+        "fix": "Remove it; the plugin no longer loads a separate stylesheet.",
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:511 (npm package)"
+      },
+      {
+        "id": "content_css_cors",
+        "version": "8.1",
+        "type": "deprecated",
+        "fix": "It still works, but is deprecated. Replace it with `crossorigin: (url, type) => type === 'stylesheet' ? 'anonymous' : undefined`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:234"
+      },
+      {
+        "id": "tinycomments_author",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/). Then remove `tinycomments_author`, `tinycomments_author_name` and `tinycomments_author_avatar` together.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/comments-embedded-mode/"
+      },
+      {
+        "id": "tinycomments_author_name",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/comments-embedded-mode/"
+      },
+      {
+        "id": "tinycomments_author_avatar",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/comments-embedded-mode/"
+      },
+      {
+        "id": "revisionhistory_author",
+        "version": "8.0",
+        "type": "deprecated",
+        "fix": "It still works. Set `user_id` to the current user's id and `fetch_users` to a function that resolves ids to `{ id, name, avatar }` (the User Lookup API, https://www.tiny.cloud/docs/tinymce/latest/userlookup/).",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/revisionhistory/"
+      },
+      {
+        "id": "elements",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?<![\\w$.])['\\\"]?elements['\\\"]?\\s*:\\s*['\\\"][\\w\\s,-]+['\\\"][\\s\\S]{0,400}?\\bmode\\s*:|\\bmode\\s*:\\s*['\\\"]exact['\\\"][\\s\\S]{0,400}?\\belements\\s*:",
+        "what": "The `elements` option was removed in TinyMCE 6.0, with `mode: \"exact\"`.",
+        "fix": "Use `selector` with the element ids instead, for example `selector: \"#body, #summary\"`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:772"
+      },
+      {
+        "id": "text_patterns",
+        "version": "7.0",
+        "type": "changed",
+        "detect": "(?<![\\w$.])['\"]?text_patterns['\"]?\\s*:\\s*\\[(?![^\\]]*\\btrigger\\s*:)",
+        "what": "Block text patterns (headings, lists, quotes) fire on Space since TinyMCE 7.0, not on Enter.",
+        "fix": "Add `trigger: 'enter'` to block patterns to keep the TinyMCE 6 behavior.",
+        "source": "tinymce CHANGELOG.md@8.10.1:596; https://www.tiny.cloud/docs/tinymce/latest/migration-from-6x-to-8x/"
+      },
+      {
+        "id": "language",
+        "version": "8.0",
+        "type": "deprecated",
+        "detect": "(?<![\\w$.])['\"]?language(?:_url)?['\"]?\\s*:\\s*['\"`][^'\"`]*\\b[a-z]{2,3}_[A-Za-z]{2,4}\\b",
+        "what": "Language codes with an underscore (`en_GB`) are deprecated since TinyMCE 8.0; the language packs use RFC 5646 names (`en-GB`).",
+        "fix": "Use the hyphenated code and language-pack file name.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "spellchecker_languages",
+        "version": "8.0",
+        "type": "removed",
+        "detect": "\\ben[-_]GB[-_]medical\\b|Medical\\s+English",
+        "what": "The Medical English (UK) dictionary was discontinued in TinyMCE 8.0.",
+        "fix": "Remove it from `spellchecker_languages`.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "exportpdf_service_url",
+        "version": "8.4",
+        "type": "changed",
+        "detect": "(?<![\\w$.])['\"]?exportpdf_service_url['\"]?\\s*:",
+        "what": "Export to PDF calls version 2 of the conversion API since TinyMCE 8.4; a self-hosted converter must be 2.0.0 or later.",
+        "fix": "Upgrade the self-hosted Export to PDF service to 2.0.0 or later.",
+        "source": "tinymce-premium CHANGELOG.md@8.10.1:321 (npm package)"
+      }
+    ],
+    "apis": [
+      {
+        "id": "editor.settings",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?:\\b\\w*[Ee]ditor\\w*|\\bed|\\binst)(?:\\.current)?\\.settings\\b",
+        "what": "`editor.settings` was removed in TinyMCE 6.0.",
+        "fix": "Read options with `editor.options.get('name')`. A custom option must first be registered with `editor.options.register(name, { processor })`, or it reads back as `undefined`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:754"
+      },
+      {
+        "id": "tinymce.settings",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.settings\\b",
+        "what": "`tinymce.settings` was removed in TinyMCE 6.0.",
+        "fix": "Read options from each editor with `editor.options.get('name')`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:754"
+      },
+      {
+        "id": "tinymce.editors",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\b(?:tiny(?:mce|MCE)|EditorManager)\\.editors\\b",
+        "what": "`tinymce.editors` was removed in TinyMCE 6.0.",
+        "fix": "Use `tinymce.get()` for every editor, or `tinymce.get(id)` for one.",
+        "source": "tinymce CHANGELOG.md@6.8.6:764"
+      },
+      {
+        "id": "editor.setMode",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?:\\b\\w*[Ee]ditor\\w*|\\bed|\\binst)(?:\\.current)?\\.setMode\\(",
+        "what": "`editor.setMode()` was removed in TinyMCE 6.0.",
+        "fix": "Use `editor.mode.set('readonly')` or `editor.mode.set('design')`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:765"
+      },
+      {
+        "id": "editor.execCallback",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.execCallback\\(",
+        "what": "`editor.execCallback()` was removed in TinyMCE 6.0.",
+        "fix": "Call the function from `editor.options.get(name)` directly.",
+        "source": "tinymce CHANGELOG.md@6.8.6:765"
+      },
+      {
+        "id": "editor.ui.disable",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.ui\\.(?:enable|disable|isDisabled)\\(",
+        "what": "`editor.ui.enable()`, `disable()` and `isDisabled()` were removed in TinyMCE 6.0.",
+        "fix": "Use `editor.ui.setEnabled(state)` and `editor.ui.isEnabled()`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:692"
+      },
+      {
+        "id": "tinymce.util.Promise",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.utils?\\.Promise\\b",
+        "what": "`tinymce.util.Promise` was removed in TinyMCE 6.0.",
+        "fix": "Use the native `Promise`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:751"
+      },
+      {
+        "id": "tinymce.$",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\b(?:tiny(?:mce|MCE)|editor|ed)\\.\\$(?![\\w$])",
+        "what": "`tinymce.$` and `editor.$` (DomQuery) were removed in TinyMCE 6.0.",
+        "fix": "Use `editor.dom` (DOMUtils) or the native DOM API.",
+        "source": "tinymce CHANGELOG.md@6.8.6:760"
+      },
+      {
+        "id": "tinymce.dom.DomQuery",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.dom\\.(?:DomQuery|Sizzle)\\b",
+        "what": "`tinymce.dom.DomQuery` and `tinymce.dom.Sizzle` were removed in TinyMCE 6.0.",
+        "fix": "Use `editor.dom` (DOMUtils) or the native DOM API.",
+        "source": "tinymce CHANGELOG.md@6.8.6:760"
+      },
+      {
+        "id": "tinymce.util.XHR",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.util\\.(?:XHR|JSON|JSONP|JSONRequest|Class|Color)\\b",
+        "what": "This `tinymce.util` helper was removed in TinyMCE 6.0.",
+        "fix": "Use `fetch`, the native `JSON` object, or the platform equivalent.",
+        "source": "tinymce CHANGELOG.md@6.8.6:762"
+      },
+      {
+        "id": "tinymce.util.Delay.setTimeout",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.util\\.Delay\\.(?:setTimeout|setInterval|clearTimeout|clearInterval|debounce|throttle|requestAnimationFrame)\\b",
+        "what": "This `tinymce.util.Delay` function was removed in TinyMCE 6.0.",
+        "fix": "Use the native timer functions; `setEditorTimeout` and `setEditorInterval` remain.",
+        "source": "tinymce CHANGELOG.md@6.8.6:767"
+      },
+      {
+        "id": "tinymce.Env.ie",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.Env\\.(?:ie|gecko|webkit|opera|mac|iOS|android|desktop|contentEditable|caretAfter|ceFalse|range|fileApi|experimentalShadowDom)\\b",
+        "what": "The legacy browser-detection properties of `tinymce.Env` were removed in TinyMCE 6.0.",
+        "fix": "Use `tinymce.Env.browser` and `tinymce.Env.os`, for example `tinymce.Env.browser.isFirefox()`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:748"
+      },
+      {
+        "id": "tinymce.Env.os.isOSX",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "\\bEnv\\.os\\.isOSX\\(",
+        "what": "`tinymce.Env.os.isOSX()` was renamed in TinyMCE 6.0.",
+        "fix": "Use `tinymce.Env.os.isMacOS()`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:695"
+      },
+      {
+        "id": "tinymce.Env.browser.isChrome",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "\\bEnv\\.browser\\.isChrome\\(",
+        "what": "`tinymce.Env.browser.isChrome()` was renamed in TinyMCE 6.0.",
+        "fix": "Use `tinymce.Env.browser.isChromium()`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:696"
+      },
+      {
+        "id": "Schema.getShortEndedElements",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "\\.getShortEndedElements\\(",
+        "what": "`getShortEndedElements()` was renamed in TinyMCE 6.0.",
+        "fix": "Use `getVoidElements()`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:697"
+      },
+      {
+        "id": "Schema.getWhiteSpaceElements",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "\\.getWhiteSpaceElements\\(",
+        "what": "`getWhiteSpaceElements()` was renamed in TinyMCE 6.0.",
+        "fix": "Use `getWhitespaceElements()`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:705"
+      },
+      {
+        "id": "tinymce.html.Node.shortEnded",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.shortEnded\\b",
+        "what": "`Node.shortEnded` was removed in TinyMCE 6.0.",
+        "fix": "Use `editor.schema.getVoidElements()` to test the node name.",
+        "source": "tinymce CHANGELOG.md@6.8.6:755"
+      },
+      {
+        "id": "editor.uploadImages(callback)",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.uploadImages\\(\\s*[^)\\s]",
+        "what": "`editor.uploadImages()` no longer takes a callback since TinyMCE 6.0.",
+        "fix": "Use the promise it returns: `editor.uploadImages().then(…)`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:747"
+      },
+      {
+        "id": "DomParser.filterNode",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.filterNode\\(",
+        "what": "`DomParser.filterNode()` was removed in TinyMCE 6.0.",
+        "fix": "Use `addNodeFilter` or `addAttributeFilter` on `editor.parser`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:749"
+      },
+      {
+        "id": "tinymce.html.SaxParser",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.html\\.SaxParser\\b",
+        "what": "`tinymce.html.SaxParser` was removed in TinyMCE 6.0.",
+        "fix": "Use `tinymce.html.DomParser`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:750"
+      },
+      {
+        "id": "DOMUtils.toHex",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.dom\\.toHex\\(|\\bDOMUtils\\.DOM\\.toHex\\(",
+        "what": "`DOMUtils.toHex()` was removed in TinyMCE 6.0.",
+        "fix": "Convert colors in the application code.",
+        "source": "tinymce CHANGELOG.md@6.8.6:752"
+      },
+      {
+        "id": "SplitButtonInstanceApi.setIconStroke",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.setIconStroke\\(",
+        "what": "`setIconStroke()` was removed in TinyMCE 6.0.",
+        "fix": "Remove the call.",
+        "source": "tinymce CHANGELOG.md@6.8.6:763"
+      },
+      {
+        "id": "AddOnManager.addComponents",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\b(?:PluginManager|ThemeManager|AddOnManager)\\.(?:addComponents|dependencies)\\(",
+        "what": "`addComponents()` and `dependencies()` were removed from the add-on managers in TinyMCE 6.0.",
+        "fix": "Load the plugin's files directly and list its dependencies in `plugins`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:766"
+      },
+      {
+        "id": "editor.editorCommands.hasCustomCommand",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.hasCustomCommand\\(",
+        "what": "`hasCustomCommand()` was removed in TinyMCE 6.0.",
+        "fix": "Use `editor.queryCommandSupported(name)`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:776"
+      },
+      {
+        "id": "jquery.tinymce.js ($.fn.tinymce)",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "jquery\\.tinymce(?:\\.min)?\\.js",
+        "what": "The jQuery integration was removed from the `tinymce` package in TinyMCE 6.0.",
+        "fix": "Install `@tinymce/tinymce-jquery` and load it instead after `tinymce.min.js` (2.2.0 and later default to TinyMCE 8 on Tiny Cloud); `$(el).tinymce({…})` then returns a promise.",
+        "source": "tinymce CHANGELOG.md@6.8.6:740"
+      },
+      {
+        "id": "editor.plugins.textpattern",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.plugins\\.(?:textpattern|table)\\.",
+        "what": "The `textpattern` plugin API and the `table` plugin API were removed in TinyMCE 6.0.",
+        "fix": "Text patterns are configured with the `text_patterns` option; table operations run through editor commands.",
+        "source": "tinymce CHANGELOG.md@6.8.6:745"
+      },
+      {
+        "id": "dialog component type imagetools",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "type\\s*:\\s*['\\\"]imagetools['\\\"]",
+        "what": "The `imagetools` dialog component was removed in TinyMCE 6.0.",
+        "fix": "Remove it from the dialog.",
+        "source": "tinymce CHANGELOG.md@6.8.6:742"
+      },
+      {
+        "id": "dialog button.primary",
+        "version": "6.0",
+        "type": "deprecated",
+        "detect": "buttons\\s*:\\s*\\[[\\s\\S]{0,600}?\\bprimary\\s*:\\s*(?:true|false)",
+        "what": "The dialog button `primary` property is deprecated since TinyMCE 6.0.",
+        "fix": "Use `buttonType: 'primary'` or `buttonType: 'secondary'`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:780"
+      },
+      {
+        "id": "images_upload_handler",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "images_upload_handler\\s*(?::\\s*(?:async\\s+)?(?:function\\s*\\w*\\s*)?)?\\(\\s*\\w+\\s*,\\s*\\w+\\s*,\\s*\\w+",
+        "what": "`images_upload_handler` takes `(blobInfo, progress)` and must return a promise since TinyMCE 6.0; the `success` and `failure` callbacks are gone.",
+        "fix": "Return a promise that resolves to the image URL, or rejects with an error message (or `{ message, remove: true }`).",
+        "source": "tinymce CHANGELOG.md@6.8.6:678"
+      },
+      {
+        "id": "valid_elements control character",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "(?:extended_)?valid_elements\\s*:\\s*['\\\"`][^'\\\"`]*[\\[|][!-]?[\\w-]+(?<![\\\\:]):(?!:)[^|\\]'\\\"`]*",
+        "what": "The `:` forced-attribute-value character in `valid_elements` and `extended_valid_elements` was replaced by `~` in TinyMCE 6.0.",
+        "fix": "Use `~`, for example `a[href|target~_blank]`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:685"
+      },
+      {
+        "id": "mceInsertClipboardContent.content",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "execCommand\\(\\s*['\\\"`]mceInsertClipboardContent['\\\"`][^)]{0,200}?\\bcontent\\s*:",
+        "what": "The `mceInsertClipboardContent` command takes `html` instead of `content` since TinyMCE 6.0.",
+        "fix": "Pass `{ html: … }`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:706"
+      },
+      {
+        "id": "mceInsertTable (dialog)",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "execCommand\\(\\s*['\\\"`]mceInsertTable['\\\"`]\\s*(?:,\\s*(?:true|false)\\s*)?\\)",
+        "what": "`mceInsertTable` no longer opens a dialog since TinyMCE 6.0.",
+        "fix": "Use `mceInsertTableDialog` to open the dialog, or pass `{ rows, columns }` to insert a table.",
+        "source": "tinymce CHANGELOG.md@6.8.6:675"
+      },
+      {
+        "id": "mceAddEditor",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "execCommand\\(\\s*['\\\"`]mceAddEditor['\\\"`]\\s*,\\s*[^,)]+,\\s*(?:['\\\"`]|[A-Za-z_$][\\w$.]*\\s*\\))",
+        "what": "`mceAddEditor` takes an object since TinyMCE 6.0, not an editor id.",
+        "fix": "Pass `{ id, options }`.",
+        "source": "tinymce CHANGELOG.md@6.8.6:674"
+      },
+      {
+        "id": "mceInsertRawHTML",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "execCommand\\(\\s*['\\\"`](?:mceInsertRawHTML|mceResetDesignMode|mceRepaint|mceBeginUndoLevel|mceFullPageProperties|mceSpellCheck)['\\\"`]",
+        "what": "This command was removed in TinyMCE 6.0.",
+        "fix": "Use `editor.insertContent()` for raw HTML, `editor.undoManager` for undo levels, and remove the others.",
+        "source": "tinymce CHANGELOG.md@6.8.6:756"
+      },
+      {
+        "id": "mceSpellcheckDocument",
+        "version": "6.0",
+        "type": "renamed",
+        "detect": "execCommand\\(\\s*['\\\"`]mceSpellcheckDocument['\\\"`]",
+        "what": "The premium Spell Checker command `mceSpellcheckDocument` was renamed in TinyMCE 6.0.",
+        "fix": "Use `mceSpellcheckDialog`.",
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/#spell-checker-pro"
+      },
+      {
+        "id": "mceEditImage",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "execCommand\\(\\s*['\\\"`](?:mceEditImage|mceImageFlipHorizontal|mceImageFlipVertical|mceImageRotateLeft|mceImageRotateRight|mceInsertToc|mceUpdateToc)['\\\"`]",
+        "what": "This command belonged to the open source `imagetools` or `toc` plugin, which became premium in TinyMCE 6.0.",
+        "fix": "The command names are unchanged, but they need the premium `editimage` or `tableofcontents` plugin loaded.",
+        "source": "tinymce:modules/tinymce/src/plugins/imagetools/main/ts/api/Commands.ts@5.10.9:24"
+      },
+      {
+        "id": "mceInsertTemplate",
+        "version": "7.0",
+        "type": "removed",
+        "detect": "execCommand\\(\\s*['\\\"`](?:mceInsertTemplate|mceTemplate)['\\\"`]",
+        "what": "The `template` plugin commands were removed in TinyMCE 7.0.",
+        "fix": "Use the premium Templates plugin (`advtemplate`) and its commands, `AdvTemplateInsertDialog` and `AdvTemplateInsertTemplateById`.",
+        "source": "tinymce:modules/tinymce/src/plugins/template/main/ts/api/Commands.ts@6.8.6:14"
+      },
+      {
+        "id": "editor.notificationManager.open.closeButton",
+        "version": "7.0",
+        "type": "removed",
+        "detect": "notificationManager\\.open\\([^)]{0,300}?\\bcloseButton\\s*:",
+        "what": "The notification `closeButton` property was removed in TinyMCE 7.0; every notification has a close button.",
+        "fix": "Remove `closeButton`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:632"
+      },
+      {
+        "id": "editor.ui.registry.addAutocompleter.ch",
+        "version": "7.0",
+        "type": "removed",
+        "detect": "addAutocompleter\\([\\s\\S]{0,400}?\\bch\\s*:",
+        "what": "The autocompleter `ch` property was removed in TinyMCE 7.0.",
+        "fix": "Use `trigger`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:633"
+      },
+      {
+        "id": "media_url_resolver",
+        "version": "7.0",
+        "type": "removed",
+        "detect": "media_url_resolver\\s*(?::\\s*(?:async\\s+)?(?:function\\s*\\w*\\s*)?)?\\(\\s*\\w+\\s*,\\s*\\w+",
+        "what": "`media_url_resolver` takes one argument and must return a promise since TinyMCE 7.0; the callbacks are gone.",
+        "fix": "Return a promise that resolves to `{ html }`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:623"
+      },
+      {
+        "id": "editor.documentBaseUrl",
+        "version": "8.0",
+        "type": "removed",
+        "detect": "\\.documentBaseUrl\\b",
+        "what": "`editor.documentBaseUrl` was removed in TinyMCE 8.0.",
+        "fix": "Use `editor.documentBaseURI.getURI()`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:291"
+      },
+      {
+        "id": "editor.selection.setContent",
+        "version": "8.0",
+        "type": "deprecated",
+        "detect": "\\.selection\\.setContent\\(",
+        "what": "`editor.selection.setContent()` is deprecated since TinyMCE 8.0 and logs a console warning.",
+        "fix": "Use `editor.insertContent()`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:288"
+      },
+      {
+        "id": "editor.fire",
+        "version": "6.0",
+        "type": "deprecated",
+        "detect": "(?:\\b\\w*[Ee]ditor\\w*|\\bed|\\binst)(?:\\.current)?\\.fire\\(",
+        "what": "`editor.fire()` is deprecated since TinyMCE 6.0, logs a console warning on every call since 7.9, and is scheduled for removal in TinyMCE 9.",
+        "fix": "Use `editor.dispatch()`.",
+        "source": "tinymce:modules/tinymce/src/core/main/ts/api/util/Observable.ts@8.10.1:63-64"
+      },
+      {
+        "id": "ToggleToolbarDrawer.skipFocus",
+        "version": "8.0",
+        "type": "deprecated",
+        "detect": "ToggleToolbarDrawer['\\\"`][\\s\\S]{0,120}?skipFocus",
+        "what": "The `skipFocus` argument of `ToggleToolbarDrawer` is deprecated since TinyMCE 8.0.",
+        "fix": "Use `editor.execCommand('ToggleToolbarDrawer', false, undefined, { skip_focus: true })`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:287"
+      },
+      {
+        "id": "ButtonInstanceApi.setDisabled",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.(?:setDisabled|isDisabled)\\(|\\b(?:api|dialogApi|dialog|instanceApi|buttonApi)\\.(?:enable|disable)\\(\\s*['\"`]",
+        "what": "`setDisabled()`, `isDisabled()` and the dialog `enable(name)` / `disable(name)` functions were replaced in TinyMCE 6.0, so calling them throws.",
+        "fix": "Use `api.setEnabled(!disabled)` and `api.isEnabled()`; in a dialog, `dialogApi.setEnabled(name, state)`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1324"
+      },
+      {
+        "id": "ButtonSpec.disabled",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "ui\\.registry\\.add(?:Button|ToggleButton|SplitButton|MenuButton|MenuItem|ToggleMenuItem|NestedMenuItem)\\([^)]*?\\{[\\s\\S]{0,600}?\\bdisabled\\s*:\\s*(?:true|false)",
+        "what": "The `disabled` property of a button or menu item spec is ignored since TinyMCE 6.0.",
+        "fix": "Use `enabled: false` (or `enabled: true`).",
+        "source": "tinymce CHANGELOG.md@8.10.1:1325"
+      },
+      {
+        "id": "ScriptLoader callbacks",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\b(?:ScriptLoader|StyleSheetLoader|PluginManager|ThemeManager|IconManager)\\.(?:load|loadScript|loadScripts|loadQueue)\\([^)]*,\\s*(?:function\\b|\\([^)]*\\)\\s*=>|[A-Za-z_$][\\w$]*\\s*\\))",
+        "what": "The loaders take no callbacks since TinyMCE 6.0; they return a Promise, so the callback never runs.",
+        "fix": "Use the returned Promise: `.load(...).then(...)`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1275"
+      },
+      {
+        "id": "tinymce.create",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\btiny(?:mce|MCE)\\.(?:util\\.Tools\\.)?create(?:NS)?\\(|\\btiny(?:mce|MCE)\\.is(?:IE|Gecko|Mac|Opera|WebKit)\\b",
+        "what": "`tinymce.create`, `tinymce.createNS` and the `tinymce.isIE`-style browser flags were removed in TinyMCE 6.0.",
+        "fix": "Register a plugin with `tinymce.PluginManager.add(name, (editor, url) => { ... })`; detect the browser with `tinymce.Env.browser` and `tinymce.Env.os`.",
+        "source": "tinymce:modules/tinymce/src/core/main/ts/api/Tinymce.ts@5.10.9:302 (absent at 6.0.0)"
+      },
+      {
+        "id": "editor.getParam",
+        "version": "6.0",
+        "type": "deprecated",
+        "detect": "\\.getParam\\(",
+        "what": "`editor.getParam` is deprecated since TinyMCE 6.0.",
+        "fix": "Register custom options with `editor.options.register(name, { processor })` (an unregistered option reads back as `undefined`), then read them with `editor.options.get(name)`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1258"
+      },
+      {
+        "id": "mceToggleEditor",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "execCommand\\(\\s*['\"`]mceToggleEditor['\"`]\\s*,\\s*[^,)]+,\\s*(?:['\"`]|[A-Za-z_$][\\w$.]*\\s*\\))",
+        "what": "`mceToggleEditor` takes an object since TinyMCE 6.0, not an editor id.",
+        "fix": "Pass `{ id: 'editor-id', options: { ... } }`.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1306"
+      },
+      {
+        "id": "import tinymce/models/dom",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "^(?![\\s\\S]*tinymce\\/models\\/dom)[\\s\\S]*['\"]tinymce\\/themes\\/silver",
+        "what": "TinyMCE 6.0 moved the editing model out of the core: a bundle that imports the theme but not `tinymce/models/dom` never initializes.",
+        "fix": "Add `import 'tinymce/models/dom';` after the theme import.",
+        "source": "https://www.tiny.cloud/docs/tinymce/latest/bundling-models/"
+      },
+      {
+        "id": "change event",
+        "version": "6.0",
+        "type": "changed",
+        "detect": "\\.on\\(\\s*['\"`](?:[\\w\\s]*\\s)?change(?:\\s[\\w\\s]*)?['\"`]",
+        "what": "The `change` event no longer fires on the first modification since TinyMCE 6.0.",
+        "fix": "If the code needs to know about every edit, listen to `input` (each edit) or `dirty` (the first edit) as well.",
+        "source": "tinymce CHANGELOG.md@8.10.1:1312"
+      },
+      {
+        "id": "toolbar button title attribute",
+        "version": "7.0",
+        "type": "changed",
+        "detect": "\\.tox[-\\w]*[^'\"`\\n]*\\[title=|\\[title=['\"][^'\"]+['\"]\\][^'\"`\\n]*\\.tox-|\\bgetByTitle\\(",
+        "what": "Toolbar buttons show custom tooltips since TinyMCE 7.0, and buttons with a visible label have no `title` attribute, so selectors and tests that use `title` find nothing.",
+        "fix": "Select by `aria-label`, or by role and accessible name.",
+        "source": "tinymce CHANGELOG.md@8.10.1:630"
+      },
+      {
+        "id": "div.tox-dialog__title",
+        "version": "7.1",
+        "type": "changed",
+        "detect": "div\\.tox-dialog__title",
+        "what": "The dialog title is an `h1` since TinyMCE 7.1, not a `div`.",
+        "fix": "Select `.tox-dialog__title` without the tag.",
+        "source": "tinymce CHANGELOG.md@8.10.1:561"
+      },
+      {
+        "id": ".tox-split-button",
+        "version": "8.0",
+        "type": "changed",
+        "detect": "\\.tox-split-button(?!__)",
+        "what": "Split buttons render as two buttons (action and chevron) since TinyMCE 8.0, which changes their markup.",
+        "fix": "Target `.tox-split-button__main` and `.tox-split-button__chevron`; rebuild custom skins against TinyMCE 8.",
+        "source": "tinymce CHANGELOG.md@8.10.1:280"
+      },
+      {
+        "id": "NotificationApi.moveTo",
+        "version": "6.0",
+        "type": "removed",
+        "detect": "\\.(?:moveTo|moveRel)\\(",
+        "what": "A notification's `moveTo()` and `moveRel()` were removed in TinyMCE 6.0; the editor positions notifications itself.",
+        "fix": "Remove the call.",
+        "source": "tinymce:modules/tinymce/src/core/main/ts/api/NotificationManager.ts@5.10.9:39 (absent at 6.0.0)"
+      }
+    ],
+    "defaults": [
+      {
+        "id": "height",
+        "version": "6.0",
+        "was": "200px",
+        "now": "400px",
+        "effect": "taller editor",
+        "source": "tinymce CHANGELOG.md@6.8.6:641"
+      },
+      {
+        "id": "min_height",
+        "version": "6.0",
+        "was": "no default",
+        "now": "100px",
+        "effect": "editor cannot be resized below it",
+        "source": "tinymce CHANGELOG.md@6.8.6:689"
+      },
+      {
+        "id": "schema",
+        "version": "6.0",
+        "was": "html4/html5 mix",
+        "now": "html5",
+        "effect": "HTML 5 schema filters content",
+        "source": "tinymce CHANGELOG.md@6.8.6:712"
+      },
+      {
+        "id": "element_format",
+        "version": "6.0",
+        "was": "xhtml",
+        "now": "html",
+        "effect": "void elements saved as `<br>`, not `<br />`",
+        "source": "tinymce CHANGELOG.md@6.8.6:711"
+      },
+      {
+        "id": "formats.strikethrough",
+        "version": "6.0",
+        "was": "`<span style=\"text-decoration: line-through\">`",
+        "now": "`<s>`",
+        "effect": "saved HTML changes",
+        "source": "tinymce CHANGELOG.md@6.8.6:682"
+      },
+      {
+        "id": "link_default_protocol",
+        "version": "6.0",
+        "was": "http",
+        "now": "https",
+        "effect": "links typed without a protocol get https",
+        "source": "tinymce CHANGELOG.md@6.8.6:710"
+      },
+      {
+        "id": "paste_data_images",
+        "version": "6.0",
+        "was": "false",
+        "now": "true",
+        "effect": "pasted images are embedded as data URLs",
+        "source": "tinymce CHANGELOG.md@6.8.6:658"
+      },
+      {
+        "id": "table_style_by_css",
+        "version": "6.0",
+        "was": "false",
+        "now": "true",
+        "effect": "table sizes saved as styles, not attributes",
+        "source": "tinymce CHANGELOG.md@6.8.6:713"
+      },
+      {
+        "id": "table_use_colgroups",
+        "version": "6.0",
+        "was": "false",
+        "now": "true",
+        "effect": "tables saved with `<colgroup>`",
+        "source": "tinymce CHANGELOG.md@6.8.6:714"
+      },
+      {
+        "id": "end_container_on_empty_block",
+        "version": "6.1",
+        "was": "false",
+        "now": "blockquote",
+        "effect": "Enter on an empty line leaves a blockquote",
+        "source": "tinymce CHANGELOG.md@6.8.6:544"
+      },
+      {
+        "id": "sandbox_iframes",
+        "version": "7.0",
+        "was": "false",
+        "now": "true",
+        "effect": "iframes in content are sandboxed",
+        "source": "tinymce CHANGELOG.md@8.10.1:613"
+      },
+      {
+        "id": "convert_unsafe_embeds",
+        "version": "7.0",
+        "was": "false",
+        "now": "true",
+        "effect": "`<object>` and `<embed>` converted to safer elements",
+        "source": "tinymce CHANGELOG.md@8.10.1:612"
+      },
+      {
+        "id": "highlight_on_focus",
+        "version": "7.0",
+        "was": "false",
+        "now": "true",
+        "effect": "focus outline around the editor",
+        "source": "tinymce CHANGELOG.md@8.10.1:615"
+      },
+      {
+        "id": "advlist_bullet_styles",
+        "version": "7.9",
+        "was": "default,circle,square",
+        "now": "default,disc,circle,square",
+        "effect": "extra bullet style",
+        "source": "tinymce CHANGELOG.md@8.10.1:332"
+      },
+      {
+        "id": "allow_html_in_comments",
+        "version": "8.0",
+        "was": "true",
+        "now": "false",
+        "effect": "comments containing HTML-like content are removed when content is sanitized; the option exists from 7.9.2",
+        "source": "tinymce CHANGELOG.md@8.10.1:264; https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "text_patterns trigger",
+        "version": "7.0",
+        "was": "Enter",
+        "now": "Space",
+        "effect": "block patterns such as `#` and `1.` apply as soon as Space is typed",
+        "source": "tinymce CHANGELOG.md@8.10.1:596"
+      },
+      {
+        "id": "color format",
+        "version": "7.0",
+        "was": "colors kept as written",
+        "now": "lowercase hex",
+        "effect": "colors in saved styles are rewritten as hex",
+        "source": "tinymce CHANGELOG.md@8.10.1:628"
+      },
+      {
+        "id": "table row height",
+        "version": "7.0",
+        "was": "height on `td`/`th`",
+        "now": "height on `tr`",
+        "effect": "cell heights move to rows when edited",
+        "source": "tinymce CHANGELOG.md@8.10.1:620"
+      },
+      {
+        "id": "table alignment",
+        "version": "6.0",
+        "was": "`float`",
+        "now": "`margin`",
+        "effect": "aligned tables are saved with margin styles",
+        "source": "tinymce CHANGELOG.md@8.10.1:1316"
+      },
+      {
+        "id": "decorative images",
+        "version": "8.0",
+        "was": "`role=\"presentation\"`",
+        "now": "`alt=\"\"`",
+        "effect": "the image plugin and the Accessibility Checker treat decorative images differently",
+        "source": "tinymce CHANGELOG.md@8.10.1:276; https://www.tiny.cloud/docs/tinymce/latest/migration-from-7x/"
+      },
+      {
+        "id": "a11ychecker_html_version",
+        "version": "6.0",
+        "was": "html4",
+        "now": "html5",
+        "effect": "the Accessibility Checker applies HTML5 rules",
+        "source": "https://www.tiny.cloud/docs/tinymce/6/6.0-release-notes-premium-changes/"
+      }
+    ]
+  },
+  "apiSurface": {
+    "_comment": "Written by scripts/verify-catalogue.mjs --update from the tinymce.d.ts in the tinymce npm package. Each type lists its members: member:Type where a chain continues, a bare member where it stops. Used by the validator rule unknown-api.",
+    "version": "8.10.2",
+    "types": {
+      "TinyMCE": "activeEditor:Editor add addI18n AddOnManager:AddOnManagerNamespace Annotator baseURI:URI baseURL createEditor defaultOptions:RawEditorOptions dispatch documentBaseURL dom:TinyMCE.dom DOM:DOMUtils each Editor:EditorConstructor EditorCommands:EditorCommandsConstructor EditorManager:EditorManager EditorObservable:EditorObservable Env:Env execCommand explode extend FakeClipboard:FakeClipboard fire focusedEditor:Editor FocusManager:FocusManager Formatter geom:TinyMCE.geom get grep hasEventListeners html:TinyMCE.html i18n:I18n IconManager:IconManager inArray init is isArray majorVersion makeMap map minorVersion ModelManager:AddOnManager NotificationManager off on once overrideDefaults pageUid PluginManager:AddOnManager releaseDate remove resolve Resource:Resource ScriptLoader:ScriptLoader setActive setup Shortcuts:ShortcutsConstructor suffix ThemeManager:AddOnManager toArray translate triggerSave trim UndoManager util:TinyMCE.util walk WindowManager",
+      "Editor": "addCommand addQueryStateHandler addQueryValueHandler addShortcut addVisual annotator:Annotator announce baseUri:URI baseURI:URI bindPendingEventDelegates bodyElement bookmark composing container contentAreaContainer contentCSS contentDocument contentStyles contentWindow convertURL delegates destroy destroyed dispatch documentBaseURI:URI dom:DOMUtils editorCommands:EditorCommands editorContainer editorManager:EditorManager editorUid editorUpload:EditorUpload eventRoot execCommand fire focus formatter:Formatter formElement formEventDelegate getBody getContainer getContent getContentAreaContainer getDoc getElement getParam getWin hasEditableRoot hasEventListeners hasFocus hasHiddenInput hasPlugin hasVisual hidden hide id iframeElement iframeHTML initialized inline insertContent isDirty isHidden isNotDirty licenseKeyManager:LicenseKeyManager load loadedCSS mode:EditorMode model:Model nodeChanged notificationManager:NotificationManager off on once options:Options orgDisplay orgVisibility parser:DomParser plugins queryCommandState queryCommandSupported queryCommandValue quirks:Quirks readonly remove removed render resetContent save schema:Schema selection:EditorSelection serializer:DomSerializer setContent setDirty setEditableRoot setProgressState shortcuts:Shortcuts show startContent suffix targetElm theme:Theme toggleNativeEvent translate ui:EditorUi unbindAllNativeEvents undoManager:UndoManager uploadImages userLookup:UserLookup windowManager:WindowManager",
+      "AddOnManagerNamespace": "baseURL language languageLoad ModelManager:AddOnManager PluginManager:AddOnManager ThemeManager:AddOnManager",
+      "URI": "anchor authority directory file getDocumentBaseUrl getURI host isDomSafe isSameOrigin parseDataUri password path port protocol query relative setPath settings:URISettings source toAbsolute toAbsPath toRelative toRelPath user userInfo",
+      "RawEditorOptions": "a11y_advanced_options add_form_submit_trigger add_unload_trigger allow_conditional_comments allow_html_data_urls allow_html_in_named_anchor allow_noneditable allow_script_urls allow_svg_data_urls allow_unsafe_link_target anchor_bottom anchor_top auto_focus automatic_uploads base_url block_formats block_unsupported_drop body_class body_id br_in_pre br_newline_selector branding browser_spellcheck cache_suffix color_cols color_cols_background color_cols_foreground color_default_background color_default_foreground color_map color_map_background color_map_foreground content_css content_css_cors content_id content_langs content_language content_security_policy content_style contextmenu contextmenu_never_use_native convert_fonts_to_spans convert_unsafe_embeds convert_urls crossorigin custom_colors custom_elements custom_ui_selector custom_undo_redo_levels default_font_stack deprecation_warnings directionality disable_nodechange disabled doctype document_base_url draggable_modal editable_class editable_root element_format elementpath encoding end_container_on_empty_block entities entity_encoding event_root extended_mathml_attributes extended_mathml_elements extended_valid_elements external_plugins fetch_users file_picker_callback file_picker_types file_picker_validator_handler fix_list_elements fixed_toolbar_container fixed_toolbar_container_target font_css font_family_formats font_size_classes font_size_formats font_size_input_default_unit font_size_legacy_values font_size_style_values forced_plugins forced_root_block forced_root_block_attrs format_noneditable_selector formats height help_accessibility hidden_input highlight_on_focus icons icons_url id iframe_aria_text iframe_attrs images_file_types images_replace_blob_uris images_reuse_filename images_upload_base_path images_upload_credentials images_upload_handler images_upload_url indent indent_after indent_before indent_use_margin indentation init_instance_callback inline inline_boundaries inline_boundaries_selector inline_styles invalid_elements invalid_styles keep_styles language language_load language_url license_key line_height_formats list_max_depth max_height max_width menu menubar min_height min_width mobile:RawEditorOptions model model_url newdocument_content newline_behavior no_newline_selector noneditable_class noneditable_regexp nowrap object_resizing onboarding pad_empty_with_br paste_as_text paste_block_drop paste_data_images paste_merge_formats paste_postprocess paste_preprocess paste_remove_styles_if_webkit paste_tab_spaces paste_webkit_styles placeholder plugin_base_urls plugins preserve_cdata preview_styles promotion protect readonly referrer_policy relative_urls remove_script_host remove_trailing_brs removed_menuitems resize resize_img_proportional root_name sandbox_iframes sandbox_iframes_exclusions schema selector service_message setup sidebar_max_width sidebar_min_width sidebar_show sidebar_width skin skin_url smart_paste statusbar style_formats style_formats_autohide style_formats_merge submit_patch suffix table_tab_navigation target text_patterns:RawPattern text_patterns_lookup theme theme_url toolbar toolbar_groups toolbar_location toolbar_mode toolbar_sticky toolbar_sticky_offset toolbar1 toolbar2 toolbar3 toolbar4 toolbar5 toolbar6 toolbar7 toolbar8 toolbar9 typeahead_urls ui_mode url_converter url_converter_scope urlconverter_callback user_id valid_children valid_classes valid_elements valid_styles verify_html view_show visual visual_anchor_class visual_table_class width xss_sanitization",
+      "TinyMCE.dom": "AriaAnnouncer:AriaAnnouncer BookmarkManager:BookmarkManagerNamespace ControlSelection DOMUtils:DOMUtilsNamespace Event:EventUtils EventUtils:EventUtilsConstructor RangeUtils:RangeUtilsNamespace ScriptLoader:ScriptLoaderConstructor Selection Serializer StyleSheetLoader TextSeeker TreeWalker:DomTreeWalkerConstructor",
+      "DOMUtils": "add addClass addStyle bind:DOMUtils.bind boundEvents boxModel clone create:DOMUtils.create createFragment createHTML createRng decode destroy dispatch doc dumpRng encode events:EventUtils files findCommonAncestor fire get:DOMUtils.get getAttrib getAttribs getContentEditable getContentEditableParent getNext getOuterHTML getParent:DOMUtils.getParent getParents:DOMUtils.getParents getPos getPrev getRect getRoot getSize getStyle:DOMUtils.getStyle getViewPort hasClass hide insertAfter:DOMUtils.insertAfter is:DOMUtils.is isBlock:DOMUtils.isBlock isChildOf isEditable isEmpty isHidden loadCSS nodeIndex parseStyle remove:DOMUtils.remove removeAllAttribs removeClass rename:DOMUtils.rename replace:DOMUtils.replace root run schema:Schema select:DOMUtils.select serializeStyle setAttrib setAttribs setHTML setOuterHTML setStyle setStyles settings show split:DOMUtils.split stdMode styles:Styles styleSheetLoader:StyleSheetLoader toggleClass unbind:DOMUtils.unbind uniqueId win",
+      "EditorConstructor": "new prototype:Editor",
+      "EditorCommandsConstructor": "new prototype:EditorCommands",
+      "EditorManager": "activeEditor:Editor add addI18n baseURI:URI baseURL createEditor defaultOptions:RawEditorOptions dispatch documentBaseURL execCommand fire focusedEditor:Editor get hasEventListeners i18n:I18n init majorVersion minorVersion off on once overrideDefaults pageUid releaseDate remove setActive setup suffix translate triggerSave",
+      "EditorObservable": "bindPendingEventDelegates dispatch fire hasEventListeners off on once toggleNativeEvent unbindAllNativeEvents",
+      "Env": "browser:Env.browser cacheSuffix canHaveCSP container deviceType:Env.deviceType documentMode os:Env.os transparentSrc windowsPhone",
+      "FakeClipboard": "clear FakeClipboardItem read write",
+      "FocusManager": "isEditorUIElement",
+      "TinyMCE.geom": "Rect:Rect",
+      "TinyMCE.html": "DomParser Entities:Entities Node:AstNodeConstructor Schema Serializer Styles Writer",
+      "I18n": "add getCode getData hasCode isRtl setCode translate",
+      "IconManager": "add get has",
+      "AddOnManager": "add createUrl get items load lookup remove requireLangPack urls waitFor",
+      "Resource": "add get has load unload",
+      "ScriptLoader": "add getScriptAttributes isDone load loadQueue loadScript loadScripts markDone remove ScriptLoader:ScriptLoader",
+      "ShortcutsConstructor": "new prototype:Shortcuts",
+      "TinyMCE.util": "Delay:Delay EventDispatcher:EventDispatcherConstructor I18n:I18n ImageUploader:ImageUploader LocalStorage Observable:Observable Tools:Tools URI:URIConstructor VK:VK",
+      "Annotator": "annotate annotationChanged getAll register remove removeAll",
+      "EditorCommands": "addCommand addCommands addQueryStateHandler addQueryValueHandler execCommand queryCommandState queryCommandSupported queryCommandValue removeCommand",
+      "EditorUpload": "addFilter blobCache:BlobCache destroy scanForImages uploadImages uploadImagesAuto",
+      "Formatter": "apply canApply closest formatChanged get:FormatRegistry.get getCssText has match matchAll matchNode register remove toggle unregister",
+      "LicenseKeyManager": "validate",
+      "EditorMode": "get isReadOnly register set",
+      "Model": "table:Model.table",
+      "NotificationManager": "close getNotifications open",
+      "Options": "debug get:Options.get isRegistered isSet register:Options.register set unset",
+      "DomParser": "addAttributeFilter addNodeFilter getAttributeFilters getNodeFilters parse removeAttributeFilter removeNodeFilter schema:Schema",
+      "Quirks": "isHidden refreshContentEditable",
+      "Schema": "addCustomElements addValidChildren addValidElements children elements getBlockElements getBoolAttrs getComponentUrls getCustomElements getElementRule getInvalidStyles getMoveCaretBeforeOnEnterElements getNonEmptyElements getSelfClosingElements getSpecialElements getTextBlockElements getTextInlineElements getTransparentElements getValidClasses getValidStyles getVoidElements getWhitespaceElements isBlock isInline isValid isValidChild isWrapper setValidElements type",
+      "EditorSelection": "bookmarkManager:BookmarkManager collapse controlSelection:ControlSelection destroy dom:DOMUtils editor:Editor expand getBookmark getBoundingClientRect getContent:EditorSelection.getContent getEnd getFullySelectedBlocks getNode getRng getScrollContainer getSel getSelectedBlocks getStart isCollapsed isEditable isForward moveToBookmark normalize placeCaretAt scrollIntoView select selectorChanged selectorChangedWithUnbind serializer:DomSerializer setContent setCursorLocation:EditorSelection.setCursorLocation setNode setRng win",
+      "DomSerializer": "addAttributeFilter addNodeFilter addRules addTempAttr getAttributeFilters getNodeFilters getTempAttrs removeAttributeFilter removeNodeFilter schema:Schema serialize:DomSerializerImpl.serialize setRules",
+      "Shortcuts": "add remove",
+      "Theme": "destroy execCommand getNotificationManagerImpl getPromotionElement getSinkElement getWindowManagerImpl init inline renderUI ui",
+      "EditorUi": "hide isEnabled registry:Registry$1 setEnabled show styleSheetLoader:StyleSheetLoader",
+      "UndoManager": "add beforeChange clear data dispatchChange extra hasRedo hasUndo ignore redo reset transact typing undo",
+      "UserLookup": "fetchUsers userId",
+      "WindowManager": "alert close confirm open openUrl",
+      "URISettings": "base_uri:URI",
+      "RawPattern": "cmd end format replacement start trigger value",
+      "AriaAnnouncer": "announce",
+      "BookmarkManagerNamespace": "isBookmarkNode",
+      "DOMUtilsNamespace": "DOM:DOMUtils nodeIndex",
+      "EventUtils": "bind cancel clean destroy dispatch domLoaded Event:EventUtils events fire unbind",
+      "EventUtilsConstructor": "Event:EventUtils new prototype:EventUtils",
+      "RangeUtilsNamespace": "compareRanges getCaretRangeFromPoint getNode getSelectedNode",
+      "ScriptLoaderConstructor": "new prototype:ScriptLoader ScriptLoader:ScriptLoader",
+      "DomTreeWalkerConstructor": "new prototype:DomTreeWalker",
+      "Styles": "parse serialize",
+      "StyleSheetLoader": "load loadAll loadRawCss unload unloadAll unloadRawCss",
+      "Env.browser": "current isChromium isEdge isFirefox isIE isOpera isSafari version:Version",
+      "Env.deviceType": "isDesktop isiPad isiPhone isPhone isTablet isTouch isWebView",
+      "Env.os": "current isAndroid isChromeOS isFreeBSD isiOS isLinux isMacOS isSolaris isWindows version:Version",
+      "Rect": "clamp create findBestRelativePosition fromClientRect inflate intersect relativePosition",
+      "Entities": "decode encodeAllRaw encodeNamed encodeNumeric encodeRaw getEncodeFunc",
+      "AstNodeConstructor": "create new prototype:AstNode",
+      "Delay": "setEditorInterval setEditorTimeout",
+      "EventDispatcherConstructor": "isNative new prototype:EventDispatcher",
+      "ImageUploader": "upload",
+      "Observable": "dispatch fire hasEventListeners off on once",
+      "Tools": "each:Tools.each explode extend grep:Tools.grep hasOwn inArray is isArray makeMap map:Tools.map resolve toArray trim walk",
+      "URIConstructor": "getDocumentBaseUrl new parseDataUri prototype:URI",
+      "VK": "BACKSPACE DELETE DOWN END ENTER ESC HOME LEFT metaKeyPressed modifierPressed PAGE_DOWN PAGE_UP RIGHT SPACEBAR TAB UP",
+      "BlobCache": "add create:BlobCache.create destroy findFirst get getByData getByUri removeByUri",
+      "Model.table": "clearSelectedCells getSelectedCells",
+      "BookmarkManager": "getBookmark moveToBookmark",
+      "ControlSelection": "destroy hideResizeRect isResizable showResizeRect updateResizeRect",
+      "Registry$1": "addAutocompleter addButton addContext addContextForm addContextMenu addContextToolbar addGroupToolbarButton addIcon addMenuButton addMenuItem addNestedMenuItem addSidebar addSplitButton addToggleButton addToggleMenuItem addView getAll",
+      "DomTreeWalker": "current next prev prev2",
+      "Version": "major minor",
+      "AstNode": "append attr attributes children clone create empty firstChild:AstNode getAll insert isEmpty lastChild:AstNode name next:AstNode parent:AstNode prev:AstNode raw remove replace type unwrap value walk wrap",
+      "EventDispatcher": "dispatch fire has isNative off on once"
+    }
+  }
+}
