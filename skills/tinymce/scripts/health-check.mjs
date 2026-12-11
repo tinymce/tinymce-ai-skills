@@ -25,9 +25,11 @@
  * `--viewport 1440x900` sets the page size (default 1280x720). The report's toolbar check is
  * judged at the editor's width, so check at the widths the app is used at.
  *
- * It opens <url>, waits for every editor to finish initializing, evaluates health-check.js
- * from this directory in the page, and prints the report. It types nothing and changes no
- * content; the page itself loads whatever it normally loads, Tiny Cloud included.
+ * It opens <url>, waits for every editor to finish initializing, focuses each inline editor
+ * once (an inline editor builds its toolbar on first focus, so its toolbar can be checked),
+ * evaluates health-check.js from this directory in the page, and prints the report. It types
+ * nothing and changes no content; the page itself loads whatever it normally loads, Tiny Cloud
+ * included.
  *
  * --expect-content compares the editor's content with an HTML file, by text and structure
  * (headings, lists and nesting, links, images, tables, formatting): the old editor's own rendering
@@ -167,6 +169,20 @@ try {
     }
     // Premium plugins, skins and autoresize settle just after init.
     await page.waitForTimeout(1000);
+    // An inline editor builds its toolbar the first time it is focused. Focus each one so an
+    // error in that build (a plugin that only works in classic mode, for example) shows up as
+    // a page error and an empty toolbar, instead of the toolbar going unchecked.
+    const inlineCount = await page.evaluate(() => {
+      const eds = window.tinymce && typeof window.tinymce.get === 'function' ? window.tinymce.get() : [];
+      let n = 0;
+      for (const ed of eds) {
+        if (!ed.inline) continue;
+        n++;
+        try { ed.focus(); } catch (e) { setTimeout(() => { throw e; }); }
+      }
+      return n;
+    }).catch(() => 0);
+    if (inlineCount) await page.waitForTimeout(500);
     if (expected !== undefined) await page.evaluate((exp) => { window.TINYMCE_EXPECTED_CONTENT = exp; }, expected);
     report = await page.evaluate((src) => (0, eval)(src), healthSrc);
     if (screenshot) await page.screenshot({ path: resolve(screenshot), fullPage: true });

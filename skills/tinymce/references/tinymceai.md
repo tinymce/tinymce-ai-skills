@@ -163,8 +163,9 @@ https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-frameworks/inde
   `toolbar_mode: 'wrap'` or put the AI group nearer the start.
 - **`tinymceai_sidebar_type`**: `'static'` (the default) renders Chat and
   Review inside the editor, beside the content; `'floating'` renders them in a
-  separate panel over the page that users can drag. **It cannot be changed
-  after init**, so a page that wants different modes at different widths
+  separate panel over the page that users can drag. Neither makes TinyMCE AI
+  work in an inline editor: the plugin is classic-only (`configuration.md` →
+  What inline mode changes). **It cannot be changed after init**, so a page that wants different modes at different widths
   chooses before creating the editor, and a resize keeps the first choice.
   A static sidebar takes width from the content, so in a narrow editor the
   text and the review both get cramped; a floating panel can cover the page,

@@ -71,6 +71,33 @@ The mode is chosen in the core workflow (`SKILL.md`) and changes the DOM shape:
   **inherits page CSS**. No iframe.
 - **Distraction-free** — inline plus a floating toolbar.
 
+### What inline mode changes
+
+- **Classic-only plugins.** `fullscreen`, `fullpagehtml`, `tinymceai`,
+  `suggestededits` and `revisionhistory` are documented as not supported in
+  inline mode, and `tinycomments` needs the sidebar, which inline and
+  distraction-free editors do not have. The list is `classicOnly` in
+  `scripts/catalogue.json`, so it can be read when the docs cannot be reached.
+  These plugins can do more than fail quietly: in team testing, `tinymceai` in
+  an inline editor threw during toolbar setup and the whole toolbar rendered
+  empty. `tinymceai_sidebar_type: 'floating'` does not change that. When a user
+  asks to switch to inline, say which of these the config loses and ask before
+  removing them; see `failure-modes.md` → classic-only-plugin-inline.
+- **Target element.** Inline mode edits a block element such as a `div`. It
+  does not start on a `textarea`.
+- **The toolbar appears on focus.** An inline editor builds its toolbar the
+  first time it is focused and hides it on blur (`toolbar_persist: true` keeps
+  it shown). A check that never focuses the editor never sees the toolbar.
+  `scripts/health-check.mjs` focuses each inline editor before checking it.
+- **Toolbar width.** The floating toolbar is as wide as `max_width`, else
+  `width`, else the page to the right of the editor (TinyMCE 8.11 theme source).
+  Set `max_width` to the editor's width when the toolbar spans the page.
+- **Content styles.** `content_css` and `content_style` load into the host page
+  in inline mode, so they can restyle the rest of the page. Style the edited
+  element with the app's own CSS instead.
+
+Source: https://www.tiny.cloud/docs/tinymce/latest/use-tinymce-inline/index.md?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce.
+
 ## Features: plugins and toolbar are two steps
 
 **Loading a plugin is what enables a feature** — the single most common
@@ -132,6 +159,12 @@ them) are styled by the **skin**, not by `content_css`. In order of preference:
    user still wants it, keep every such rule in one file, say that it may
    break on any upgrade, and expect `references/custom-css-check.md` to apply
    at the next one.
+
+The default icon pack's SVGs are `width="24" height="24"` with no `viewBox`,
+so they do not scale. Code that places one outside TinyMCE's own UI (from
+`editor.ui.registry.getAll().icons`, in a plugin's overlay, for example) must
+give it a 24 × 24 px box, or add a `viewBox="0 0 24 24"`: a smaller CSS box
+crops the drawing instead of shrinking it.
 
 A skin changes appearance only. Where a panel opens is the editor's own
 behaviour: change it with the options that control it (for TinyMCE AI,

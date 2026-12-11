@@ -135,6 +135,9 @@ try {
       if (!known.has(p)) problems.push(`conflicts references unknown plugin "${p}"`);
     }
   }
+  for (const p of Object.keys(cat.classicOnly ?? {})) {
+    if (p !== '_source' && !known.has(p)) problems.push(`classicOnly references unknown plugin "${p}"`);
+  }
   // every toolbar button provider must be a real plugin
   for (const [btn, provs] of Object.entries(cat.toolbarButtonProviders)) {
     for (const p of provs) {

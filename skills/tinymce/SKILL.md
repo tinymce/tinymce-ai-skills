@@ -257,6 +257,12 @@ feature mapping, and the add-alongside-by-default rule.
    - **Inline** (`inline: true`) — edits in place in the host page and inherits
      page CSS. Use when the goal is edit-in-place with no surrounding frame.
    - **Distraction-free** — inline plus a floating toolbar.
+   **Some plugins only work in classic mode:** `fullscreen`, `fullpagehtml`,
+   `tinymceai`, `suggestededits`, `revisionhistory` and `tinycomments`
+   (`classicOnly` in `scripts/catalogue.json`). Before choosing inline, or
+   switching an existing editor to it, name the ones the config has and ask
+   whether to drop them or keep classic mode. The validator reports them as
+   `classic-only-plugin`; see `references/configuration.md` → Editor modes.
    The iframe boundary in classic mode is the source of most styling confusion —
    see `references/configuration.md`.
 4. **Integrate** — vanilla `tinymce.init({ selector })`, or the official

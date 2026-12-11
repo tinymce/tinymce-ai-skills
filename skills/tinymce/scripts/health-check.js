@@ -73,6 +73,8 @@
     advtemplate: ['advtemplate_list', 'advtemplate_templates'],
     uploadcare: ['uploadcare_public_key']
   };
+  // Plugins only supported in classic (iframe) mode, as `classicOnly` in catalogue.json lists them.
+  const classicOnly = ['fullscreen', 'fullpagehtml', 'tinymceai', 'suggestededits', 'revisionhistory', 'tinycomments'];
 
   // A short, stable fingerprint of the content, so a before-and-after comparison does
   // not need the content itself.
@@ -225,11 +227,26 @@
 
     // A configured toolbar that rendered no buttons: the editor looks like it loaded, but an
     // error during setup or a toolbar of identifiers that no longer exist left it empty. An
-    // inline editor renders its toolbar only when focused, so it is not judged here.
+    // inline editor builds its toolbar the first time it is focused (or at init with
+    // `toolbar_persist`), attaching its container to the page then, so it is judged only once
+    // that has happened. health-check.mjs focuses each inline editor before running this.
     const toolbarOff = tbOpt === false || (typeof tbOpt === 'string' && !tbOpt.trim());
-    if (container && container.querySelector && !ed.inline && !toolbarOff && !e.toolbarButtons.length) {
+    const inlineRendered = !!(ed.inline && container && container.isConnected);
+    if (container && container.querySelector && (!ed.inline || inlineRendered) && !toolbarOff && !e.toolbarButtons.length) {
       problem('The toolbar rendered no buttons. An error during editor setup (check the console) or toolbar identifiers '
-        + 'that do not exist in this version leave it empty while the editor still looks loaded.');
+        + 'that do not exist in this version leave it empty while the editor still looks loaded.'
+        + (ed.inline ? ' In an inline editor, a plugin that only works in classic mode is the usual cause.' : ''));
+    } else if (ed.inline && !inlineRendered && !toolbarOff) {
+      note((many ? '[' + ed.id + '] ' : '') + 'Inline editor not focused yet, so its toolbar has not been built and was not checked. '
+        + 'Focus it (`editor.focus()`) and run the check again; health-check.mjs does this.');
+    }
+
+    // Plugins that only work in classic mode, loaded in an inline editor: unsupported, and
+    // TinyMCE AI's toolbar setup throws there, which can leave the whole toolbar empty.
+    e.classicOnlyInline = ed.inline ? e.pluginsLoaded.filter((p) => classicOnly.indexOf(p) !== -1) : [];
+    if (e.classicOnlyInline.length) {
+      problem('Inline editor with plugins that only work in classic mode: ' + e.classicOnlyInline.join(', ')
+        + '. Remove them, or use classic mode; see references/failure-modes.md → classic-only-plugin-inline.');
     }
 
     // Buttons only reachable through the toolbar's "More" (…) button. With `toolbar_mode`

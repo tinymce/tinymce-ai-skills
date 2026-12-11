@@ -102,6 +102,15 @@
       "reason": "Media Optimizer takes over upload, edit and insert; keeping these causes duplicate handlers"
     }
   ],
+  "classicOnly": {
+    "_source": "Plugins whose documentation says they are not supported in inline mode (`inline: true`, including distraction-free). Checked 2026-12-11 against each plugin's page and https://www.tiny.cloud/docs/tinymce/latest/use-tinymce-inline/. Pages that do not mention inline mode (footnotes, exportpdf, importword, a11ychecker, markdown, pageembed) are not listed.",
+    "fullscreen": "Full screen is only supported in classic mode.",
+    "fullpagehtml": "Full Page HTML is only supported in classic mode.",
+    "tinymceai": "TinyMCE AI is only supported in classic mode, with either `tinymceai_sidebar_type`. Loaded in an inline editor, its toolbar setup can throw and leave the whole toolbar empty.",
+    "suggestededits": "Suggested Edits is only supported in classic mode.",
+    "revisionhistory": "Revision History is only supported in classic mode.",
+    "tinycomments": "Comments need the sidebar, and inline and distraction-free editors have no sidebar."
+  },
   "coreToolbarButtons": [
     "aligncenter",
     "alignjustify",

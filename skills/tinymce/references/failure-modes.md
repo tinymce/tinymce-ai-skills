@@ -530,6 +530,48 @@ tinymce.init({
 });
 ```
 
+## classic-only-plugin-inline
+
+**A classic-only plugin in an inline editor**
+
+| Field | Value |
+|---|---|
+| Symptom | After switching to inline mode, the toolbar appears with no buttons, or a feature is missing. With `tinymceai`, the console shows a `TypeError` from `tinymceai-sidebar` during a toolbar button's `onSetup`, and the whole toolbar renders empty. |
+| Root cause | `fullscreen`, `fullpagehtml`, `tinymceai`, `suggestededits`, `revisionhistory` and `tinycomments` are only supported in classic (iframe) mode: Comments needs the sidebar, which inline and distraction-free editors do not have. The list is `classicOnly` in `scripts/catalogue.json`. |
+| Affected versions | 8.x |
+| Validator rule | `classic-only-plugin` |
+| Source | https://www.tiny.cloud/docs/tinymce/latest/use-tinymce-inline/?utm_source=tinymce-skill&utm_medium=ai-agent&utm_content=tinymce |
+
+Switching an existing editor to inline is the user's decision once they know
+what it costs: name the classic-only plugins the config has and ask whether to
+remove them or keep classic mode. `tinymceai_sidebar_type: 'floating'` does not
+make TinyMCE AI work inline.
+
+**Wrong**
+
+```js
+tinymce.init({
+  selector: '#article',
+  inline: true,
+  license_key: 'T8LK:your-commercial-key',
+  plugins: ['lists', 'link', 'fullscreen', 'tinycomments'],
+  toolbar: 'bold italic bullist link | addcomment fullscreen',
+  tinycomments_mode: 'embedded'
+});
+```
+
+**Correct**
+
+```js
+tinymce.init({
+  selector: '#article',
+  inline: true,
+  license_key: 'T8LK:your-commercial-key',
+  plugins: ['lists', 'link'],
+  toolbar: 'bold italic bullist link'
+});
+```
+
 ## bundled-skin-disabled
 
 **Bundled skin imported, then turned off**

@@ -332,7 +332,26 @@ const edge = [
   ['a premium button in a quick toolbar is surfaced', `<Editor apiKey="abc123def456" init={{plugins:['quickbars','casechange'],toolbar:'bold',quickbars_selection_toolbar:'bold casechange'}} />`, null],
   // A variable or comparison named like a prop is not the prop.
   ['a variable named apiKey is not the apiKey prop', `import { Editor } from '@tinymce/tinymce-react';\nimport 'tinymce/tinymce';\nconst apiKey = 'abc';\nif (apiKey === '') throw new Error('x');\n<Editor licenseKey="gpl" init={{plugins:['lists']}} />`, null],
+  // A TypeScript type argument is not a wrapper tag (team testing: `new WeakMap<Editor, …>` read as <Editor>).
+  ['a TypeScript type argument is not the Editor tag', `import type { Editor } from 'tinymce';\nconst styles = new WeakMap<Editor, HTMLStyleElement>();\nconst ref = useRef<Editor | null>(null);\nexport const get = (e: Editor) => styles.get(e);`, null],
+  // A plugin list spread from variables (team testing: \`...premiumPlugins\` reported as an unknown plugin).
+  ['a spread plugin list defined in the file is checked', `const base = ['lists'];\nconst extra = ['notaplugin'];\ntinymce.init({selector:'#t',license_key:'gpl',plugins:[...base, ...extra],toolbar:'bullist'})`, 'unknown-plugin'],
+  ['a spread plugin list of real plugins is clean', `const base = ['lists'];\nconst extra = ['link'];\n<Editor apiKey="abc123def456" init={{plugins:[...base, ...extra],toolbar:'bullist link'}} />`, null],
+  ['a spread from another module is a warning', `import { extra } from './plugins';\ntinymce.init({selector:'#t',license_key:'gpl',plugins:['lists', ...extra],toolbar:'bullist'})`, ['warn', 'unverifiable-plugins']],
+  // Plugins that only work in classic mode, in an inline editor (team testing: the toolbar rendered empty).
+  ['inline: true with a classic-only plugin', `tinymce.init({selector:'#t',inline:true,license_key:'T8LK:x',plugins:['lists','tinycomments'],toolbar:'bullist addcomment',tinycomments_mode:'embedded'})`, 'classic-only-plugin'],
+  ['React inline prop with a classic-only plugin', `<Editor apiKey="abc123def456" onInit={(evt, editor) => (ref.current = editor)} inline init={{plugins:['lists','fullscreen'],toolbar:'bullist fullscreen'}} />`, 'classic-only-plugin'],
+  ['Vue :inline="true" with TinyMCE AI', `<editor api-key="abc123def456" :inline="true" :init="{plugins:'lists tinymceai',toolbar:'bullist tinymceai-chat',tinymceai_token_provider:getToken}" />`, 'classic-only-plugin'],
+  ['inline={false} is classic mode', `<Editor apiKey="abc123def456" inline={false} init={{plugins:['lists','fullscreen'],toolbar:'bullist fullscreen'}} />`, null],
+  ['a classic editor with fullscreen is clean', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['fullscreen'],toolbar:'fullscreen'})`, null],
+  ['the word inline in page text is not the prop', `<Editor apiKey="abc123def456" init={{plugins:['fullscreen'],toolbar:'fullscreen'}} />\n<p className="hint"> inline editing is coming </p>`, null],
 ];
+// A spread's variable name is never reported as a plugin.
+{
+  const names = validate(`import { extra } from './plugins';\ntinymce.init({selector:'#t',license_key:'gpl',plugins:[...base, ...extra]})`, 'edge:spread-names')
+    .filter((f) => f.rule === 'unknown-plugin');
+  names.length ? bad(`a spread's variable name was reported as a plugin: ${names.map((f) => f.message).join('; ')}`) : ok('a spread\'s variable name is never reported as an unknown plugin');
+}
 for (const [name, src, want, ctx] of edge) {
   const got = validate(src, `edge:${name}`, ctx).filter((f) => f.level !== 'info');
   if (want === null) {
@@ -449,7 +468,12 @@ const health = [
   ['both keys on a read-only editor fail', v8({ ...v8Editor({ plugins: ['lists'], api_key: 'abc', license_key: 'T8LK:x' }), mode: { get: () => 'readonly' } }), false],
   ['a configured toolbar that rendered no buttons fails', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold bullist' }), getContainer: () => dom(0, 300) }), false],
   ['a toolbar with buttons passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold bullist' }), getContainer: () => dom(2, 300), getContentAreaContainer: () => ({ offsetHeight: 200 }) }), true],
-  ['an inline editor is not judged on its toolbar', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => dom(0, 0) }), true],
+  ['an inline editor not focused yet is not judged on its toolbar', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => dom(0, 0) }), true],
+  // An inline editor attaches its toolbar container to the page on first focus (seen on TinyMCE 8.11.1).
+  ['a focused inline editor whose toolbar has no buttons fails', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => ({ ...dom(0, 0), isConnected: true }) }), false],
+  ['a focused inline editor with buttons passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => ({ ...dom(2, 0), isConnected: true }) }), true],
+  ['an inline editor with a classic-only plugin fails', v8({ ...v8Editor({ plugins: ['lists', 'fullscreen'], license_key: 'gpl' }), inline: true }), false],
+  ['a classic editor with fullscreen passes', v8(v8Editor({ plugins: ['lists', 'fullscreen'], license_key: 'gpl' })), true],
   ['toolbar: false renders no buttons and passes', v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: false }), getContainer: () => dom(0, 300), getContentAreaContainer: () => ({ offsetHeight: 200 }) }), true],
   ['an editing area with no height fails', v8({ ...v8Editor({ plugins: ['autoresize'], license_key: 'gpl' }), getContainer: () => dom(3, 100), getContentAreaContainer: () => ({ offsetHeight: 0 }) }), false],
   // licensekeymanager registers as the license key manager, never in `editor.plugins`.
@@ -486,6 +510,17 @@ const health = [
 for (const [name, tinymce, want, expected] of health) {
   const r = runHealth(tinymce, expected);
   r.ok === want ? ok(name) : bad(`${name}: expected ok=${want}, got ok=${r.ok} (${r.problems.join('; ')})`);
+}
+
+// The health check runs in the page without the catalogue, so its classic-only list is a copy.
+{
+  const listed = (healthSrc.match(/const classicOnly = \[([^\]]*)\]/)?.[1] ?? '').match(/[\w]+/g) ?? [];
+  const catalogue = Object.keys(JSON.parse(readFileSync(join(skillDir, 'scripts', 'catalogue.json'), 'utf8')).classicOnly ?? {}).filter((k) => k !== '_source');
+  listed.length && listed.slice().sort().join() === catalogue.slice().sort().join()
+    ? ok('health-check.js lists the same classic-only plugins as catalogue.json')
+    : bad(`health-check.js classicOnly (${listed.join(', ')}) differs from catalogue.json (${catalogue.join(', ')})`);
+  const unfocused = runHealth(v8({ ...v8Editor({ plugins: ['lists'], license_key: 'gpl', toolbar: 'bold' }), inline: true, getContainer: () => dom(0, 0) }));
+  /Inline editor not focused yet/.test(unfocused.notes.join()) ? ok('an unfocused inline editor gets a note that its toolbar was not checked') : bad(`unfocused inline editor notes: ${unfocused.notes.join('; ')}`);
 }
 
 // A premium plugin the API key does not unlock: Tiny Cloud serves a stand-in with `isStub`, which

@@ -171,6 +171,24 @@ setup with its own constraints. If the host app uses web components or a
 micro-frontend shell, route to the shadow DOM guide rather than debugging
 styling and focus symptoms from first principles.
 
+## Re-creating the editor (skin, theme or settings change)
+
+Options such as `skin`, `content_css` and `plugins` are read once at init, so a
+light/dark switch or a settings screen re-creates the editor. In Vue, put the
+`:key` that forces this on a **wrapper element**, not on `<Editor>`:
+
+```vue
+<div :key="theme">
+  <Editor v-model="html" :init="initFor(theme)" />
+</div>
+```
+
+The editor inserts its UI next to the element it replaces, so with the key on
+`<Editor>` itself Vue's patch fails (`Failed to execute 'insertBefore' on
+'Node'`) and the editor disappears. Reproduced with `@tinymce/tinymce-vue`
+6.3.0 and TinyMCE 8.11.1; with the key on the wrapper, each change creates one
+editor with the new options.
+
 ## Where to stop and read the official guide
 
 React StrictMode double-mount, Vue `v-model` binding, Angular `formControlName`

@@ -79,6 +79,7 @@ const FAILURE_MODE = {
   'online-plus-not-self-hosted': 'trial-key-on-cloud',
   'plugin-requires': 'plugin-dependency-missing',
   'unknown-api': 'invented-api',
+  'classic-only-plugin': 'classic-only-plugin-inline',
 };
 
 /** License problems are the most frequent and most damaging failure, so they are reported first. */
@@ -210,11 +211,52 @@ const tokens = (raw) => {
   if (!raw) return [];
   const clean = stripComments(raw);
   const quoted = [...clean.matchAll(/['"`]([^'"`]+)['"`]/g)].map((m) => m[1]);
-  const source = quoted.length ? quoted : [clean];
+  // an array with no quoted entries (`[...a, ...b]`) still starts with its bracket
+  const source = quoted.length ? quoted : [clean.replace(/^\s*\[/, '')];
   return source
     .flatMap((s) => s.split(/[\s,]+/))
     .map((s) => s.trim())
-    .filter((s) => s && s !== '|');
+    .filter((s) => s && s !== '|' && !s.startsWith('...'));
+};
+
+/**
+ * `plugins: [...freePlugins, ...premiumPlugins]`: each spread names a variable. Where that variable
+ * is an array literal in the files passed (`const freePlugins = ['lists', …]`), its entries are the
+ * plugins; otherwise its name is returned as unresolved, so the list is reported as partly unread
+ * rather than its variable names as unknown plugins.
+ */
+const spreadPlugins = (raw, text) => {
+  const found = [];
+  const unresolved = [];
+  for (const [, name] of (raw ?? '').matchAll(/\.\.\.\s*([A-Za-z_$][\w$]*)(?![\w$.(\[])/g)) {
+    const def = text.match(new RegExp(`\\b(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\b[^=\\n]*=\\s*\\[([^\\]]*)\\]`));
+    if (def) found.push(...tokens(def[1]));
+    else unresolved.push(name);
+  }
+  return { found, unresolved };
+};
+
+/**
+ * The editor is inline: `inline: true` in the options, or the wrapper's `inline` prop or attribute
+ * (`<Editor inline …>`, `inline={true}`, `:inline="true"`, `[inline]="true"`). `inline={false}` is not.
+ * Each wrapper tag is read up to its closing `>`, skipping `>` inside `{…}` and quotes.
+ */
+const isInline = (code) => {
+  if (/\binline\s*:\s*true\b/.test(code)) return true;
+  for (const m of code.matchAll(/(?<![\w$.])<(?:Editor|editor|tinymce-editor)(?=[\s/>])/g)) {
+    let depth = 0, quote = null, end = m.index + 1;
+    for (; end < code.length && end - m.index < 4000; end++) {
+      const c = code[end];
+      if (quote) { if (c === quote) quote = null; continue; }
+      if (c === '"' || c === "'" || c === '`') quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '>' && depth <= 0) break;
+    }
+    const tag = code.slice(m.index, end + 1);
+    if (/(?:^|\s)(?::|\[)?inline\]?(?:\s*=\s*(?:\{\s*true\s*\}|"\s*true\s*"|'true'|"inline"))?(?=[\s/>])/.test(tag)) return true;
+  }
+  return false;
 };
 
 /**
@@ -326,9 +368,9 @@ const wrapperKind = (src) => {
   if (/<tinymce-editor\b|tinymce-webcomponent/.test(src)) return 'webcomponent';
   if (/@tinymce\/tinymce-angular|\[init\]\s*=|EditorModule\b/.test(src)) return 'angular';
   if (/@tinymce\/tinymce-vue|\s:init\s*=/.test(src)) return 'vue';
-  if (/@tinymce\/tinymce-svelte|<Editor\b[^>]*\bconf\s*=/.test(src)) return 'svelte';
-  if (/TinyMCE\.Blazor|<Editor\b[^>]*\b(?:Conf|ApiKey|LicenseKey|ScriptSrc)\s*=/.test(src)) return 'blazor';
-  if (/@tinymce\/tinymce-react|<Editor\b/.test(src)) return 'react';
+  if (/@tinymce\/tinymce-svelte|(?<![\w$.])<Editor\b[^>]*\bconf\s*=/.test(src)) return 'svelte';
+  if (/TinyMCE\.Blazor|(?<![\w$.])<Editor\b[^>]*\b(?:Conf|ApiKey|LicenseKey|ScriptSrc)\s*=/.test(src)) return 'blazor';
+  if (/@tinymce\/tinymce-react|(?<![\w$.])<Editor\b/.test(src)) return 'react';
   if (/\.tinymce\s*\(\s*\{|tinymce-jquery/.test(src)) return 'jquery';
   return 'vanilla';
 };
@@ -491,7 +533,7 @@ const validateOne = (src, file, context) => {
   // class whose `templateUrl` template has `[init]="init"`, for example — is a config too.
   const definesReferenced = [...configReferences(related)].some((n) => definesObject(code, n));
   const isConfig = definesReferenced
-    || /tinymce\.init\s*\(|<Editor\b|<editor\b|<tinymce-editor\b|init\s*=\s*\{\{|\s:init\s*=|\[init\]\s*=|\.tinymce\s*\(\s*\{|init:\s*\{/.test(code);
+    || /tinymce\.init\s*\(|(?<![\w$.])<Editor\b|(?<![\w$.])<editor\b|<tinymce-editor\b|init\s*=\s*\{\{|\s:init\s*=|\[init\]\s*=|\.tinymce\s*\(\s*\{|init:\s*\{/.test(code);
   if (!isConfig) {
     if (!findings.length) add('info', 'no-config', 'No TinyMCE configuration found in this file.');
     return findings.sort((a, b) => rank(a) - rank(b));
@@ -516,8 +558,14 @@ const validateOne = (src, file, context) => {
       'Verify the plugin list by hand, or check `Object.keys(editor.plugins)` in the browser.');
   }
 
-  const plugins = tokens(pluginsRaw);
+  const spread = spreadPlugins(pluginsRaw, `${code}\n${related}\n${context.wholeFile ?? ''}`);
+  const plugins = [...tokens(pluginsRaw), ...spread.found];
   const loaded = new Set(plugins);
+  if (spread.unresolved.length) {
+    add('warn', 'unverifiable-plugins',
+      `Part of \`plugins\` is spread from ${spread.unresolved.map((n) => `\`${n}\``).join(', ')}, which is not an array literal in the files checked, so those plugins were not checked.`,
+      'Pass the file that defines it as well, or check `Object.keys(editor.plugins)` in the browser. Do not rewrite working code to satisfy this check.');
+  }
   const custom = customPlugins(`${code}\n${related}\n${context.wholeFile ?? ''}`);
 
   // 1. unknown plugin identifiers
@@ -617,6 +665,17 @@ const validateOne = (src, file, context) => {
     if (hit.length) add('error', 'plugin-conflict',
       `\`${c.plugin}\` conflicts with ${hit.map((h) => `\`${h}\``).join(', ')} — ${c.reason}.`,
       `Remove ${hit.map((h) => `\`${h}\``).join(', ')}.`);
+  }
+
+  // 4b. plugins that only work in classic (iframe) mode, in an inline editor. The docs say each is
+  // not supported inline; TinyMCE AI's toolbar setup throws there and can leave the toolbar empty.
+  if (isInline(code)) {
+    const classic = plugins.filter((p) => p !== '_source' && cat.classicOnly?.[p]);
+    for (const p of classic) {
+      add('error', 'classic-only-plugin',
+        `\`${p}\` is loaded in an inline editor, but it only works in classic mode. ${cat.classicOnly[p]}`,
+        `Remove \`${p}\` and its toolbar and menu entries, or keep the editor in classic mode — ask the user which, naming what inline mode loses.`);
+    }
   }
 
   // 5. toolbar buttons whose providing plugin is not loaded
@@ -960,7 +1019,7 @@ const validateOne = (src, file, context) => {
   }
   return findings.sort((a, b) => rank(a) - rank(b));
 };
-const CONFIG_CALL_ONE = /\btiny(?:mce|MCE)\.init\s*\(|\.tinymce\s*\(\s*\{|<Editor\b|<editor\b|<tinymce-editor\b/;
+const CONFIG_CALL_ONE = /\btiny(?:mce|MCE)\.init\s*\(|\.tinymce\s*\(\s*\{|(?<![\w$.])<Editor\b|(?<![\w$.])<editor\b|<tinymce-editor\b/;
 
 // ---- CLI (only when run directly, so `validate` stays importable) ----
 // Compare real paths: an install shared between agents reaches this file through a
