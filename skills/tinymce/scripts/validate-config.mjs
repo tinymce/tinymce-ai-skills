@@ -228,10 +228,11 @@ const tokens = (raw) => {
 const spreadPlugins = (raw, text) => {
   const found = [];
   const unresolved = [];
-  for (const [, name] of (raw ?? '').matchAll(/\.\.\.\s*([A-Za-z_$][\w$]*)(?![\w$.(\[])/g)) {
-    const def = text.match(new RegExp(`\\b(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\b[^=\\n]*=\\s*\\[([^\\]]*)\\]`));
+  for (const [, expr] of (raw ?? '').matchAll(/\.\.\.\s*([A-Za-z_$][\w$]*(?:\s*(?:\.\s*[\w$]+|\([^()]*\)|\[[^\]]*\]))*)/g)) {
+    const name = /^[A-Za-z_$][\w$]*$/.test(expr) ? expr : null;
+    const def = name && text.match(new RegExp(`\\b(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\b[^=\\n]*=\\s*\\[([^\\]]*)\\]`));
     if (def) found.push(...tokens(def[1]));
-    else unresolved.push(name);
+    else unresolved.push(expr);
   }
   return { found, unresolved };
 };
