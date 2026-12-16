@@ -1177,7 +1177,7 @@ all.sort((a, b) => rank(a) - rank(b));   // license findings first across all fi
 
 if (asJson) {
   console.log(JSON.stringify({ findings: all, upgrade: upgradeMode ? { from: startMajor, to: 8 } : undefined,
-    verifiedAgainst: cat.verifiedAgainst }, null, 2));
+    target: upgradeMode ? 8 : startMajor ?? 8, verifiedAgainst: cat.verifiedAgainst }, null, 2));
 } else {
   const icon = { error: '✗', warn: '!', info: 'i' };
   // A path relative to the working directory, unless that climbs out of it: then the full path.
