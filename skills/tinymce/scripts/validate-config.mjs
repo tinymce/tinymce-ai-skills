@@ -1219,6 +1219,7 @@ if (asJson) {
   const w = all.filter((f) => f.level === 'warn').length;
   console.log(all.length ? `${e} error(s), ${w} warning(s) across ${files.length} file(s).`
     : `No findings across ${files.length} file(s).`);
+  if (!upgradeMode && startMajor !== null && startMajor < 8) console.log(`Checked as TinyMCE ${startMajor}, the version this project uses. Run with --upgrade to check it against TinyMCE 8.`);
   console.log(`Catalogue verified against tinymce@${cat.verifiedAgainst.tinymce} (${cat.verifiedAgainst.date}).`);
 }
 
