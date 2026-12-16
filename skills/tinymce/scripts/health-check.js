@@ -225,6 +225,17 @@
     e.toolbarButtons = rendered.filter((b) => !isMore(b) && !isSplitPart(b))
       .map((b) => b.getAttribute('aria-label') || b.getAttribute('title') || '?');
 
+    // A toolbar identifier that is not a button in this version (renamed, or from a plugin that did not
+    // load) renders nothing. The theme's own items are not in the registry, so they are listed here.
+    const themeItems = ['blocks', 'styles', 'fontfamily', 'fontsize', 'fontsizeinput', 'align'];
+    const registry = Number(tinymce.majorVersion) >= 6 && ed.ui && ed.ui.registry;
+    const registered = registry && typeof registry.getAll === 'function' ? registry.getAll().buttons : null;
+    if (registered && typeof tbOpt === 'string') {
+      const unknown = tbOpt.split(/[\s|]+/).filter((t) => t && themeItems.indexOf(t.toLowerCase()) < 0
+        && !Object.prototype.hasOwnProperty.call(registered, t.toLowerCase()));
+      if (unknown.length) problem('Toolbar items that are not buttons in TinyMCE ' + tinymce.majorVersion + ' render nothing: ' + unknown.join(', ') + '.');
+    }
+
     // A configured toolbar that rendered no buttons: the editor looks like it loaded, but an
     // error during setup or a toolbar of identifiers that no longer exist left it empty. An
     // inline editor builds its toolbar the first time it is focused (or at init with
