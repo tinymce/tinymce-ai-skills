@@ -586,6 +586,8 @@ const validateOne = (src, file, context) => {
       add('error', 'removed-plugin',
         `\`${p}\` was removed in TinyMCE ${r.removedIn} — it is not a plugin on TinyMCE ${major}.`,
         r.replacement ? `${r.note} Use \`${r.replacement}\` instead.` : r.note, changed(r.removedIn));
+    } else if (cat.selfHostedAddons?.[p]) {
+      add('info', 'self-hosted-addon', `\`${p}\` is ${cat.selfHostedAddons[p]}. It is not in tinymce or tinymce-premium, so it was not checked.`);
     } else if (cat.notInPackage?.[p]) {
       add('error', 'plugin-not-installable',
         `\`${p}\` is not available from tinymce-premium — ${cat.notInPackage[p]}.`,
