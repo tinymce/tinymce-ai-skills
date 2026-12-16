@@ -338,6 +338,8 @@ const edge = [
   ['a spread plugin list defined in the file is checked', `const base = ['lists'];\nconst extra = ['notaplugin'];\ntinymce.init({selector:'#t',license_key:'gpl',plugins:[...base, ...extra],toolbar:'bullist'})`, 'unknown-plugin'],
   ['a spread plugin list of real plugins is clean', `const base = ['lists'];\nconst extra = ['link'];\n<Editor apiKey="abc123def456" init={{plugins:[...base, ...extra],toolbar:'bullist link'}} />`, null],
   ['a spread from another module is a warning', `import { extra } from './plugins';\ntinymce.init({selector:'#t',license_key:'gpl',plugins:['lists', ...extra],toolbar:'bullist'})`, ['warn', 'unverifiable-plugins']],
+  ['a spread from a call or a property is a warning', `const getExtra = () => ['hr'];\nconst cfg = { more: ['toc'] };\ntinymce.init({selector:'#t',license_key:'gpl',plugins:['lists', ...getExtra(), ...cfg.more],toolbar:'bullist'})`, ['warn', 'unverifiable-plugins']],
+  ['a spread of an inline array is checked', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists', ...['hr']],toolbar:'bullist'})`, 'removed-plugin'],
   // Plugins that only work in classic mode, in an inline editor (team testing: the toolbar rendered empty).
   ['inline: true with a classic-only plugin', `tinymce.init({selector:'#t',inline:true,license_key:'T8LK:x',plugins:['lists','tinycomments'],toolbar:'bullist addcomment',tinycomments_mode:'embedded'})`, 'classic-only-plugin'],
   ['React inline prop with a classic-only plugin', `<Editor apiKey="abc123def456" onInit={(evt, editor) => (ref.current = editor)} inline init={{plugins:['lists','fullscreen'],toolbar:'bullist fullscreen'}} />`, 'classic-only-plugin'],
@@ -346,6 +348,15 @@ const edge = [
   ['a classic editor with fullscreen is clean', `tinymce.init({selector:'#t',license_key:'gpl',plugins:['fullscreen'],toolbar:'fullscreen'})`, null],
   ['the word inline in page text is not the prop', `<Editor apiKey="abc123def456" init={{plugins:['fullscreen'],toolbar:'fullscreen'}} />\n<p className="hint"> inline editing is coming </p>`, null],
 ];
+// A call's arguments in a spread are never read as plugin names, nested calls included.
+{
+  const args = validate(`tinymce.init({selector:'#t',license_key:'gpl',plugins:['lists', ...getPlugins('premium'), ...pick(base(), 'x', ')')],toolbar:'bullist'})`, 'edge:spread-args');
+  const unknown = args.filter((f) => f.rule === 'unknown-plugin');
+  const warned = args.some((f) => f.rule === 'unverifiable-plugins' && f.level === 'warn');
+  unknown.length ? bad(`a spread call's argument was reported as a plugin: ${unknown.map((f) => f.message).join('; ')}`)
+    : warned ? ok('a spread call\'s arguments are not read as plugins, and the call is reported as not checked')
+    : bad('a spread call was not reported as not checked');
+}
 // A spread's variable name is never reported as a plugin.
 {
   const names = validate(`import { extra } from './plugins';\ntinymce.init({selector:'#t',license_key:'gpl',plugins:[...base, ...extra]})`, 'edge:spread-names')

@@ -220,6 +220,62 @@ const tokens = (raw) => {
 };
 
 /**
+ * The index of the bracket that closes the one at `at`, or -1. Brackets of every kind are matched in
+ * pairs, and quoted strings are skipped, so `fn(a(b), ')')` closes at its last `)`.
+ */
+const matchBracket = (s, at) => {
+  const close = { '(': ')', '[': ']', '{': '}' };
+  const stack = [];
+  for (let i = at; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'" || c === '`') {
+      for (i++; i < s.length && s[i] !== c; i++) if (s[i] === '\\') i++;
+    } else if (close[c]) {
+      stack.push(close[c]);
+    } else if (c === ')' || c === ']' || c === '}') {
+      if (stack.pop() !== c) return -1;
+      if (!stack.length) return i;
+    }
+  }
+  return -1;
+};
+
+/**
+ * The spreads of names in an array's source: `...name`, `...cfg.more`, `...getPlugins('premium')`,
+ * `...lists[0]` and chains of these, each with where it starts and ends. A call's arguments are part
+ * of its spread, so their strings are never read as plugin names. A spread of an inline array
+ * (`...['hr']`) is not returned: its entries are read as plugins like any other.
+ */
+const spreadExprs = (raw) => {
+  const s = raw ?? '';
+  const out = [];
+  const head = /\.\.\.\s*[A-Za-z_$][\w$]*/g;
+  let m;
+  while ((m = head.exec(s))) {
+    let end = m.index + m[0].length;
+    for (;;) {
+      const rest = s.slice(end);
+      const prop = rest.match(/^\s*\.\s*[A-Za-z_$][\w$]*/);
+      if (prop) { end += prop[0].length; continue; }
+      const open = rest.match(/^\s*[([]/);
+      const close = open ? matchBracket(s, end + open[0].length - 1) : -1;
+      if (close < 0) break;
+      end = close + 1;
+    }
+    out.push({ start: m.index, end, expr: s.slice(m.index + 3, end).replace(/\s+/g, ' ').trim() });
+    head.lastIndex = end;
+  }
+  return out;
+};
+
+/** The array's source with each spread of a name blanked out, keeping its length. */
+const withoutSpreads = (raw) => {
+  let s = raw ?? '';
+  for (const { start, end } of spreadExprs(s)) s = s.slice(0, start) + ' '.repeat(end - start) + s.slice(end);
+  return s;
+};
+
+/**
  * `plugins: [...freePlugins, ...premiumPlugins]`: each spread names a variable. Where that variable
  * is an array literal in the files passed (`const freePlugins = ['lists', …]`), its entries are the
  * plugins; otherwise its name is returned as unresolved, so the list is reported as partly unread
@@ -228,7 +284,7 @@ const tokens = (raw) => {
 const spreadPlugins = (raw, text) => {
   const found = [];
   const unresolved = [];
-  for (const [, expr] of (raw ?? '').matchAll(/\.\.\.\s*([A-Za-z_$][\w$]*(?:\s*(?:\.\s*[\w$]+|\([^()]*\)|\[[^\]]*\]))*)/g)) {
+  for (const { expr } of spreadExprs(raw)) {
     const name = /^[A-Za-z_$][\w$]*$/.test(expr) ? expr : null;
     const def = name && text.match(new RegExp(`\\b(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\b[^=\\n]*=\\s*\\[([^\\]]*)\\]`));
     if (def) found.push(...tokens(def[1]));
@@ -560,7 +616,7 @@ const validateOne = (src, file, context) => {
   }
 
   const spread = spreadPlugins(pluginsRaw, `${code}\n${related}\n${context.wholeFile ?? ''}`);
-  const plugins = [...tokens(pluginsRaw), ...spread.found];
+  const plugins = [...tokens(withoutSpreads(pluginsRaw)), ...spread.found];
   const loaded = new Set(plugins);
   if (spread.unresolved.length) {
     add('warn', 'unverifiable-plugins',
