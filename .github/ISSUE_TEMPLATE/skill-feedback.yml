@@ -1,12 +1,12 @@
 name: Skill feedback
-description: Report wrong, stale, or missing guidance in the TinyMCE skill (usually filed by an AI agent).
+description: Report wrong, stale, or missing guidance in a TinyMCE skill (usually filed by an AI agent).
 title: "[skill] "
 labels: ["skill-feedback"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for improving the TinyMCE skill. Please keep feedback concrete and actionable.
+        Thanks for improving the TinyMCE skills. Please keep feedback concrete and actionable.
 
         For **TinyMCE product bugs** use [`tinymce/tinymce`](https://github.com/tinymce/tinymce)
         (or the relevant integration repo); for **documentation errors** use
@@ -35,6 +35,7 @@ body:
       label: Task
       options:
         - New installation
+        - Choosing plugins or checking my plan
         - Changing an existing editor
         - Upgrading TinyMCE (5, 6 or 7 to 8)
         - Switching from another editor
@@ -67,7 +68,7 @@ body:
     id: versions
     attributes:
       label: Versions and agent
-      description: The TinyMCE version (for an upgrade, the version before and after), the framework integration version, the skill version, and the agent.
-      placeholder: "TinyMCE 6.8.6 to 8.10.1, @tinymce/tinymce-react 6.3.0, skill 0.9.0, Claude Code"
+      description: The TinyMCE version (for an upgrade, the version before and after), the framework integration version, which skill and its version, and the agent.
+      placeholder: "TinyMCE 6.8.6 to 8.10.1, @tinymce/tinymce-react 6.3.0, skill tinymce 0.9.0, Claude Code"
     validations:
       required: true

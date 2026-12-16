@@ -1,4 +1,4 @@
-# TinyMCE Skill
+# The `tinymce-setup` skill
 
 **Version:** v2026.6
 
