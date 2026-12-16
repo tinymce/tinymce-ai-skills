@@ -481,6 +481,9 @@
   "notInPackage": {
     "tinydrive": "Tiny Drive - separate product with its own account and service"
   },
+  "selfHostedAddons": {
+    "moxiemanager": "MoxieManager, a paid self-hosted add-on installed from its own package (into tinymce/plugins/moxiemanager, or through external_plugins)"
+  },
   "removedPlugins": {
     "_source": "TinyMCE migration guides (migration-from-4x-to-8x, migration-from-5x-to-8x, migration-from-6x-to-8x)",
     "paste": {
