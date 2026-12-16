@@ -12,7 +12,8 @@ description: >-
   when the user mentions the "tinymce-setup" skill by name. When the tinymce
   skill is installed, it covers a project that already has TinyMCE, a
   self-hosted (npm or ZIP) install, upgrades, and changing or troubleshooting
-  an existing setup. Without it, use this skill for those too.
+  an existing setup. Without it, use this skill to change an existing Tiny
+  Cloud setup too. It does not do self-hosted installs or upgrades.
 metadata:
   version: "2026.6"
   last_validated: "2026-06-02"
@@ -62,7 +63,7 @@ At the same time, silently scan the project for an existing rich-text editor. Ch
 1. **`package.json`** — scan `dependencies` and `devDependencies` for known editor packages (see the Editor Detection Table in Section 2.1).
 2. **Source files** — grep `src/`, `app/`, or the project root for import statements or CDN `<script>` tags referencing known editors.
 
-**If TinyMCE itself is already there** — `tinymce` or an `@tinymce/*` wrapper in `package.json`, a `cdn.tiny.cloud` or `tinymce.min.js` script tag, or a `tinymce.init` call — **stop this workflow.** This skill is for a first-time setup; following it here would add a second TinyMCE next to the first. Say what you found (version, Tiny Cloud or self-hosted), and hand over to the `tinymce` skill, which changes, upgrades and troubleshoots an existing setup without regenerating it. If the `tinymce` skill is not installed, work on the existing setup directly: change only what the user asks for. Do the same if the user asks for a self-hosted install (npm or ZIP, a `license_key`): this skill delivers Tiny Cloud only.
+**If TinyMCE itself is already there** — `tinymce` or an `@tinymce/*` wrapper in `package.json`, a `cdn.tiny.cloud` or `tinymce.min.js` script tag, or a `tinymce.init` call — **stop this workflow.** This skill is for a first-time setup; following it here would add a second TinyMCE next to the first. Say what you found (version, Tiny Cloud or self-hosted), and hand over to the `tinymce` skill, which changes, upgrades and troubleshoots an existing setup without regenerating it. If the `tinymce` skill is not installed and the existing setup uses Tiny Cloud, work on it directly: change only what the user asks for. If the existing setup is self-hosted, or the user asks for an upgrade, say that this skill covers Tiny Cloud only, and suggest installing the `tinymce` skill (`npx skills add tinymce/tinymce-ai-skills --skill tinymce`). Do the same if the user asks for a self-hosted install (npm or ZIP, a `license_key`).
 
 **If no existing editor is found:**
 
