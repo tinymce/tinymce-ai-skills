@@ -42,7 +42,7 @@ Once an editor is detected, locate its initialization code to extract plugins an
 
 ### Competitor Feature Mapping
 
-Map detected competitor features to TinyMCE equivalents. **Only include mappings where a TinyMCE equivalent exists.** Silently skip anything without a match.
+Map detected competitor features to TinyMCE equivalents. **Only include mappings where a TinyMCE equivalent exists.** List anything without a match briefly for the user (SKILL.md, Step A1).
 
 #### CKEditor 5 → TinyMCE
 
@@ -128,4 +128,4 @@ These editors are highly customized or have non-standard plugin systems. For the
 1. Scan the source for **toolbar button names** and **custom component names** — these reveal which features are active.
 2. Match feature names (bold, italic, link, image, table, code block, list, embed, etc.) to TinyMCE's free plugin equivalents.
 3. Look for third-party plugin packages in `package.json` (e.g., `draft-js-export-html`, `slate-table`, `lexical-table`) and map to TinyMCE equivalents by feature name.
-4. If a feature can't be confidently mapped, skip it silently.
+4. If a feature can't be confidently mapped, leave it out of the mapping and list it with the features that will not carry over.

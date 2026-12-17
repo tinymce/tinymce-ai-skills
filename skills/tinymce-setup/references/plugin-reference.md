@@ -87,6 +87,32 @@ When reading the API key from environment variables, use **only** the pattern th
 | CRA          | `REACT_APP_`       | `process.env.REACT_APP_TINYMCE_API_KEY`         |
 | Angular CLI  | N/A                | Use `environment.ts` files                       |
 | Nuxt         | Runtime config     | `useRuntimeConfig().public.tinymceApiKey`        |
-| Plain HTML   | N/A                | Hardcode in script or use a server-rendered variable |
+| Plain HTML   | N/A                | `window.TINYMCE_API_KEY`, set in a gitignored `tinymce-config.js` (below) |
 
 The `.env` file should contain **only** the variable matching the build tool in use. Do not add variables for other frameworks.
+
+### Plain HTML (no build step)
+
+A page with no build step has no environment variables, so the key goes in a one-line config file the page loads first, kept out of version control like `.env`:
+
+```js
+// tinymce-config.js: gitignored. Your Tiny Cloud API key, from the Tiny Dashboard → Integrate.
+window.TINYMCE_API_KEY = '';
+```
+
+Add `tinymce-config.js` to `.gitignore`, and commit a `tinymce-config.example.js` with the same line and an empty value so others know to create it. The page loads the config, then builds the Tiny Cloud script URL from the variable:
+
+```html
+<script src="tinymce-config.js"></script>
+<script>
+  // The key is read from tinymce-config.js, never written into this page.
+  if (!window.TINYMCE_API_KEY) throw new Error('TinyMCE: set window.TINYMCE_API_KEY in tinymce-config.js');
+  const tinymceScript = document.createElement('script');
+  tinymceScript.src = `https://cdn.tiny.cloud/1/${encodeURIComponent(window.TINYMCE_API_KEY)}/tinymce/8/tinymce.min.js`;
+  tinymceScript.referrerPolicy = 'origin';
+  tinymceScript.onload = () => tinymce.init({ selector: '#editor' /* , plugins, toolbar, … */ });
+  document.head.append(tinymceScript);
+</script>
+```
+
+The browser still receives the key: a Tiny Cloud API key is a public identifier, restricted to the domains approved for it in the Tiny Dashboard, not a secret. The config file keeps it out of the repository and out of the code you generate.

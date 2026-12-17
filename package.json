@@ -1,0 +1,33 @@
+{
+  "name": "@tinymce/skills",
+  "version": "0.8.0",
+  "description": "Official Agent Skills for working with TinyMCE.",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tinymce/tinymce-ai-skills.git"
+  },
+  "author": "Tiny Technologies (https://www.tiny.cloud/)",
+  "license": "MIT",
+  "bugs": "https://github.com/tinymce/tinymce-ai-skills/issues",
+  "homepage": "https://github.com/tinymce/tinymce-ai-skills#readme",
+  "scripts": {
+    "version:check": "node ./scripts/sync-version.mjs --check",
+    "version:set": "node ./scripts/sync-version.mjs",
+    "catalogue:verify": "node ./scripts/verify-catalogue.mjs",
+    "catalogue:update": "node ./scripts/verify-catalogue.mjs --update",
+    "catalogue:verify-upgrade": "node ./scripts/verify-upgrade-catalogue.mjs",
+    "validate": "node ./skills/tinymce/scripts/validate-config.mjs",
+    "test": "node ./scripts/self-test.mjs",
+    "docs:verify-links": "node ./scripts/verify-docs-links.mjs",
+    "catalogue:review-changelog": "node ./scripts/verify-upgrade-changelog.mjs",
+    "catalogue:diff-api": "node ./scripts/diff-public-api.mjs",
+    "changelog:add": "node ./scripts/changelog.mjs add",
+    "changelog:check": "node ./scripts/changelog.mjs check",
+    "docs:tracking": "node ./scripts/docs-tracking.mjs",
+    "release:prepare": "node ./scripts/release.mjs",
+    "release:pr": "node ./scripts/release.mjs --pr",
+    "release:tag": "node ./scripts/release.mjs --tag"
+  }
+}

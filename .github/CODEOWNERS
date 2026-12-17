@@ -1,0 +1,4 @@
+# Reviewers requested automatically for every pull request. Owners need write access to this
+# repository, or GitHub ignores them. Last match wins.
+
+*       @tinymce/documentation-contributors @tinymce/editor-platform-team @tinymce/high-velocity @kemister85 @alinaaverina @noxuhax
