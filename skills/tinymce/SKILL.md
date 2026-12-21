@@ -25,7 +25,7 @@ allowed-tools:
   - Agent
 metadata:
   author: Tiny Technologies
-  version: 0.8.0
+  version: 0.9.0
   last_validated: '2026-12-17'
   verified_against: 'tinymce@8.12.0, tinymce-premium@8.12.0'
   verified_by: 'npm run catalogue:verify'
