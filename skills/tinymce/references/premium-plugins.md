@@ -1,7 +1,8 @@
 # Premium plugins — the capability catalogue
 
-> Identifiers and required options below were verified against
-> `tinymce-premium@8.8.2` and the TinyMCE 8 documentation. **Plan availability is
+> Identifiers below are checked against the published `tinymce-premium` package
+> on every CI run (the release is `verified_against` in `SKILL.md`), and required
+> options against the TinyMCE 8 documentation. **Plan availability is
 > deliberately not tabulated here** — see "Which plan includes what" at the end.
 > Everything else: confirm against the live docs at use time.
 
@@ -120,7 +121,7 @@ not be added to a config as if it were. It has its own distribution and setup:
 |---|---|---|
 | Tiny Drive | `tinydrive` | A separate product with its own account, service, and setup. |
 
-If a user asks for either, route them to the product's own documentation rather
+If a user asks for it, route them to the product's own documentation rather
 than adding an identifier to `plugins` — it will not load and the failure looks
 like a licensing problem.
 

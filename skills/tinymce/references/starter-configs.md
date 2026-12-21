@@ -169,14 +169,16 @@ tinymce.init({
   selector: 'textarea',
   license_key: 'T8LK:...',          // or the trial key from the Self-hosted tab
   base_url: '/tinymce',
-  online_license_services_opt_in: true,   // needed for cloud-backed premium features
+  online_license_services_opt_in: true,   // trial keys only; with a commercial key, set each plugin's service URL instead
   // ... plugins, toolbar, and required options exactly as above
 });
 ```
 
 `licensekeymanager` must be present in the plugins directory — it ships in
-`tinymce-premium`. Several premium features are service-backed and need either the
-cloud opt-in above or a self-hosted service. See `licensing.md`.
+`tinymce-premium`. Several premium features are service-backed. With a trial key,
+the cloud opt-in above provides their services. With a commercial key, the opt-in
+does not apply: set each plugin's service URL instead, pointing at Tiny Cloud or a
+self-hosted service. See `licensing.md`.
 
 ## Framework wrappers
 
